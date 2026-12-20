@@ -110,7 +110,7 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 `tqdev project settings --patch '{"model":"example","base":null}'` でモデルを変更し、base を継承に戻せます。remove と purge は slug の入力で確認します。`-y` で確認を省略できます。
 
-`workflow show` は、登録済みプロジェクトの `WORKFLOW.md`、保存済みプロジェクト上書き、`$TQ_HOME/WORKFLOW.md` の順に解決します。
+`workflow show` は旧 DB レコードのみを参照します。Managed の実行設定は `tq project settings --project KEY` で確認します。
 
 <a id="実行環境のコマンド"></a>
 
