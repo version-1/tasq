@@ -136,7 +136,9 @@ func managedCheckout(t *testing.T) (string, string) {
 	}
 	t.Setenv("HOME", home)
 	t.Setenv("TQ_HOME", home)
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	// A caller such as a Git hook may already have selected another repository.
+	t.Setenv("GIT_DIR", filepath.Join(home, "unrelated.git"))
+	t.Setenv("GIT_INDEX_FILE", filepath.Join(home, "unrelated.index"))
 	t.Setenv("PATH", home+":"+os.Getenv("PATH"))
 	t.Setenv("UPSTREAM", filepath.Join(home, "upstream.git"))
 	// Only the SSH transport is simulated. Deny access until the first retry.
@@ -149,8 +151,9 @@ exec git upload-pack "$UPSTREAM"
 	src := filepath.Join(home, "checkout")
 	git := func(args ...string) {
 		t.Helper()
-		cmd := exec.Command("git", args...)
+		cmd := exec.Command("git", append([]string{"-c", "core.hooksPath=/dev/null"}, args...)...)
 		cmd.Dir = home
+		cmd.Env = []string{"HOME=" + home, "PATH=" + os.Getenv("PATH"), "GIT_CONFIG_NOSYSTEM=1"}
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("%v: %v %s", args, err, out)
 		}
@@ -159,6 +162,11 @@ exec git upload-pack "$UPSTREAM"
 	git("-C", src, "-c", "user.name=test", "-c", "user.email=test@example.test", "commit", "--allow-empty", "-m", "initial")
 	git("clone", "--bare", src, "upstream.git")
 	git("-C", src, "remote", "add", "origin", "git@example.test:team/demo.git")
+	for _, key := range []string{"GIT_DIR", "GIT_INDEX_FILE"} {
+		if _, err := os.Lstat(os.Getenv(key)); !os.IsNotExist(err) {
+			t.Fatalf("fixture touched inherited %s: %v", key, err)
+		}
+	}
 	return home, src
 }
 
