@@ -84,3 +84,38 @@ func TestWorktrees(t *testing.T) {
 		t.Fatal("reused detached HEAD")
 	}
 }
+
+func TestManagedWritableRoots(t *testing.T) {
+	m := setupRemote(t)
+	ctx := t.Context()
+	repo, err := m.Sync(ctx, "app", remote)
+	if err != nil {
+		t.Fatal(err)
+	}
+	project := filepath.Dir(repo.Path)
+	path := filepath.Join(project, "worktrees", "issue-1")
+	run(t, repo.Path, "worktree", "add", "--no-track", "-b", "task/1", path, "refs/remotes/origin/"+repo.DefaultBranch)
+	roots, err := WritableRoots(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"repo.git/worktrees/issue-1", "repo.git/objects", "repo.git/refs", "repo.git/logs", "cache-issue-1"}
+	if len(roots) != len(want) {
+		t.Fatal(roots)
+	}
+	for i, rel := range want {
+		if roots[i] != filepath.Join(project, rel) {
+			t.Fatal(roots)
+		}
+	}
+	cache := filepath.Join(project, "cache-issue-1")
+	if err := os.Rename(cache, cache+".original"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(project, cache); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := WritableRoots(ctx, path); !errors.Is(err, errPath) {
+		t.Fatal("accepted redirected cache", err)
+	}
+}

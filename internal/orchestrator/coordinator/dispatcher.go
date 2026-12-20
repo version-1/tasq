@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/version-1/tasq/internal/issue/domain/entity"
+	"github.com/version-1/tasq/internal/orchestrator/repository"
 	"github.com/version-1/tasq/internal/orchestrator/run"
 	"github.com/version-1/tasq/internal/orchestrator/runner"
 	"github.com/version-1/tasq/internal/orchestrator/workflow"
@@ -171,7 +172,16 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 			d.release(queuedRun.RunID)
 			return fmt.Errorf("fetch project %d for run %s: %w", issue.ProjectID, queuedRun.RunID, err)
 		}
-		if project.Status != entity.ProjectReady || (project.Remote != "" && (d.managed == nil || d.managed.Validate(ctx, project, issue.ID, queuedRun.Workspace) != nil)) {
+		var roots []string
+		if project.Remote != "" && project.Status == entity.ProjectReady && d.managed != nil {
+			if err = d.managed.Validate(ctx, project, issue.ID, queuedRun.Workspace); err == nil {
+				roots, err = repository.WritableRoots(ctx, queuedRun.Workspace)
+			}
+		}
+		if err != nil {
+			log.Printf("managed sandbox validation failed run=%s: %v", queuedRun.RunID, err)
+		}
+		if project.Status != entity.ProjectReady || (project.Remote != "" && (err != nil || len(roots) == 0)) {
 			_, err := d.store.UpdateRunStatus(ctx, queuedRun.RunID, run.StatusCancelled, errSkipProject.Error())
 			d.release(queuedRun.RunID)
 			if err != nil {
@@ -195,6 +205,7 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 			d.release(queuedRun.RunID)
 			return err
 		}
+		task.WritableRoots = roots
 		d.wg.Add(1)
 		runCtx, cancel := context.WithCancel(d.runCtx)
 		d.mu.Lock()

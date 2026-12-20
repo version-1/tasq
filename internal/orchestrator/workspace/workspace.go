@@ -24,6 +24,11 @@ type Workspace struct {
 	CreatedNow   bool
 }
 
+// ManagedCache is separate from tracked files and other issues' caches.
+func (w Workspace) ManagedCache() string {
+	return filepath.Join(filepath.Dir(filepath.Dir(w.Path)), "cache-"+filepath.Base(w.Path))
+}
+
 func NewManagerWithHooks(root string, hooks HookConfig) (*Manager, error) {
 	if root == "" {
 		return nil, fmt.Errorf("workspace root is required")
