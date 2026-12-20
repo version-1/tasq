@@ -116,6 +116,12 @@ tq project list
 `workflow show` resolves sources in this order: the registered project's
 `WORKFLOW.md`, the stored project override, then `$TQ_HOME/WORKFLOW.md`.
 
+### Removing a project
+
+**Before you confirm**, check the project key for `tq project remove KEY`. This permanently deletes the project, its issues, issue dependencies, comments, attachment records and files under the tracker home, and stored workflow overrides. The registered project directory and Git worktrees remain unchanged.
+
+Enter the exact project key at the prompt. A mismatch cancels deletion. The `-y` flag skips only the prompt. The [API checks for project deletion](./api.md#project-deletion) still apply.
+
 ## Runtime Commands
 
 | Command | Purpose |
