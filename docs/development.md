@@ -139,6 +139,7 @@ This section is the single index of repository documentation. Do not duplicate t
 - [TQ Factory plugin](../plugins/tq-factory/README.md): external-agent workflow package that uses tq issues and comments as its source of truth.
 - [WORKFLOW.md](../WORKFLOW.md): Symphony runtime workflow contract used by the orchestrator.
 - [docs/design.md](design.md): system architecture and service boundaries.
+- [Managed Project](design/managed-project.md) covers repository ownership, permissions and staged migration.
 - [docs/design/deployment.md](design/deployment.md): release tag creation, GitHub Actions, and GoReleaser deployment flow.
 - [docs/references/makefile.md](references/makefile.md): Makefile targets, variables, and local development command reference.
 - [cmd/issue-tracker/WORKFLOW.md](../cmd/issue-tracker/WORKFLOW.md): issue-tracker development workflow.

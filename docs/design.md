@@ -3,6 +3,7 @@
 Tasq design documentation is split by concern:
 
 - [Architecture](design/architecture.md): ownership boundaries, components, dependencies, state ownership, and current MVP behavior.
+- [Managed Project](design/managed-project.md) covers repository ownership, permissions and staged migration.
 - [API](design/api.md): issue-tracker API surface and CLI command mapping.
 - [Configuration](design/configuration.md): local home directory, runtime state, and Compose development configuration.
 - [Schema](design/schema.md): entity field specifications and validation rules.

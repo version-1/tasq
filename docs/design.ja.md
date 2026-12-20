@@ -3,6 +3,7 @@
 Tasq の設計ドキュメントは、関心ごとに分割しています。
 
 - [Architecture](design/architecture.ja.md): 所有境界、コンポーネント、依存関係、状態の所有者、現在の MVP の動作。
+- [Managed Project](design/managed-project.ja.md) でリポジトリ管理の責務、権限、段階移行を説明します。
 - [API](design/api.ja.md): issue-tracker API サーフェスと CLI コマンドの対応関係。
 - [Configuration](design/configuration.ja.md): ローカルホームディレクトリ、実行時状態、Compose 開発設定。
 - [Schema](design/schema.ja.md): エンティティフィールド仕様と検証ルール。
