@@ -10,6 +10,245 @@ JSON error responses use `{ "error": { "code": "...", "message": "..." }, "meta"
 
  * OpenAPI spec version: 0.1.0
  */
+export type GlobalSettingsPatchModel = string | null;
+
+export type GlobalSettingsPatchReasoningEffort = string | null;
+
+export type GlobalSettingsPatchPrompt = string | null;
+
+export type GlobalSettingsPatchBase = string | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type GlobalSettingsPatchMaxConcurrentAgents = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type GlobalSettingsPatchReadTimeoutMs = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type GlobalSettingsPatchTurnTimeoutMs = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type GlobalSettingsPatchStallTimeoutMs = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type GlobalSettingsPatchHookTimeoutMs = number | null;
+
+export type GlobalSettingsPatchAfterCreate = string | null;
+
+export type GlobalSettingsPatchBeforeRun = string | null;
+
+export type GlobalSettingsPatchAfterRun = string | null;
+
+export type GlobalSettingsPatchBeforeRemove = string | null;
+
+export type GlobalSettingsPatchManagedRoot = string | null;
+
+/**
+ * @pattern \{issue_id\}
+ */
+export type GlobalSettingsPatchBranchTemplate = string | null;
+
+/**
+ * @minimum 0
+ * @maximum 106751
+ */
+export type GlobalSettingsPatchRetentionDays = number | null;
+
+export interface GlobalSettingsPatch {
+  model?: GlobalSettingsPatchModel;
+  reasoning_effort?: GlobalSettingsPatchReasoningEffort;
+  prompt?: GlobalSettingsPatchPrompt;
+  base?: GlobalSettingsPatchBase;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  max_concurrent_agents?: GlobalSettingsPatchMaxConcurrentAgents;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  read_timeout_ms?: GlobalSettingsPatchReadTimeoutMs;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  turn_timeout_ms?: GlobalSettingsPatchTurnTimeoutMs;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  stall_timeout_ms?: GlobalSettingsPatchStallTimeoutMs;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  hook_timeout_ms?: GlobalSettingsPatchHookTimeoutMs;
+  after_create?: GlobalSettingsPatchAfterCreate;
+  before_run?: GlobalSettingsPatchBeforeRun;
+  after_run?: GlobalSettingsPatchAfterRun;
+  before_remove?: GlobalSettingsPatchBeforeRemove;
+  managed_root?: GlobalSettingsPatchManagedRoot;
+  /** @pattern \{issue_id\} */
+  branch_template?: GlobalSettingsPatchBranchTemplate;
+  /**
+   * @minimum 0
+   * @maximum 106751
+   */
+  retention_days?: GlobalSettingsPatchRetentionDays;
+}
+
+export interface ResolvedSettings {
+  model: string;
+  reasoning_effort: string;
+  prompt: string;
+  base: string;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  max_concurrent_agents: number;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  read_timeout_ms: number;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  turn_timeout_ms: number;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  stall_timeout_ms: number;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  hook_timeout_ms: number;
+  after_create: string;
+  before_run: string;
+  after_run: string;
+  before_remove: string;
+  managed_root: string;
+  /** @pattern \{issue_id\} */
+  branch_template: string;
+  /**
+   * @minimum 0
+   * @maximum 106751
+   */
+  retention_days: number;
+}
+
+export type ProjectSettingsPatchModel = string | null;
+
+export type ProjectSettingsPatchReasoningEffort = string | null;
+
+export type ProjectSettingsPatchPrompt = string | null;
+
+export type ProjectSettingsPatchBase = string | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type ProjectSettingsPatchMaxConcurrentAgents = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type ProjectSettingsPatchReadTimeoutMs = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type ProjectSettingsPatchTurnTimeoutMs = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type ProjectSettingsPatchStallTimeoutMs = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type ProjectSettingsPatchHookTimeoutMs = number | null;
+
+export type ProjectSettingsPatchAfterCreate = string | null;
+
+export type ProjectSettingsPatchBeforeRun = string | null;
+
+export type ProjectSettingsPatchAfterRun = string | null;
+
+export type ProjectSettingsPatchBeforeRemove = string | null;
+
+export interface ProjectSettingsPatch {
+  model?: ProjectSettingsPatchModel;
+  reasoning_effort?: ProjectSettingsPatchReasoningEffort;
+  prompt?: ProjectSettingsPatchPrompt;
+  base?: ProjectSettingsPatchBase;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  max_concurrent_agents?: ProjectSettingsPatchMaxConcurrentAgents;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  read_timeout_ms?: ProjectSettingsPatchReadTimeoutMs;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  turn_timeout_ms?: ProjectSettingsPatchTurnTimeoutMs;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  stall_timeout_ms?: ProjectSettingsPatchStallTimeoutMs;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  hook_timeout_ms?: ProjectSettingsPatchHookTimeoutMs;
+  after_create?: ProjectSettingsPatchAfterCreate;
+  before_run?: ProjectSettingsPatchBeforeRun;
+  after_run?: ProjectSettingsPatchAfterRun;
+  before_remove?: ProjectSettingsPatchBeforeRemove;
+}
+
+export type SettingsResponseData = {
+  overrides: GlobalSettingsPatch;
+  effective: ResolvedSettings;
+};
+
+export interface SettingsResponse {
+  meta: ApiMeta;
+  data: SettingsResponseData;
+}
+
 /**
  * Response metadata. Currently empty, reserved for future extensions.
  */
@@ -799,6 +1038,209 @@ export type PostApiV1AttachmentsBody = {
   /** PNG, JPEG, GIF, or WebP image up to 5 MiB. */
   file: Blob;
 };
+
+export type getGlobalSettingsResponse200 = {
+  data: SettingsResponse
+  status: 200
+}
+
+export type getGlobalSettingsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getGlobalSettingsResponseSuccess = (getGlobalSettingsResponse200) & {
+  headers: Headers;
+};
+export type getGlobalSettingsResponseError = (getGlobalSettingsResponse400) & {
+  headers: Headers;
+};
+
+export type getGlobalSettingsResponse = (getGlobalSettingsResponseSuccess | getGlobalSettingsResponseError)
+
+export const getGetGlobalSettingsUrl = () => {
+
+
+
+
+  return `/tracker/api/v1/settings`
+}
+
+export const getGlobalSettings = async ( options?: RequestInit): Promise<getGlobalSettingsResponse> => {
+
+  const res = await fetch(getGetGlobalSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getGlobalSettingsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getGlobalSettingsResponse
+}
+
+
+
+/**
+ * Omit a field to keep it or send null to restore inheritance.
+ */
+export type patchGlobalSettingsResponse200 = {
+  data: SettingsResponse
+  status: 200
+}
+
+export type patchGlobalSettingsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type patchGlobalSettingsResponseSuccess = (patchGlobalSettingsResponse200) & {
+  headers: Headers;
+};
+export type patchGlobalSettingsResponseError = (patchGlobalSettingsResponse400) & {
+  headers: Headers;
+};
+
+export type patchGlobalSettingsResponse = (patchGlobalSettingsResponseSuccess | patchGlobalSettingsResponseError)
+
+export const getPatchGlobalSettingsUrl = () => {
+
+
+
+
+  return `/tracker/api/v1/settings`
+}
+
+export const patchGlobalSettings = async (globalSettingsPatch: GlobalSettingsPatch, options?: RequestInit): Promise<patchGlobalSettingsResponse> => {
+
+  const res = await fetch(getPatchGlobalSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      globalSettingsPatch,)
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: patchGlobalSettingsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as patchGlobalSettingsResponse
+}
+
+
+
+export type getProjectSettingsResponse200 = {
+  data: SettingsResponse
+  status: 200
+}
+
+export type getProjectSettingsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getProjectSettingsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getProjectSettingsResponseSuccess = (getProjectSettingsResponse200) & {
+  headers: Headers;
+};
+export type getProjectSettingsResponseError = (getProjectSettingsResponse400 | getProjectSettingsResponse404) & {
+  headers: Headers;
+};
+
+export type getProjectSettingsResponse = (getProjectSettingsResponseSuccess | getProjectSettingsResponseError)
+
+export const getGetProjectSettingsUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/projects/${id}/settings`
+}
+
+export const getProjectSettings = async (id: number, options?: RequestInit): Promise<getProjectSettingsResponse> => {
+
+  const res = await fetch(getGetProjectSettingsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getProjectSettingsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getProjectSettingsResponse
+}
+
+
+
+/**
+ * Omit a field to keep it or send null to restore inheritance.
+ */
+export type patchProjectSettingsResponse200 = {
+  data: SettingsResponse
+  status: 200
+}
+
+export type patchProjectSettingsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type patchProjectSettingsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type patchProjectSettingsResponseSuccess = (patchProjectSettingsResponse200) & {
+  headers: Headers;
+};
+export type patchProjectSettingsResponseError = (patchProjectSettingsResponse400 | patchProjectSettingsResponse404) & {
+  headers: Headers;
+};
+
+export type patchProjectSettingsResponse = (patchProjectSettingsResponseSuccess | patchProjectSettingsResponseError)
+
+export const getPatchProjectSettingsUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/projects/${id}/settings`
+}
+
+export const patchProjectSettings = async (id: number,
+    projectSettingsPatch: ProjectSettingsPatch, options?: RequestInit): Promise<patchProjectSettingsResponse> => {
+
+  const res = await fetch(getPatchProjectSettingsUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      projectSettingsPatch,)
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: patchProjectSettingsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as patchProjectSettingsResponse
+}
+
+
 
 /**
  * @summary Check API health.

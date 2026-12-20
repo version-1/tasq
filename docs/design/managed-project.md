@@ -20,6 +20,8 @@ This is the target design for Tasq #89. Issues #91–#102 implement it and #103 
 
 ## Settings and worktrees
 
+Use GET or PATCH on `/api/v1/settings` or `/api/v1/projects/{id}/settings`. Responses separate explicit `overrides` from `effective` values. A PATCH keeps omitted fields and clears individual overrides with JSON null. An empty hook disables that hook. Project base shares the registration field. An empty effective base selects remote HEAD. Empty model and reasoning effort defer to the runner. Timeouts use milliseconds. The default root is `projects` under the resolved Tasq home (`~/.tasq-dev/projects` for development). Supply an absolute path to override it.
+
 Resolve each field at dispatch in increasing precedence order from built-in defaults, global DB settings and project DB overrides. Clearing an override restores inheritance. CLI and Web UI edit model, reasoning effort, prompt, concurrency, timeouts, hooks and base (`--base`, default remote HEAD). Managed execution keeps `AGENTS.md`, stops reading, generating or syncing `WORKFLOW.md` and leaves `.gitignore` unchanged at registration.
 
 The root, branch template and retention period are global only. Under the standard root `~/.tasq/projects/`, use `<slug>/repo.git` and `<slug>/worktrees/issue-<id>`. Keep development (`tqdev`) and production roots separate.

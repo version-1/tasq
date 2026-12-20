@@ -117,7 +117,6 @@ func (s *Store) UpdateProject(ctx context.Context, id int64, input entity.Update
 		if current.Remote == "" || !entity.ValidBase(*normalized.Base) {
 			return entity.Project{}, errors.New("invalid base")
 		}
-		current.Base = *normalized.Base
 	}
 	if normalized.Name != nil {
 		current.Name = *normalized.Name
@@ -129,9 +128,9 @@ func (s *Store) UpdateProject(ctx context.Context, id int64, input entity.Update
 		current.Location = *normalized.Location
 	}
 	_, err = s.db.ExecContext(ctx, `UPDATE projects SET
-		base = ?, name = ?, description = ?, location = ?, updated_at = ?
+		base = COALESCE(?, base), name = ?, description = ?, location = ?, updated_at = ?
 		WHERE id = ?`,
-		current.Base,
+		normalized.Base,
 		current.Name,
 		current.Description,
 		current.Location,
