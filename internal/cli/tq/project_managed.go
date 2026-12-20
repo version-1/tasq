@@ -30,9 +30,20 @@ func projectFlag(fs *flag.FlagSet) *string {
 	return &key
 }
 
+// Inspect the requested checkout even when invoked from another repository's hook.
+func checkoutGit(ctx context.Context, dir string, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "git", append([]string{"--no-optional-locks", "-C", dir, "-c", "core.fsmonitor=false"}, args...)...)
+	for _, entry := range os.Environ() {
+		if !strings.HasPrefix(entry, "GIT_") {
+			cmd.Env = append(cmd.Env, entry)
+		}
+	}
+	cmd.Env = append(cmd.Env, "LC_ALL=C", "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=")
+	return cmd
+}
+
 func origin(ctx context.Context, dir string) (string, error) {
-	cmd := exec.CommandContext(ctx, "git", "-C", dir, "config", "--local", "--get", "remote.origin.url")
-	cmd.Env = append(os.Environ(), "LC_ALL=C")
+	cmd := checkoutGit(ctx, dir, "config", "--local", "--get", "remote.origin.url")
 	out, err := cmd.Output()
 	if err == nil {
 		return strings.TrimSuffix(string(out), "\n"), nil

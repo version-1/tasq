@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -93,9 +92,7 @@ func (a app) migrateOne(ctx context.Context, p entity.Project, dry bool) (migrat
 // Use local origin refs only. Disable optional index writes and lazy fetches.
 func localWorkWarnings(ctx context.Context, dir string) []string {
 	git := func(path string, args ...string) (string, error) {
-		cmd := exec.CommandContext(ctx, "git", append([]string{"--no-optional-locks", "-C", path, "-c", "core.fsmonitor=false"}, args...)...)
-		cmd.Env = append(os.Environ(), "GIT_NO_LAZY_FETCH=1")
-		out, err := cmd.Output()
+		out, err := checkoutGit(ctx, path, args...).Output()
 		return string(out), err
 	}
 	warnings := []string{}

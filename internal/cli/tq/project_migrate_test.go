@@ -75,6 +75,7 @@ func TestProjectMigrate(t *testing.T) {
 	}
 	const remote = "https://example.com/team/test.git"
 	git("remote", "add", "origin", remote)
+	t.Setenv("GIT_DIR", t.TempDir())
 	before = project()
 	out := run(true, "--dry-run", "--project", "OLD")
 	for _, expected := range []string{remote, "uncommitted", "unpushed", "codex.command", "codex.read_timeout_ms", "codex.model", "body -> prompt", "hooks.timeout_ms -> hook_timeout_ms"} {
