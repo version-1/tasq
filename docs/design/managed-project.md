@@ -30,6 +30,10 @@ Resolve each field at dispatch in increasing precedence order from built-in defa
 
 The root, branch template and retention period are global only. Under the standard root `~/.tasq/projects/`, use `<slug>/repo.git` and `<slug>/worktrees/issue-<id>`. Keep development (`tqdev`) and production roots separate.
 
+The Orchestrator records the issue ID, project ID, absolute path and branch in `issue_worktrees`. It serializes creation and sync per slug. If the path or branch is already taken, or a saved checkout no longer matches Git, the poller records a setup failure and continues with other issues. It retries on subsequent polls without overwriting the checkout.
+
+If Git succeeds but the database write fails, stop the worker and inspect the reported path and branch. Preserve local changes and move the conflicting worktree and branch aside with Git before retrying.
+
 1. For new work, fetch first. Retry on failure without starting the agent. Create the branch and worktree from the selected base. Persist the generated name per issue in the Orchestrator DB before use. The default is `tasq/{project_slug}/issue-{issue_id}`. Only `{issue_id}` is required. Hold on collisions.
 2. Reuse the worktree and stored name on resume even after template changes. Never automatically sync or rebase it. Manual `project sync` fetches into the bare repository without changing existing worktrees.
 3. Schedule cleanup seven days by default after `done` or `cancelled`. Before manual or automatic worktree and local branch removal, recheck terminal state, retention deadline and uncommitted or unpushed work. Defer if reopened, early or unsafe. On reopen prefer the existing worktree, then an unmerged remote work branch, then the latest base.

@@ -296,3 +296,9 @@ func (c *Client) ManagedRoot(ctx context.Context) (string, error) {
 	}
 	return settings.Effective.Root, nil
 }
+
+func (c *Client) ProjectSettings(ctx context.Context, id int64) (entity.SettingsView, error) {
+	var view entity.SettingsView
+	err := c.request(ctx, http.MethodGet, fmt.Sprintf("/api/v1/projects/%d/settings", id), nil, &view)
+	return view, err
+}

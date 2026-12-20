@@ -14,6 +14,7 @@ import (
 	"github.com/version-1/tasq/internal/orchestrator/coordinator"
 	"github.com/version-1/tasq/internal/orchestrator/httpserver"
 	"github.com/version-1/tasq/internal/orchestrator/projectsync"
+	"github.com/version-1/tasq/internal/orchestrator/repository"
 	"github.com/version-1/tasq/internal/orchestrator/runner"
 	"github.com/version-1/tasq/internal/orchestrator/runstore"
 	"github.com/version-1/tasq/internal/orchestrator/tracker"
@@ -80,7 +81,9 @@ func main() {
 		}
 		log.Printf("orchestrator workflow sync complete projects=%d updated=%d skipped=%d missing=%d", syncResult.Projects, syncResult.Updated, syncResult.Skipped, syncResult.Missing)
 		workflowResolver := workflow.NewResolver(trackerClient, definition)
+		managed := repository.Worktrees{Store: store, Settings: trackerClient}
 		dispatcher, err = coordinator.NewDispatcher(coordinator.DispatcherConfig{
+			Managed:           managed,
 			Tracker:           trackerClient,
 			Store:             store,
 			Runner:            runner.CodexRunner{},
@@ -92,6 +95,7 @@ func main() {
 			log.Fatalf("create orchestrator dispatcher: %v", err)
 		}
 		poller, err := coordinator.NewPoller(coordinator.PollerConfig{
+			Managed:        managed,
 			Tracker:        trackerClient,
 			Store:          store,
 			Workspaces:     workspace.ProjectManager{},

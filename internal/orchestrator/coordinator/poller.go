@@ -37,6 +37,7 @@ type WorkspaceManager interface {
 }
 
 type Poller struct {
+	managed        ManagedWorkspaces
 	tracker        Tracker
 	store          Store
 	workspaces     WorkspaceManager
@@ -53,6 +54,7 @@ type PollDispatcher interface {
 }
 
 type PollerConfig struct {
+	Managed        ManagedWorkspaces
 	Tracker        Tracker
 	Store          Store
 	Workspaces     WorkspaceManager
@@ -86,6 +88,7 @@ func NewPoller(config PollerConfig) (*Poller, error) {
 		config.OrchestratorID = "tasq-orchestrator"
 	}
 	return &Poller{
+		managed:        config.Managed,
 		tracker:        config.Tracker,
 		store:          config.Store,
 		workspaces:     config.Workspaces,
@@ -182,11 +185,12 @@ func (p *Poller) runPoll(ctx context.Context, reason string) {
 	}
 }
 
-func legacyDispatchAllowed(project entity.Project) bool {
-	return project.Remote == "" && project.Status == entity.ProjectReady
+type ManagedWorkspaces interface {
+	Prepare(context.Context, entity.Project, int64) (workspace.Workspace, error)
+	Validate(context.Context, entity.Project, int64, string) error
 }
 
-var errSkipProject = errors.New("project unavailable to legacy worker")
+var errSkipProject = errors.New("project or workspace unavailable")
 
 func (p *Poller) queueIssue(ctx context.Context, issue entity.Issue) (run.Run, error) {
 	identifier := issueIdentifier(issue.ID)
@@ -194,23 +198,18 @@ func (p *Poller) queueIssue(ctx context.Context, issue entity.Issue) (run.Run, e
 	if err != nil {
 		return run.Run{}, fmt.Errorf("fetch project %d for %s: %w", issue.ProjectID, identifier, err)
 	}
-	// This worker still prepares worktrees from legacy checkouts.
-	if !legacyDispatchAllowed(project) {
+	if project.Status != entity.ProjectReady || (project.Remote != "" && p.managed == nil) {
 		return run.Run{}, errSkipProject
 	}
-	definition, err := p.workflow.Resolve(ctx, project.ID)
+	workspaceInfo, err := p.prepare(ctx, project, issue.ID)
 	if err != nil {
-		_ = p.store.RecordWorkspaceSetupFailure(ctx, issue.ID, identifier, "", err.Error())
-		return run.Run{}, fmt.Errorf("resolve workflow for project %d: %w", project.ID, err)
-	}
-	workspaceRoot, err := projectWorkspaceRoot(definition, project.Location)
-	if err != nil {
-		_ = p.store.RecordWorkspaceSetupFailure(ctx, issue.ID, identifier, "", err.Error())
-		return run.Run{}, fmt.Errorf("resolve workspace root for %s: %w", identifier, err)
-	}
-	workspaceInfo, err := p.workspaces.CreateForIssueInProjectLocationWithConfig(identifier, project.Location, workspaceRoot, hookConfig(definition.Config))
-	if err != nil {
-		_ = p.store.RecordWorkspaceSetupFailure(ctx, issue.ID, identifier, "", err.Error())
+		if recordErr := p.store.RecordWorkspaceSetupFailure(ctx, issue.ID, identifier, "", err.Error()); recordErr != nil {
+			return run.Run{}, recordErr
+		}
+		if project.Remote != "" {
+			log.Printf("holding %s for workspace retry: %v", identifier, err)
+			return run.Run{}, errSkipProject
+		}
 		return run.Run{}, fmt.Errorf("create workspace for %s: %w", identifier, err)
 	}
 	if err := p.store.UpsertWorkspaceMetadata(ctx, runstore.WorkspaceMetadataInput{
@@ -279,4 +278,20 @@ func hookConfig(config workflow.Config) workspace.HookConfig {
 		BeforeRemove: config.HookBeforeRemove,
 		Timeout:      config.HookTimeout,
 	}
+}
+
+func (p *Poller) prepare(ctx context.Context, project entity.Project, id int64) (workspace.Workspace, error) {
+	if project.Remote != "" {
+		return p.managed.Prepare(ctx, project, id)
+	}
+	identifier := issueIdentifier(id)
+	definition, err := p.workflow.Resolve(ctx, project.ID)
+	if err != nil {
+		return workspace.Workspace{}, fmt.Errorf("resolve workflow for project %d: %w", project.ID, err)
+	}
+	workspaceRoot, err := projectWorkspaceRoot(definition, project.Location)
+	if err != nil {
+		return workspace.Workspace{}, fmt.Errorf("resolve workspace root for %s: %w", identifier, err)
+	}
+	return p.workspaces.CreateForIssueInProjectLocationWithConfig(identifier, project.Location, workspaceRoot, hookConfig(definition.Config))
 }
