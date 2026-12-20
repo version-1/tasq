@@ -60,6 +60,6 @@ CREATE TABLE IF NOT EXISTS issue_worktrees (
     issue_id INTEGER PRIMARY KEY,
     project_id INTEGER NOT NULL,
     path TEXT NOT NULL UNIQUE,
-    branch TEXT NOT NULL,
+    branch TEXT NOT NULL, creation_pending INTEGER NOT NULL DEFAULT 0,
     UNIQUE(project_id, branch)
 );

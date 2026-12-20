@@ -55,6 +55,9 @@ func TestOrchestratorThreadIDMigrationRollsBack(t *testing.T) {
 	}
 
 	manager := migration.NewManager(store.db, migrations.Files, "orchestrator")
+	if _, err := manager.Down(ctx); err != nil || schemaColumnExists(t, store, "issue_worktrees", "creation_pending") {
+		t.Fatalf("rollback creation: %v", err)
+	}
 	if !schemaColumnExists(t, store, "issue_worktrees", "branch") {
 		t.Fatal("missing issue worktrees")
 	}

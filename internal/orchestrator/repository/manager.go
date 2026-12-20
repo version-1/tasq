@@ -12,7 +12,10 @@ import (
 	"github.com/version-1/tasq/internal/managed"
 )
 
-type Manager struct{ Root string }
+type Manager struct {
+	Root     string
+	Settings SettingsReader
+}
 
 type Repository struct {
 	Path          string

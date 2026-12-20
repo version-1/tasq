@@ -695,6 +695,20 @@ func (w *retryWorkspaces) Prepare(_ context.Context, _ entity.Project, id int64)
 
 func (*retryWorkspaces) Validate(context.Context, entity.Project, int64, string) error { return nil }
 
+func TestManagedPollExcludesUnmigratedProjects(t *testing.T) {
+	store := openTestStore(t)
+	tracker := newFakeTracker([]entity.Issue{{ID: 1, ProjectID: 1, Status: entity.StatusReady}})
+	tracker.setProject(entity.Project{ID: 1, Status: entity.ProjectReady, Location: newTestProjectRepo(t)})
+	poller := newTestPollerWithTracker(t, store, newTestWorkspaceManager(t), tracker)
+	poller.managed = &retryWorkspaces{}
+	if err := poller.Poll(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if runs, err := store.ActiveRuns(t.Context()); err != nil || len(runs) != 0 {
+		t.Fatal(runs, err)
+	}
+}
+
 func TestManagedPollRetriesWithoutBlockingOtherIssues(t *testing.T) {
 	store := openTestStore(t)
 	tracker := newFakeTracker([]entity.Issue{{ID: 1, ProjectID: 1, Status: entity.StatusReady}, {ID: 2, ProjectID: 1, Status: entity.StatusReady}})

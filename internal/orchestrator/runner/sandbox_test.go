@@ -124,7 +124,7 @@ read -r turn
 echo "$turn" > turn.json
 echo '{"id":2,"result":{"turn":{"id":"turn"}}}'
 cat >/dev/null`
-			task := Task{Command: script, ResumeThreadID: resume, ReadTimeout: 5 * time.Second, WritableRoots: []string{"/managed/objects"}}
+			task := Task{Model: "configured", ReasoningEffort: "high", Command: script, ResumeThreadID: resume, ReadTimeout: 5 * time.Second, WritableRoots: []string{"/managed/objects"}}
 			task.Workspace.Path = dir
 			ctx := t.Context()
 			s, err := startSession(ctx, task)
@@ -140,7 +140,7 @@ cat >/dev/null`
 				t.Fatal(err)
 			}
 			thread, err := os.ReadFile(filepath.Join(dir, "thread.json"))
-			if err != nil || !bytes.Contains(thread, []byte(`"sandbox":"workspace-write"`)) {
+			if err != nil || !bytes.Contains(thread, []byte(`"sandbox":"workspace-write"`)) || !bytes.Contains(thread, []byte(`"model":"configured"`)) || !bytes.Contains(thread, []byte(`"model_reasoning_effort":"high"`)) {
 				t.Fatal(string(thread), err)
 			}
 			turn, err := os.ReadFile(filepath.Join(dir, "turn.json"))

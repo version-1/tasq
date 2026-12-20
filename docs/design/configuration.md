@@ -56,7 +56,7 @@ max_concurrent_agents: 3
 | Field | Default | Description |
 |---|---:|---|
 | `author` | `$USER` | Default author used by `tq comment add` when `--author` and `TQ_AUTHOR` are not set. |
-| `max_concurrent_agents` | `10` | Machine-wide concurrency limit for orchestrator agent runs. |
+| `max_concurrent_agents` | `10` | Legacy setting. Configure concurrency in the DB. |
 `tq service start` always starts the issue-tracker and Web UI only. Start agent execution explicitly with `tq orchestrator start`; use `tq migrate orchestrator` first when its database has pending migrations. The tracker never opens the orchestrator database and keeps its issue and Auto OK data contract regardless of whether an orchestrator is running. The Web UI and TUI expose execution controls only while their connected orchestrator returns `GET /health` with `{ "status": "ok" }`.
 
 Project deletion is refused when an existing orchestrator database may contain history, because the tracker does not open or delete that database. Complete verified history cleanup before deleting that project.
@@ -107,7 +107,7 @@ Comment author:
 Orchestrator concurrency:
 
 ```text
-effective max = min(WORKFLOW.md agent.max_concurrent_agents, config.yaml max_concurrent_agents)
+effective max = min(global DB max_concurrent_agents, project DB max_concurrent_agents)
 ```
 
-`WORKFLOW.md` stays in each project repository. `$TQ_HOME/config/config.yaml` stores machine-wide preferences and limits.
+[Managed Project](managed-project.md)

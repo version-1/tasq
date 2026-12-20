@@ -17,6 +17,7 @@ import (
 )
 
 type Tracker interface {
+	repository.SettingsReader
 	ProjectIssues(context.Context, int64) ([]entity.Issue, error)
 	AllProjects(context.Context) ([]entity.Project, error)
 	ProjectAction(context.Context, int64, entity.ProjectAction) (entity.Project, error)
@@ -147,7 +148,7 @@ func (w *Worker) execute(ctx context.Context, p entity.Project) entity.ProjectAc
 	if ctx.Err() != nil {
 		return entity.ProjectAction{}
 	}
-	manager := repository.Manager{Root: root}
+	manager := repository.Manager{Root: root, Settings: w.Tracker}
 	var trees []runstore.Worktree
 	if p.Operation == entity.OpPurge {
 		trees, err = w.Store.Worktrees(ctx)

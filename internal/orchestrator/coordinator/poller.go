@@ -24,6 +24,17 @@ type Tracker interface {
 	Queue(ctx context.Context) (entity.Queue, error)
 }
 
+type concurrencyReader interface {
+	MaxConcurrentAgents(context.Context) (int, error)
+}
+
+func currentLimit(ctx context.Context, tracker any, fallback int) (int, error) {
+	if reader, ok := tracker.(concurrencyReader); ok {
+		return reader.MaxConcurrentAgents(ctx)
+	}
+	return fallback, nil
+}
+
 type Store interface {
 	ActiveRuns(ctx context.Context) ([]run.Run, error)
 	RunByIssueID(ctx context.Context, issueID int64) (run.Run, error)
@@ -131,7 +142,16 @@ func (p *Poller) Poll(ctx context.Context) error {
 	}
 
 	created := 0
-	availableSlots := p.maxActiveRuns - len(activeRuns)
+	limit, err := currentLimit(ctx, p.tracker, p.maxActiveRuns)
+	if err != nil {
+		return err
+	}
+	availableSlots := limit
+	for _, active := range activeRuns {
+		if active.Status != run.StatusQueued || active.Error == "" {
+			availableSlots--
+		}
+	}
 	if availableSlots > 0 {
 		for _, queuedIssue := range queue.Queued {
 			issue := queuedIssue.Issue
@@ -163,7 +183,7 @@ func (p *Poller) Poll(ctx context.Context) error {
 			return fmt.Errorf("dispatch active runs: %w", err)
 		}
 	}
-	log.Printf("orchestrator poll complete queued_available=%d pending=%d queued=%d active=%d max_active=%d", len(queue.Queued), len(queue.Pending), created, len(activeRuns), p.maxActiveRuns)
+	log.Printf("orchestrator poll complete queued_available=%d pending=%d queued=%d active=%d max_active=%d", len(queue.Queued), len(queue.Pending), created, len(activeRuns), limit)
 	return nil
 }
 
@@ -202,7 +222,7 @@ func (p *Poller) queueIssue(ctx context.Context, issue entity.Issue) (run.Run, e
 	if err != nil {
 		return run.Run{}, fmt.Errorf("fetch project %d for %s: %w", issue.ProjectID, identifier, err)
 	}
-	if project.Status != entity.ProjectReady || (project.Remote != "" && p.managed == nil) {
+	if project.Status != entity.ProjectReady || (project.Remote != "") != (p.managed != nil) {
 		return run.Run{}, errSkipProject
 	}
 	workspaceInfo, err := p.prepare(ctx, project, issue.ID)

@@ -3,12 +3,15 @@ package repository
 import (
 	"context"
 	"errors"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 	"github.com/version-1/tasq/internal/orchestrator/runstore"
+	"github.com/version-1/tasq/internal/orchestrator/workflow"
+	"github.com/version-1/tasq/internal/orchestrator/workspace"
 )
 
 // CheckPurge runs before claim. Purge repeats the checks under the same
@@ -30,6 +33,35 @@ func (m Manager) Purge(ctx context.Context, p entity.Project, trees []runstore.W
 	if err != nil {
 		return err
 	}
+	if m.Settings != nil {
+		view, err := m.Settings.ProjectSettings(ctx, p.ID)
+		if err != nil {
+			return err
+		}
+		d, err := workflow.FromSettings(workflow.Definition{}, view.Effective)
+		if err != nil {
+			return err
+		}
+		if script := d.Config.HookBeforeRemove; script != "" {
+			for _, tree := range trees {
+				if tree.ProjectID != p.ID {
+					continue
+				}
+				if _, err := os.Lstat(tree.Path); errors.Is(err, os.ErrNotExist) {
+					continue
+				}
+				if err := verify(ctx, p, tree); err != nil {
+					return err
+				}
+				if err := workspace.RunRemovalHook(ctx, script, tree.Path, d.Config.HookTimeout); err != nil {
+					log.Printf("before_remove issue=%d: %v", tree.IssueID, err)
+				}
+			}
+			if _, err := m.inspect(ctx, p, trees); err != nil {
+				return err
+			}
+		}
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -42,6 +74,7 @@ func (m Manager) inspect(ctx context.Context, p entity.Project, trees []runstore
 		return "", err
 	}
 	known := map[string]runstore.Worktree{}
+	caches := map[string]bool{}
 	for _, tree := range trees {
 		if tree.ProjectID != p.ID {
 			continue
@@ -50,6 +83,7 @@ func (m Manager) inspect(ctx context.Context, p entity.Project, trees []runstore
 			return "", errPath
 		}
 		known[tree.Path] = tree
+		caches[(workspace.Workspace{Path: tree.Path}).ManagedCache()] = true
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -60,7 +94,7 @@ func (m Manager) inspect(ctx context.Context, p entity.Project, trees []runstore
 	}
 	repo := filepath.Join(dir, "repo.git")
 	for _, entry := range entries {
-		if !entry.IsDir() || (entry.Name() != "repo.git" && entry.Name() != "worktrees") {
+		if !entry.IsDir() || (entry.Name() != "repo.git" && entry.Name() != "worktrees" && !caches[filepath.Join(dir, entry.Name())]) {
 			return "", errPath
 		}
 	}

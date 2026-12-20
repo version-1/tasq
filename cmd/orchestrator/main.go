@@ -19,7 +19,6 @@ import (
 	"github.com/version-1/tasq/internal/orchestrator/runstore"
 	"github.com/version-1/tasq/internal/orchestrator/tracker"
 	"github.com/version-1/tasq/internal/orchestrator/workflow"
-	"github.com/version-1/tasq/internal/orchestrator/workflowsync"
 	"github.com/version-1/tasq/internal/orchestrator/workspace"
 )
 
@@ -54,15 +53,9 @@ func main() {
 		}
 	}()
 
-	definition, err := workflow.Load(tqconfig.WorkflowPath(home))
-	if err != nil {
-		log.Fatalf("load workflow: %v", err)
-	}
-	appConfig, err := tqconfig.Load()
-	if err != nil {
-		log.Fatalf("load TQ_HOME config: %v", err)
-	}
-	effectiveMaxConcurrentRuns := min(definition.Config.MaxConcurrentRuns, appConfig.MaxConcurrentAgents)
+	definition := workflow.Definition{Config: workflow.DefaultConfig(home), PromptTemplate: tqconfig.DefaultTaskPrompt()}
+	definition.Config.CodexCommand = "codex --sandbox workspace-write app-server"
+	definition.Config.WorkspaceRoot = ".worktrees/agents"
 	resolvedIssueTrackerURL := *issueTrackerURL
 	if resolvedIssueTrackerURL == "" {
 		if apiURL, ok, err := tqconfig.IssueTrackerURLFromState(); err != nil {
@@ -75,11 +68,10 @@ func main() {
 	var dispatcher *coordinator.Dispatcher
 	if resolvedIssueTrackerURL != "" {
 		trackerClient := tracker.NewClient(resolvedIssueTrackerURL)
-		syncResult, err := workflowsync.SyncProjectWorkflows(ctx, trackerClient)
+		effectiveMaxConcurrentRuns, err := trackerClient.MaxConcurrentAgents(ctx)
 		if err != nil {
-			log.Fatalf("sync project workflows: %v", err)
+			log.Fatalf("read DB concurrency: %v", err)
 		}
-		log.Printf("orchestrator workflow sync complete projects=%d updated=%d skipped=%d missing=%d", syncResult.Projects, syncResult.Updated, syncResult.Skipped, syncResult.Missing)
 		workflowResolver := workflow.NewResolver(trackerClient, definition)
 		managed := repository.Worktrees{Store: store, Settings: trackerClient}
 		dispatcher, err = coordinator.NewDispatcher(coordinator.DispatcherConfig{
@@ -141,7 +133,7 @@ func main() {
 		orchestratorAddr = address
 		log.Printf("orchestrator http server listening on %s", address)
 	} else {
-		log.Printf("orchestrator http server disabled; set --port or workflow server.port to enable")
+		log.Printf("orchestrator http server disabled; set --port to enable")
 	}
 	serviceState, err := tqconfig.NewCurrentServiceState(orchestratorAddr, resolvedDBPath)
 	if err != nil {
