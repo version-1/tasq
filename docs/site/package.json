@@ -5,9 +5,10 @@
   "scripts": {
     "build": "docusaurus build",
     "clear": "docusaurus clear",
-    "serve": "docusaurus serve",
+    "serve": "node serve.mjs",
     "start": "docusaurus start",
-    "start:ja": "docusaurus start --locale ja"
+    "start:ja": "docusaurus start --locale ja",
+    "postbuild": "node check-doc-links.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "^3.10.1",
@@ -24,6 +25,8 @@
     "@docusaurus/module-type-aliases": "^3.10.1",
     "@docusaurus/tsconfig": "^3.10.1",
     "@docusaurus/types": "^3.10.1",
+    "cheerio": "1.0.0-rc.12",
+    "sirv": "^2.0.4",
     "typescript": "~5.8.3"
   },
   "engines": {

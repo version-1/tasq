@@ -11,8 +11,9 @@ const config: Config = {
   baseUrl: '/tasq/',
   organizationName: 'version-1',
   projectName: 'tasq',
-  trailingSlash: false,
+  // Leave trailingSlash unset for directory indexes and extensionless relative links.
 
+  onDuplicateRoutes: 'throw',
   onBrokenLinks: 'throw',
   markdown: {
     mermaid: true,
@@ -40,8 +41,14 @@ const config: Config = {
       {
         docs: {
           routeBasePath: '/',
+          lastVersion: 'current',
+          versions: {
+            current: {label: 'v0.5.x', path: '/', banner: 'none'},
+            '0.4.x': {label: 'v0.4.x', path: '0.4.x'},
+          },
           sidebarPath: './sidebars.ts',
           editUrl: 'https://github.com/version-1/tasq/tree/main/docs/site/',
+          editLocalizedFiles: true,
         },
         blog: {},
         theme: {
@@ -78,18 +85,20 @@ const config: Config = {
       },
       items: [
         {
-          type: 'docSidebar',
-          sidebarId: 'docsSidebar',
+          type: 'doc',
+          docId: 'getting-started/overview',
           position: 'left',
           label: 'Docs',
         },
         {
-          to: '/guides/workflow-configuration',
+          type: 'doc',
+          docId: 'guides/workflow-configuration',
           label: 'Guides',
           position: 'left',
         },
         {
-          to: '/reference/cli-reference',
+          type: 'doc',
+          docId: 'reference/cli-reference',
           label: 'Reference',
           position: 'left',
         },
@@ -97,6 +106,10 @@ const config: Config = {
           to: '/blog',
           label: 'Blog',
           position: 'left',
+        },
+        {
+          type: 'docsVersionDropdown',
+          position: 'right',
         },
         {
           type: 'localeDropdown',

@@ -58,4 +58,4 @@ tq update --tag v0.4.0-rc.1
 tq version
 ```
 
-コマンドの全体的な書式は、[CLI リファレンス](pathname:///reference/cli-reference#runtime-commands)を参照してください。
+コマンドの全体的な書式は、[CLI リファレンス](../reference/cli-reference.md#runtime-commands)を参照してください。

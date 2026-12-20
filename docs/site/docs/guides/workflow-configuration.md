@@ -6,61 +6,25 @@ sidebar_position: 1
 
 # Workflow Configuration
 
-Tasq uses workflow documents to describe how agents should work in a project. A workflow can come from a project-local file, a stored project override, or a global fallback.
-
-## Resolution Order
-
-```mermaid
-flowchart TD
-  Command[tq workflow show or dispatch] --> File{Project WORKFLOW.md exists?}
-  File -->|yes| FileWorkflow[Use project file]
-  File -->|no| Stored{Project workflow stored?}
-  Stored -->|yes| StoredWorkflow[Use database override]
-  Stored -->|no| Global{Global workflow exists?}
-  Global -->|yes| GlobalWorkflow[Use global fallback]
-  Global -->|no| Missing[No workflow configured]
-```
-
-The first available source wins. Both `tq workflow show` and the orchestrator use this order when
-resolving a project's effective workflow.
-
-## Project Workflow Files
-
-Keep `WORKFLOW.md` in the repository when the workflow should move with the codebase. This is the easiest model for local development because review rules, verification commands, and task flow are versioned alongside the project.
-
-## Front Matter and Prompt Template
-
-`WORKFLOW.md` can start with YAML front matter, followed by an agent-facing Markdown prompt
-template. Front matter is machine-readable orchestration configuration; use the prompt template
-for instructions an agent should read and follow.
-
-The supported fields, validation rules, hook behavior, and prompt-template variables are defined
-in the canonical [Tasq Symphony Workflow Contract](https://github.com/version-1/tasq/blob/main/docs/symphony/WORKFLOW_CONTRACT.md).
-
-## When Workflows Are Loaded
-
-Tasq resolves the effective workflow per project when the orchestrator evaluates
-queued work and prepares an agent run. That means updates to a project
-`WORKFLOW.md` or stored override affect later dispatches, not an agent run that
-is already running.
-
-Run `tq project check <key>` after editing `WORKFLOW.md` to validate the project setup before
-moving issues to `ready`.
-
-## Stored Overrides
-
-Use a stored override when a project has no local `WORKFLOW.md` and needs a machine-local workflow
-without modifying the repository. A local `WORKFLOW.md` always takes precedence, so a stored
-workflow cannot override a file that remains in the project.
+Managed projects resolve each field from built-in defaults, global DB settings and then project overrides. Changes apply to subsequent dispatches. Running agents keep their initial settings.
 
 ```sh
-tq workflow add --project tasq --file machine-local-workflow.md
-tq workflow show --project tasq
-tq workflow remove --project tasq
+tqdev project settings --global
+tqdev project settings --project demo
+tqdev project settings --project demo --patch '{"before_run":"./scripts/prepare","hook_timeout_ms":30000}'
 ```
 
-Removing the stored workflow makes the next available source in the resolution order effective.
+Use `null` to restore inheritance and an empty string to disable a hook. Both global and project concurrency limits apply.
 
-## Practical Guidance
+## Hooks
 
-Keep workflow documents operational. They should define branch policy, required verification, issue synchronization, and handoff expectations. Avoid putting long design explanations in workflow files; link to documentation instead.
+Hooks run in the issue checkout with a minimal environment. Prepare required variables in each script. Shell exports do not persist across processes. Hooks require Seatbelt on macOS or Bubblewrap on Linux.
+
+- `after_create` runs on creation and recreation. Failed initialization retries in the same checkout. Reusing an initialized checkout skips this hook.
+- `before_run` also runs on resume. Failure postpones launch for retry on a later poll.
+- Failures in `after_run` and in `before_remove` during retention cleanup or manual purge produce warnings. Tasq rechecks local changes before deletion.
+- Timeouts follow the same failure rules. Make scripts safe to retry.
+
+## Legacy settings
+
+Tasq no longer generates, reads or synchronizes `WORKFLOW.md` automatically. Registration leaves `.gitignore` and `AGENTS.md` untouched. Agents can still follow existing `AGENTS.md` instructions. Legacy settings remain in the DB for migration and can be inspected with `tqdev workflow show --project demo`. Unmigrated projects are excluded from dispatch.

@@ -27,7 +27,7 @@ API URL は `--api-url`、`TQ_API_URL`、`$TQ_HOME/system/state.json`、`http://
 | --- | --- |
 | `tq issue list [--project <key>]` | 課題を一覧表示します。プロジェクトを指定して絞り込めます。 |
 | `tq issue get <id>` | 1 件の課題を表示します。 |
-| `tq issue create --project <key> --title <title>` | 課題を作成します。 |
+| `tq issue create [--project <key>] --title <title>` | 課題を作成します。 |
 | `tq issue update <id> [flags]` | 課題のフィールドを更新します。 |
 | `tq issue watch [--interval <seconds>] [--seen-ttl <seconds>] [--verbose]` | 実行可能な課題を定期取得し、JSON イベントを出力します。 |
 | `tq issue close <id>` | 課題を `done` に移動します。 |
@@ -37,7 +37,7 @@ API URL は `--api-url`、`TQ_API_URL`、`$TQ_HOME/system/state.json`、`http://
 | `tq issue rename <id> <title>` | タイトルを更新します。 |
 | `tq issue edit <id> <description>` | 説明を更新します。 |
 
-`issue create` では `--project` と `--title` が必須です。`--description`、
+`issue create` ではプロジェクトの選択と `--title` が必須です。`--description`、
 `--status`、`--priority`、`--assignee`、`--dependency <comma-separated-ids>`、
 `--attach` を指定でき、省略時のステータスと優先度はそれぞれ `backlog` と
 `normal` です。`issue update` では、少なくとも 1 つの更新フラグが必要です。
@@ -84,19 +84,37 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 | コマンド | 用途 |
 | --- | --- |
-| `tq project add [path] [--key <key>]` | リポジトリを登録します。 |
-| `tq project remove [-y] <key>` | キー入力による確認後にプロジェクトを削除します。`-y` で確認を省略できます。 |
-| `tq project check [key]` | プロジェクト設定を検証します。 |
-| `tq project list` | 登録済みプロジェクトを一覧表示します。 |
+| `tq project add [URL or path] [--slug KEY] [--base BRANCH]` | 管理対象のリポジトリを登録します。 |
+| `tq project use KEY` | この Tasq ホームの既定プロジェクトを保存します。 |
+| `tq project status [KEY]` | 状態、処理内容、失敗理由を表示します。 |
+| `tq project check [KEY]` | 状態を表示します。旧形式ではワークフローを検証します。 |
+| `tq project migrate [--dry-run] [--project KEY]` | 旧プロジェクトの移行内容を確認し、同じ ID で移行します。 |
+| `tq project sync [KEY]` | 作業ツリーを変更せずに取得を要求します。 |
+| `tq project retry [KEY]` | 失敗した準備を再試行します。 |
+| `tq project remove [-y] KEY` | 管理対象をアーカイブします。旧形式ではデータを削除します。 |
+| `tq project restore KEY` | アーカイブ済みプロジェクトを再度準備します。 |
+| `tq project purge [-y] KEY` | アーカイブ済みプロジェクトの完全削除を要求します。 |
+| `tq project list [--all]` | `--all` でアーカイブ済みも表示します。 |
+| `tq project settings [--project KEY] [--patch JSON]` | 設定を表示・変更します。全体設定には `--global` を使います。 |
 | `tq workflow add --project <key> (--file <path> \| --body <text>)` | ワークフローの上書きを保存します。 |
 | `tq workflow remove --project <key>` | 保存済みの上書きを削除します。 |
 | `tq workflow show --project <key> [--json]` | 解決済みワークフローを表示します。 |
 
-`project add` はパスをホスト上の絶対パスへ解決し、存在を確認してから登録します。`project remove` はプロジェクトと、その配下の課題、コメント、添付ファイル、ワークフロー上書き、実行データの削除を警告し、`-y` を指定しない限り正確なプロジェクトキーの入力を求めます。実行中の run があるプロジェクトでは失敗します。
+旧ワーカーを停止し、旧 checkout があるホストで `tqdev project migrate --dry-run` を実行します。`--project` を省略すると、すべての旧プロジェクトが対象です。origin、設定の変換先、警告を確認します。未 push の判定には fetch せずローカルの origin 追跡参照を使います。ローカル変更と worktree は元の場所に残り、転送されません。
+
+`tqdev project migrate` で非同期 clone を要求します。ID、Issue、コメント、履歴を保ち、DB 保存済みの Workflow 設定と本文のみを変換します。既存の上書き設定を優先し、変換を見送った項目を表示します。旧 WORKFLOW.md は読み込みません。origin が未設定または不正な場合は修正後に再実行します。移行済みのプロジェクトはスキップします。clone 失敗時は `tqdev project retry KEY` で再試行します。
+
+`project add` は SSH・HTTPS URL、またはパス（既定は `.`）の Git origin を使い、元のファイルを変更しません。slug はリポジトリ名から生成します。同じ URL の登録には警告が出ます。別の slug を指定して登録できます。登録は非同期です。
+
+課題作成・一覧と status、sync、retry、settings は `--project`、管理ディレクトリ、origin、`project use` の順で選択します。origin が複数一致する場合は明示指定が必要です。未選択時の課題一覧は全件です。
+
+`tqdev project settings --patch '{"model":"example","base":null}'` でモデルを変更し、base を継承に戻せます。remove と purge は slug の入力で確認します。`-y` で確認を省略できます。
 
 `workflow show` は、登録済みプロジェクトの `WORKFLOW.md`、保存済みプロジェクト上書き、`$TQ_HOME/WORKFLOW.md` の順に解決します。
 
-## 実行環境のコマンド
+<a id="実行環境のコマンド"></a>
+
+## 実行環境のコマンド {#runtime-commands}
 
 | コマンド | 用途 |
 | --- | --- |
@@ -131,7 +149,7 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 `dev` など空でないビルドプロファイルを持つバイナリでは、汎用のリリース成果物がそのプロファイルを保持しないため、`tq update` を使用できません。
 
-具体的な手順とサービス停止時の注意事項は、[Tasq を更新する](pathname:///guides/update-tasq)を参照してください。
+具体的な手順とサービス停止時の注意事項は、[Tasq を更新する](../guides/update-tasq.md)を参照してください。
 
 ## API 直接実行コマンド
 
