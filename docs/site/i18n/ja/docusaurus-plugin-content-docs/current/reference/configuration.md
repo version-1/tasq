@@ -48,7 +48,7 @@ max_concurrent_agents: 3
 | Field | Default | Description |
 | --- | ---: | --- |
 | `author` | `$USER` | `--author` と `TQ_AUTHOR` が未設定の場合の default comment author。 |
-| `max_concurrent_agents` | `10` | 旧設定。現在は DB で管理します。 |
+| `max_concurrent_agents` | `10` | マシン全体で同時に実行できるエージェント数の上限です。 |
 
 ## state.json
 
@@ -83,4 +83,8 @@ running services は discovery metadata を `system/state.json` に書き込み�
 | Issue-tracker API URL | `--api-url`, `TQ_API_URL`, `state.json`, `http://localhost:37651` |
 | Web UI URL | `state.json` の web entry。Web UI が起動していない場合は `tq service start` が必要です。 |
 | Comment author | `--author`, `TQ_AUTHOR`, `config.yaml author`, `$USER` |
-| Orchestrator concurrency | DB の全体上限とプロジェクト上限 |
+| オーケストレーターの同時実行数 | `config.yaml` の `max_concurrent_agents` と `WORKFLOW.md` の `agent.max_concurrent_agents` のうち小さい方 |
+
+たとえば、上の例のように `config.yaml` の `max_concurrent_agents` を `3` に設定します。
+`WORKFLOW.md` の先頭にある YAML フロントマターで `agent.max_concurrent_agents` を `5` に設定すると、同時実行数の上限は 3 になります。
+ワークフローの上限を `2` に下げると、同時実行数の上限も 2 になります。
