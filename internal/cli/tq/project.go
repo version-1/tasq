@@ -32,10 +32,12 @@ type projectCheckItem struct {
 }
 
 func (a app) projectList(ctx context.Context, args []string, cfg config) error {
-	if len(args) > 0 {
-		return usageError("project list does not accept positional arguments")
+	fs := newFlagSet("project list")
+	all := fs.Bool("all", false, "include archived")
+	if err := fs.Parse(args); err != nil || fs.NArg() != 0 {
+		return usageError("usage: tq project list [--all]")
 	}
-	projects, err := a.client.listProjects(ctx)
+	projects, err := a.client.projects(ctx, *all)
 	if err != nil {
 		return err
 	}
@@ -58,6 +60,9 @@ func (a app) projectRemove(ctx context.Context, args []string, cfg config) error
 	project, err := a.projectByKey(ctx, fs.Arg(0))
 	if err != nil {
 		return err
+	}
+	if project.Remote != "" {
+		return a.confirmAction(ctx, cfg, project, "archive", *yes)
 	}
 	if !*yes {
 		ok, err := a.confirmProjectRemoval(project)
@@ -159,77 +164,39 @@ func (a app) workflowAdd(ctx context.Context, args []string, cfg config) error {
 	return writeWorkflowAddResult(a.stdout, cfg.output, project, workflow)
 }
 
-func (a app) projectAdd(ctx context.Context, args []string, cfg config) error {
-	fs := newFlagSet("project add")
-	key := fs.String("key", "", "project key")
-	if err := fs.Parse(args); err != nil {
-		return usageError("%s", err)
-	}
-	if fs.NArg() > 1 {
-		return usageError("usage: tq project add [flags] [path]")
-	}
-
-	root := "."
-	if fs.NArg() == 1 {
-		root = fs.Arg(0)
-	}
-	projectRoot, err := filepath.Abs(root)
-	if err != nil {
-		return err
-	}
-	projectRoot = filepath.Clean(projectRoot)
-	info, err := os.Stat(projectRoot)
-	if err != nil {
-		return fmt.Errorf("project path is invalid: %w", err)
-	}
-	if !info.IsDir() {
-		return errors.New("project path must be a directory")
-	}
-
-	name := filepath.Base(projectRoot)
-	if *key == "" {
-		*key = kebabKey(name)
-	}
-	if *key == "" {
-		return usageError("key is required")
-	}
-	if err := a.ensureProjectAddDoesNotDuplicate(ctx, *key, projectRoot); err != nil {
-		return err
-	}
-
-	project, err := a.client.createProject(ctx, entity.CreateProjectInput{
-		Key:      *key,
-		Name:     name,
-		Location: projectRoot,
-	})
-	if err != nil {
-		return err
-	}
-	rollbackAPI := true
-	defer func() {
-		if rollbackAPI {
-			_ = a.client.deleteProject(context.Background(), project.ID)
-		}
-	}()
-
-	local, err := prepareProjectFiles(projectRoot)
-	if err != nil {
-		local.rollback()
-		return err
-	}
-	rollbackAPI = false
-	return writeProjectAddResult(a.stdout, cfg.output, projectAddResult{Project: project})
-}
-
 func (a app) projectCheck(ctx context.Context, args []string, cfg config) error {
-	if len(args) > 1 {
+	fs := newFlagSet("project check")
+	key := projectFlag(fs)
+	if err := fs.Parse(args); err != nil || fs.NArg() > 1 || fs.NArg() == 1 && *key != "" {
 		return usageError("usage: tq project check [project-key]")
 	}
-	project, err := a.projectForCheck(ctx, args)
+	if fs.NArg() == 1 {
+		*key = fs.Arg(0)
+	}
+	project, err := a.resolveProject(ctx, *key, false)
+	if err == errNoProject {
+		cwd, wdErr := os.Getwd()
+		if wdErr != nil {
+			return wdErr
+		}
+		projects, listErr := a.client.listProjects(ctx)
+		if listErr != nil {
+			return listErr
+		}
+		for _, legacy := range projects {
+			if legacy.Remote == "" && filepath.Clean(legacy.Location) == cwd {
+				project, err = legacy, nil
+				break
+			}
+		}
+	}
 	if err != nil {
 		return err
 	}
 
+	if project.Remote != "" {
+		return a.showManaged(cfg, project)
+	}
 	workflowPath := filepath.Join(project.Location, workflowFileName)
 	workflowContent, readErr := os.ReadFile(workflowPath)
 	items := []projectCheckItem{
@@ -257,30 +224,6 @@ func (a app) projectCheck(ctx context.Context, args []string, cfg config) error 
 	return nil
 }
 
-func (a app) projectForCheck(ctx context.Context, args []string) (entity.Project, error) {
-	if len(args) == 1 {
-		return a.projectByKey(ctx, args[0])
-	}
-	cwd, err := os.Getwd()
-	if err != nil {
-		return entity.Project{}, err
-	}
-	cwd, err = filepath.Abs(cwd)
-	if err != nil {
-		return entity.Project{}, err
-	}
-	projects, err := a.client.listProjects(ctx)
-	if err != nil {
-		return entity.Project{}, err
-	}
-	for _, project := range projects {
-		if samePath(project.Location, cwd) {
-			return project, nil
-		}
-	}
-	return entity.Project{}, cliError{message: "project not found for current directory", code: 1}
-}
-
 func (a app) projectByKey(ctx context.Context, key string) (entity.Project, error) {
 	projects, err := a.client.listProjects(ctx)
 	if err != nil {
@@ -292,22 +235,6 @@ func (a app) projectByKey(ctx context.Context, key string) (entity.Project, erro
 		}
 	}
 	return entity.Project{}, cliError{message: "project not found", code: 1}
-}
-
-func (a app) ensureProjectAddDoesNotDuplicate(ctx context.Context, key string, location string) error {
-	projects, err := a.client.listProjects(ctx)
-	if err != nil {
-		return err
-	}
-	for _, project := range projects {
-		if project.Key == key {
-			return cliError{message: "project key already exists", code: 1}
-		}
-		if samePath(project.Location, location) {
-			return cliError{message: "project path already exists", code: 1}
-		}
-	}
-	return nil
 }
 
 var invalidKeyChars = regexp.MustCompile(`[^a-z0-9]+`)
