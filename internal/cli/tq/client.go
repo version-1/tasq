@@ -115,24 +115,19 @@ func (c *apiClient) issueQueue(ctx context.Context) (entity.Queue, error) {
 }
 
 func (c *apiClient) listProjects(ctx context.Context) ([]entity.Project, error) {
+	return c.projects(ctx, false)
+}
+
+func (c *apiClient) projects(ctx context.Context, all bool) ([]entity.Project, error) {
+	path := "/api/v1/projects"
+	if all {
+		path += "?includeArchived=true"
+	}
 	var projects []entity.Project
-	if err := c.do(ctx, http.MethodGet, "/api/v1/projects", nil, &projects); err != nil {
+	if err := c.do(ctx, http.MethodGet, path, nil, &projects); err != nil {
 		return nil, err
 	}
 	return projects, nil
-}
-
-func (c *apiClient) projectByKey(ctx context.Context, key string) (entity.Project, error) {
-	projects, err := c.listProjects(ctx)
-	if err != nil {
-		return entity.Project{}, err
-	}
-	for _, project := range projects {
-		if project.Key == key {
-			return project, nil
-		}
-	}
-	return entity.Project{}, fmt.Errorf("project %q not found", key)
 }
 
 func (c *apiClient) createProject(ctx context.Context, input entity.CreateProjectInput) (entity.Project, error) {

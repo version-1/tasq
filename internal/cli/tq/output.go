@@ -193,9 +193,13 @@ func writeProjects(w io.Writer, format string, projects []entity.Project) error 
 
 	var buf bytes.Buffer
 	tw := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(tw, "ID\tKEY\tNAME\tLOCATION\tUPDATED")
+	fmt.Fprintln(tw, "ID\tKEY\tNAME\tSTATUS\tREMOTE/LOCATION\tUPDATED")
 	for _, project := range projects {
-		fmt.Fprintf(tw, "#%d\t%s\t%s\t%s\t%s\n", project.ID, project.Key, project.Name, project.Location, formatTime(project.UpdatedAt))
+		location := project.Remote
+		if location == "" {
+			location = project.Location
+		}
+		fmt.Fprintf(tw, "#%d\t%s\t%s\t%s\t%s\t%s\n", project.ID, project.Key, project.Name, project.Status, location, formatTime(project.UpdatedAt))
 	}
 	if err := tw.Flush(); err != nil {
 		return err
@@ -228,7 +232,14 @@ func writeProjectAddResult(w io.Writer, format string, result projectAddResult) 
 		return writeJSON(w, result)
 	}
 	fmt.Fprintf(w, "Project: %s (%d)\n", result.Project.Key, result.Project.ID)
-	fmt.Fprintf(w, "Path: %s\n", result.Project.Location)
+	p := result.Project
+	fmt.Fprintf(w, "Remote: %s\nBase: %s\nStatus: %s\n", p.Remote, p.Base, p.Status)
+	if p.Operation != "" {
+		fmt.Fprintf(w, "Operation: %s (claimed: %t)\n", p.Operation, p.Claimed)
+	}
+	if p.FailureReason != "" {
+		fmt.Fprintf(w, "Failure: %s\n", p.FailureReason)
+	}
 	return nil
 }
 

@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -355,7 +356,12 @@ func TestUpdateHelp(t *testing.T) {
 }
 
 func TestIssueListJSON(t *testing.T) {
+	t.Setenv(tqconfig.EnvHome, t.TempDir())
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/projects" {
+			writeTestJSON(t, w, apiResponse[[]entity.Project]{})
+			return
+		}
 		if r.Method != http.MethodGet || r.URL.Path != "/api/v1/issues" {
 			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
 		}
@@ -468,8 +474,16 @@ func TestIssueCreateSendsDependencyIDs(t *testing.T) {
 }
 
 func TestIssueCreateRequiresProject(t *testing.T) {
+	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	db, err := store.OpenMigrated(t.Context(), filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	server := httptest.NewServer(api.NewServer(db).Handler())
+	defer server.Close()
 	stdout, stderr, code := runCLI(t, []string{
-		"--api-url", defaultAPIURL,
+		"--api-url", server.URL,
 		"issue", "create",
 		"--title", "Missing project",
 	})
@@ -1556,66 +1570,88 @@ func TestProjectAddCheckRemoveAgainstIssueTrackerAPI(t *testing.T) {
 	server := httptest.NewServer(api.NewServer(issueStore).Handler())
 	defer server.Close()
 
-	projectRoot := t.TempDir()
-	if err := os.WriteFile(filepath.Join(projectRoot, "AGENTS.md"), []byte("See docs/development.md for repository development instructions.\n"), 0o644); err != nil {
-		t.Fatalf("write AGENTS.md: %v", err)
+	home := t.TempDir()
+	t.Setenv(tqconfig.EnvHome, home)
+	root := t.TempDir()
+	t.Chdir(root)
+	const remote = "git@example.org:org/Demo_Project.git"
+	for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", remote}} {
+		if err := exec.Command("git", args...).Run(); err != nil {
+			t.Fatal(err)
+		}
 	}
-
-	stdout, stderr, code := runCLI(t, []string{
-		"--api-url", server.URL,
-		"project", "add",
-		"--key", "demo-project",
-		projectRoot,
-	})
-	if code != 0 {
-		t.Fatalf("add code=%d stderr=%s", code, stderr)
+	for _, file := range []string{"AGENTS.md", "WORKFLOW.md", ".gitignore"} {
+		if err := os.WriteFile(file, []byte("unchanged"), 0644); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if !strings.Contains(stdout, "Project: demo-project") {
-		t.Fatalf("unexpected add stdout: %s", stdout)
+	run := func(want string, args ...string) {
+		t.Helper()
+		out, stderr, code := runCLI(t, append([]string{"--api-url", server.URL}, args...))
+		if code != 0 || !strings.Contains(out, want) {
+			t.Fatalf("%v: %d %s %s", args, code, out, stderr)
+		}
+		if args[0] == "--output" && !json.Valid([]byte(out)) {
+			t.Fatalf("invalid JSON %s", out)
+		}
 	}
-	assertFileContains(t, filepath.Join(projectRoot, "WORKFLOW.md"), "codex --sandbox workspace-write app-server")
-	assertFileContains(t, filepath.Join(projectRoot, ".gitignore"), ".worktrees")
-
-	stdout, stderr, code = runCLI(t, []string{"--api-url", server.URL, "project", "check", "demo-project"})
-	if code != 0 {
-		t.Fatalf("check code=%d stderr=%s stdout=%s", code, stderr, stdout)
+	run("Project: demo-project", "project", "add", "--base", "release")
+	run("Base: release", "project", "check")
+	run("pending", "issue", "create", "--title", "pending")
+	run("demo-project", "project", "use", "demo-project")
+	out, warning, code := runCLI(t, []string{"--api-url", server.URL, "--output", "json", "project", "add", remote, "--slug", "other"})
+	if code != 0 || !json.Valid([]byte(out)) || !strings.Contains(warning, "already registered") {
+		t.Fatalf("%d %s %s", code, out, warning)
 	}
-	if !strings.Contains(stripANSI(stdout), "PASS\tapi.tq_usage") {
-		t.Fatalf("unexpected check stdout: %s", stdout)
+	_, stderr, code := runCLI(t, []string{"--api-url", server.URL, "issue", "list"})
+	if code == 0 || !strings.Contains(stderr, "--project") {
+		t.Fatal(code, stderr)
 	}
-
-	stdout, stderr, code = runCLI(t, []string{"--api-url", server.URL, "project", "list"})
-	if code != 0 {
-		t.Fatalf("list code=%d stderr=%s", code, stderr)
+	run("other", "project", "status", "--project", "other")
+	run("other", "project", "settings", "--global", "--patch", `{"model":"other"}`)
+	run("custom", "--output", "json", "project", "settings", "--project", "other", "--patch", `{"model":"custom"}`)
+	run("other", "project", "settings", "--project", "other", "--patch", `{"model":null}`)
+	for _, file := range []string{"AGENTS.md", "WORKFLOW.md", ".gitignore"} {
+		if data, err := os.ReadFile(file); err != nil || string(data) != "unchanged" {
+			t.Fatalf("%s changed: %s %v", file, data, err)
+		}
 	}
-	if !strings.Contains(stdout, ansiBold+"ID") ||
-		!strings.Contains(stdout, ansiCyan+"demo-project"+ansiReset) ||
-		!strings.Contains(stdout, projectRoot) {
-		t.Fatalf("unexpected text list stdout: %s", stdout)
+	dir := filepath.Join(home, "projects", "other", "worktrees", "issue-1")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
 	}
-
-	stdout, stderr, code = runCLI(t, []string{"--api-url", server.URL, "--output", "json", "project", "list"})
-	if code != 0 {
-		t.Fatalf("list code=%d stderr=%s", code, stderr)
-	}
-	if !strings.Contains(stdout, `"key": "demo-project"`) {
-		t.Fatalf("unexpected list stdout: %s", stdout)
-	}
-
-	stdout, stderr, code = runCLI(t, []string{"--api-url", server.URL, "project", "remove", "-y", "demo-project"})
-	if code != 0 {
-		t.Fatalf("remove code=%d stderr=%s", code, stderr)
-	}
-	if !strings.Contains(stripANSI(stdout), "Removed project demo-project") {
-		t.Fatalf("unexpected remove stdout: %s", stdout)
-	}
-	projects, err := issueStore.Projects(ctx)
+	t.Chdir(dir)
+	run("Project: other", "project", "status")
+	run("Project: demo-project", "project", "status", "--project", "demo-project")
+	t.Chdir(home)
+	run("Project: demo-project", "project", "status")
+	p, err := issueStore.ProjectByKey(ctx, "other")
 	if err != nil {
-		t.Fatalf("list projects: %v", err)
+		t.Fatal(err)
 	}
-	if len(projects) != 0 {
-		t.Fatalf("projects after remove = %+v", projects)
+	apply := func(action, reason string) {
+		t.Helper()
+		current, err := issueStore.Project(ctx, p.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := issueStore.ApplyProjectAction(ctx, p.ID, entity.ProjectAction{Action: action, FailureReason: reason, Revision: current.Revision}); err != nil {
+			t.Fatal(err)
+		}
 	}
+	apply("claim", "")
+	apply("fail", "fetch failed")
+	run("fetch failed", "project", "status", "other")
+	run("pending", "project", "retry", "other")
+	apply("claim", "")
+	apply("complete", "")
+	run("Operation: sync", "project", "sync", "other")
+	apply("claim", "")
+	apply("complete", "")
+	run("archived", "project", "remove", "-y", "other")
+	run("pending", "project", "restore", "other")
+	run("archived", "project", "remove", "-y", "other")
+	run("purge", "--output", "json", "project", "purge", "-y", "other")
 }
 
 func TestProjectRemoveRequiresMatchingKeyConfirmation(t *testing.T) {
@@ -2169,6 +2205,10 @@ func TestAPIURLDefaultsToEnvironment(t *testing.T) {
 
 func TestAPIURLDefaultsToState(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/projects" {
+			writeTestJSON(t, w, apiResponse[[]entity.Project]{})
+			return
+		}
 		if r.Method != http.MethodGet || r.URL.Path != "/api/v1/issues" {
 			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
 		}

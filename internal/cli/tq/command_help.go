@@ -12,7 +12,7 @@ func printRootHelp(w io.Writer) {
 	fmt.Fprintln(w, "  issue    create, get, list, update, and shortcut issue actions")
 	fmt.Fprintln(w, "  comment  add and list issue comments")
 	fmt.Fprintln(w, "  artifact set and delete issue artifacts")
-	fmt.Fprintln(w, "  project  add, remove, check, and list projects")
+	fmt.Fprintln(w, "  project  manage repositories, operations and settings")
 	fmt.Fprintln(w, "  workflow add, remove, and show project workflow resolution")
 	fmt.Fprintln(w, "  api      send an allowlisted raw issue-tracker API request")
 	fmt.Fprintln(w, "  migrate  apply, roll back, and inspect local database migrations")
@@ -58,7 +58,7 @@ func printIssueHelp(w io.Writer) {
 	fmt.Fprintln(w, "Usage: tq issue <action> [flags]")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Actions:")
-	fmt.Fprintln(w, "  create   Create an issue (--project KEY required)")
+	fmt.Fprintln(w, "  create   Create an issue (--project KEY optional)")
 	fmt.Fprintln(w, "  get      Get an issue by ID")
 	fmt.Fprintln(w, "  list     List issues (--project KEY optional)")
 	fmt.Fprintln(w, "  watch    Poll ready issues and emit JSON events (--interval, --seen-ttl, --verbose)")
@@ -83,17 +83,23 @@ func printProjectHelp(w io.Writer) {
 	fmt.Fprintln(w, "Usage: tq project <action> [flags]")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Actions:")
-	fmt.Fprintln(w, "  add      Add a project for a repository")
-	fmt.Fprintln(w, "  remove   Remove a project by key (-y skips confirmation)")
-	fmt.Fprintln(w, "  check    Check local project workflow files")
-	fmt.Fprintln(w, "  list     List projects")
+	fmt.Fprintln(w, "  add [URL|path] [--slug KEY] [--base BRANCH]  Register origin (default .), slug defaults to repository name")
+	fmt.Fprintln(w, "  use KEY                     Save fallback project")
+	fmt.Fprintln(w, "  status|check [KEY]          Show state, operation and failure (check validates legacy workflows)")
+	fmt.Fprintln(w, "  sync|retry [KEY]            Request fetch or retry failed preparation")
+	fmt.Fprintln(w, "  remove [-y] KEY             Archive managed project or delete legacy project")
+	fmt.Fprintln(w, "  restore KEY                 Prepare archived project again")
+	fmt.Fprintln(w, "  purge [-y] KEY              Request permanent deletion of archived project")
+	fmt.Fprintln(w, "  list [--all]                Include archived projects with --all")
+	fmt.Fprintln(w, `  settings [--global|--project KEY] [--patch '{"model":"example","base":null}']  Show or edit settings; null restores inheritance`)
+	fmt.Fprintln(w, "Selection for status, sync, retry, settings and issue create/list: --project KEY, managed directory, unique origin, then use.")
 }
 
 func printProjectRemoveHelp(w io.Writer) {
 	fmt.Fprintln(w, "Usage: tq project remove [-y] <project-key>")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Flags:")
-	fmt.Fprintln(w, "  -y  Remove without confirmation")
+	fmt.Fprintln(w, "  -y  Archive managed project or delete legacy project without confirmation")
 }
 
 func printWorkflowHelp(w io.Writer) {

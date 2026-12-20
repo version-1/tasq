@@ -27,7 +27,7 @@ API URL resolution order is `--api-url`, `TQ_API_URL`, `$TQ_HOME/system/state.js
 | --- | --- |
 | `tq issue list [--project <key>]` | List issues, optionally scoped to one project. |
 | `tq issue get <id>` | Show one issue. |
-| `tq issue create --project <key> --title <title>` | Create an issue. |
+| `tq issue create [--project <key>] --title <title>` | Create an issue. |
 | `tq issue update <id> [flags]` | Update issue fields. |
 | `tq issue watch [--interval <seconds>] [--seen-ttl <seconds>] [--verbose]` | Poll ready issues and emit JSON event envelopes. |
 | `tq issue close <id>` | Move an issue to `done`. |
@@ -37,7 +37,7 @@ API URL resolution order is `--api-url`, `TQ_API_URL`, `$TQ_HOME/system/state.js
 | `tq issue rename <id> <title>` | Update the title. |
 | `tq issue edit <id> <description>` | Update the description. |
 
-`issue create` requires `--project` and `--title`. It accepts `--description`,
+`issue create` requires a resolved project and `--title`. It accepts `--description`,
 `--status`, `--priority`, `--assignee`, `--dependency <comma-separated-ids>`,
 and `--attach`; omitted status and priority default to `backlog` and `normal`.
 `issue update` requires at least one update flag. It accepts the same mutable
@@ -93,19 +93,26 @@ PNG, JPEG, GIF, or WebP image.
 
 | Command | Purpose |
 | --- | --- |
-| `tq project add [path] [--key <key>]` | Register a repository. |
-| `tq project remove [-y] <key>` | Remove a project after key confirmation, or skip the prompt with `-y`. |
-| `tq project check [key]` | Validate project setup. |
-| `tq project list` | List registered projects. |
+| `tq project add [URL or path] [--slug KEY] [--base BRANCH]` | Register a managed repository. |
+| `tq project use KEY` | Save the fallback project for this Tasq home. |
+| `tq project status [KEY]` | Show status, operation and failure reason. |
+| `tq project check [KEY]` | Show status or check legacy workflow files. |
+| `tq project sync [KEY]` | Request a fetch without changing worktrees. |
+| `tq project retry [KEY]` | Retry failed preparation. |
+| `tq project remove [-y] KEY` | Archive a managed project. Legacy removal deletes data. |
+| `tq project restore KEY` | Prepare an archived project again. |
+| `tq project purge [-y] KEY` | Request permanent deletion of an archived project. |
+| `tq project list [--all]` | Include archived projects with `--all`. |
+| `tq project settings [--project KEY] [--patch JSON]` | Read or patch overrides. Use `--global` for global settings. |
 | `tq workflow add --project <key> (--file <path> \| --body <text>)` | Store a workflow override. |
 | `tq workflow remove --project <key>` | Remove the stored override. |
 | `tq workflow show --project <key> [--json]` | Show the resolved workflow. |
 
-`project add` resolves its path to a host-local absolute path and verifies it
-exists before registering it. `project remove` warns about deleting the
-project and descendant issues, comments, attachments, workflow overrides, and
-run data; it requires the exact project key unless `-y` is supplied. It fails
-when the project has running runs.
+`project add` accepts an SSH or HTTPS URL or reads Git origin from a path (default `.`) without editing the checkout. The slug defaults to the repository name. Duplicate URLs produce a warning and require a distinct slug. Preparation runs asynchronously.
+
+Issue creation and listing, status, sync, retry and settings select by `--project`, managed directory, origin, then `project use`. Multiple origin matches require explicit selection. With no selection, issue listing returns all issues.
+
+`tqdev project settings --patch '{"model":"example","base":null}'` sets the model and restores base inheritance. Confirm remove and purge by typing the slug or skip confirmation with `-y`.
 
 `workflow show` resolves sources in this order: the registered project's
 `WORKFLOW.md`, the stored project override, then `$TQ_HOME/WORKFLOW.md`.
