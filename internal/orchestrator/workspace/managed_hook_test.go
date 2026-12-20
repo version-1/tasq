@@ -1,0 +1,38 @@
+package workspace
+
+import (
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+	"time"
+)
+
+func TestRemovalHookSandbox(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(root, "issue-1")
+	if err := os.Mkdir(path, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS == "linux" {
+		if err := RunRemovalHook(t.Context(), "true", path, 5*time.Second); err != nil {
+			t.Skipf("bubblewrap unavailable: %v", err)
+		}
+	}
+	t.Setenv("TASQ_TEST_SECRET", "sensitive")
+	if err := RunRemovalHook(t.Context(), `test -z "$TASQ_TEST_SECRET" && touch local && ! touch ../other`, path, 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(path, "local")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "other")); !os.IsNotExist(err) {
+		t.Fatalf("outside write: %v", err)
+	}
+	if err := RunRemovalHook(t.Context(), "sleep 5", path, 100*time.Millisecond); err != ErrHookTimeout {
+		t.Fatalf("timeout: %v", err)
+	}
+}

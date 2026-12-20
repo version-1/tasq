@@ -40,6 +40,8 @@ If Git succeeds but the database write fails, stop the worker and inspect the re
 
    The Orchestrator checks managed worktrees at startup, hourly and on manual `POST /api/v1/refresh`. The global `retention_days` starts at `statusChangedAt`. Existing issues use their last update at migration. Active runs and failed fetches defer removal. After `before_remove`, check the issue and Git state again. A remote branch is merged when its tip is reachable from the fetched base.
 
+   Removal hooks run with a minimal environment and write access limited to the checkout (macOS Seatbelt or Linux Bubblewrap). Sandbox launch failures are logged as hook failures. The Orchestrator never retries in a host shell.
+
 ## Permissions and acceptance checks
 
 At launch the Orchestrator grants the agent and hooks write access only to the issue worktree, required Git metadata and approved caches. User hooks prepare environment variables and secrets. Run `after_create` only on creation. Failure or timeout there or in `before_run` aborts the respective operation for retry. For `after_run` and `before_remove`, warn and continue, including manual cleanup. A warning never overrides deletion safeguards.

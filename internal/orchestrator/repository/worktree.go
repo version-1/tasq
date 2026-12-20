@@ -108,6 +108,13 @@ func (r Repository) add(ctx context.Context, path, branch, base string, restore 
 	if err != nil {
 		return err
 	}
+	// A crash or a ref lock can leave the saved branch after removal.
+	// Reattach it only if it matches the commit selected for restoration.
+	local := "refs/heads/" + branch
+	hasLocal := restore && (refs == local || strings.HasPrefix(refs, local+"\n"))
+	if hasLocal {
+		refs = strings.TrimPrefix(strings.TrimPrefix(refs, local), "\n")
+	}
 	if refs != "" && (!restore || refs != "refs/remotes/origin/"+branch) {
 		return ErrCollision
 	}
@@ -121,8 +128,19 @@ func (r Repository) add(ctx context.Context, path, branch, base string, restore 
 			return err
 		}
 		if ahead != "" {
-			commit = refs
+			commit, err = git(ctx, r.Path, "rev-parse", "--verify", refs+"^{commit}")
+			if err != nil {
+				return err
+			}
 		}
+	}
+	if hasLocal {
+		tip, err := git(ctx, r.Path, "rev-parse", "--verify", local)
+		if err != nil || tip != commit {
+			return ErrCollision
+		}
+		_, err = git(ctx, r.Path, "worktree", "add", path, branch)
+		return err
 	}
 	_, err = git(ctx, r.Path, "worktree", "add", "--no-track", "-b", branch, path, commit)
 	return err

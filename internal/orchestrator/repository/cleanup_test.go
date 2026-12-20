@@ -54,8 +54,15 @@ func TestRetention(t *testing.T) {
 	tracker.i.Status = entity.StatusReady
 	check(false)
 	tracker.i.Status = entity.StatusCancelled
+	c.runHook = func(_ context.Context, script, path string, timeout time.Duration) error {
+		if script != "touch dirty" || timeout != time.Minute {
+			t.Fatal(script, timeout)
+		}
+		return os.WriteFile(filepath.Join(path, "dirty"), nil, 0600)
+	}
 	cfg["before_remove"] = json.RawMessage(`"touch dirty"`)
 	check(false)
+	c.runHook = nil
 	cfg["before_remove"] = json.RawMessage(`"exit 1"`)
 	check(false)
 	run(t, path, "add", "dirty")
@@ -67,6 +74,18 @@ func TestRetention(t *testing.T) {
 		t.Fatal("lost existing tree")
 	}
 	run(t, upstream, "fetch", path, "HEAD:refs/heads/"+branch)
+	repo := filepath.Join(filepath.Dir(filepath.Dir(path)), "repo.git")
+	lock := filepath.Join(repo, "refs", "heads", branch+".lock")
+	if err := os.WriteFile(lock, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	check(true)
+	if err := os.Remove(lock); err != nil {
+		t.Fatal(err)
+	}
+	if run(t, prepare(), "rev-parse", "HEAD") != head {
+		t.Fatal("failed to recover from branch lock")
+	}
 	check(true)
 	cfg["branch_template"] = json.RawMessage(`"other/{issue_id}"`)
 	if run(t, prepare(), "rev-parse", "HEAD") != head || run(t, path, "branch", "--show-current") != branch {

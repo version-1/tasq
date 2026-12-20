@@ -23,6 +23,7 @@ type Collector struct {
 	Worktrees
 	Tracker CleanupTracker
 	Refresh chan struct{}
+	runHook func(context.Context, string, string, time.Duration) error
 }
 
 func (c Collector) RequestRefresh() {
@@ -123,7 +124,11 @@ func (c Collector) cleanup(ctx context.Context, s runstore.Worktree) error {
 		return err
 	}
 	if hook != "" {
-		if err := workspace.RunHook(hook, s.Path, time.Duration(timeout)*time.Millisecond); err != nil {
+		runHook := c.runHook
+		if runHook == nil {
+			runHook = workspace.RunRemovalHook
+		}
+		if err := runHook(ctx, hook, s.Path, time.Duration(timeout)*time.Millisecond); err != nil {
 			log.Printf("before_remove issue=%d: %v", s.IssueID, err)
 		}
 		if err := verify(ctx, p, s); err != nil {
