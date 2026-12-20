@@ -32,13 +32,13 @@ the issue-tracker.
 
 ## Task Dependencies
 
-Tasq supports dependencies between tasks. A task can declare other tasks that
-must be completed first, which lets users and agents describe a larger piece of
-work as smaller, ordered steps instead of one long instruction.
+Split a large task into smaller issues and use dependencies to specify their
+execution order. The issue-tracker stores and validates the dependency graph.
 
-The issue-tracker stores those dependencies and keeps the dependency graph
-valid. Tasks whose dependencies are not complete stay out of the agent queue;
-once their prerequisites are done, they become eligible for agent execution.
+Only `done`, `cancelled`, and `duplicate` satisfy a dependency. A `ready` issue
+is `queued` for execution if it has no dependencies or all of them are satisfied.
+If even one dependency is still in `review`, `blocked`, `failed`, or any other
+unsatisfied status, the dependent issue stays `pending`.
 
 ## Client Flow
 

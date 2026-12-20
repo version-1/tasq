@@ -22,6 +22,10 @@ See [Architecture: issue-tracker](https://github.com/version-1/tasq/blob/main/do
 
 ## Issue Workflow
 
+The diagram shows the standard workflow. `PATCH /api/v1/issues/{id}` validates
+the status value but allows any defined status, even when no arrow connects
+it to the current status.
+
 ```mermaid
 stateDiagram-v2
   [*] --> backlog
@@ -30,11 +34,25 @@ stateDiagram-v2
   in_progress --> review
   review --> done
   in_progress --> blocked
+  ready --> blocked
+  blocked --> ready
   blocked --> in_progress
-  blocked --> ready : Auto OK
   in_progress --> failed
   failed --> backlog
+  ready --> cancelled
+  in_progress --> cancelled
+  backlog --> cancelled
+  ready --> duplicate
+  backlog --> duplicate
 ```
+
+Once you resolve the blocker, run `tq issue ready <issue-id>` to return
+the issue from `blocked` to `ready`.
+
+`GET /api/v1/queue` groups `ready` issues by dependency status. Only `done`,
+`cancelled`, and `duplicate` satisfy a dependency. Issues with no dependencies
+or with all dependencies satisfied appear in `queued`. Any other dependency
+status, including `blocked` or `failed`, keeps the dependent issue in `pending`.
 
 ## Automatic recovery with Auto OK
 

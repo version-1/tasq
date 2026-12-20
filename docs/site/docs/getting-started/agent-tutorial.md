@@ -227,10 +227,11 @@ tq issue ready <issue-id>
 
 ## 5. Follow Agent Execution
 
-Tasq runs only ready issues whose dependencies have been resolved. An issue
-created with `--dependency <issue-id>` remains out of the runnable queue until
-that dependency reaches a terminal state. This lets you split a larger change
-into safe, ordered pieces instead of asking one agent to do everything at once.
+If you used `--dependency <issue-id>`, check the status of the referenced issue.
+For example, if it is `blocked` or `failed`, marking your issue `ready` leaves
+it `pending` in the queue. Only `done`, `cancelled`, and `duplicate` satisfy
+a dependency. Once all dependencies are satisfied, your `ready` issue becomes
+`queued` and eligible for execution.
 
 Keep the issue detail page open. Use its Activity and comments to follow status
 changes, run events, worktree information, and the agent's handoff.
