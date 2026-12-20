@@ -119,8 +119,7 @@ Issue creation and listing, status, sync, retry and settings select by `--projec
 
 `tqdev project settings --patch '{"model":"example","base":null}'` sets the model and restores base inheritance. Confirm remove and purge by typing the slug or skip confirmation with `-y`.
 
-`workflow show` resolves sources in this order: the registered project's
-`WORKFLOW.md`, the stored project override, then `$TQ_HOME/WORKFLOW.md`.
+`workflow show` reads the legacy DB record only. Check managed execution settings with `tq project settings --project KEY`.
 
 ## Runtime Commands
 

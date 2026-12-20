@@ -77,14 +77,18 @@ func TestDefaultHomeProfileRejectsInvalidValue(t *testing.T) {
 }
 
 func TestTasqCommandUsesBuildProfile(t *testing.T) {
+	userHome := t.TempDir()
+	t.Setenv("HOME", userHome)
+	t.Setenv(EnvHome, "")
 	tests := []struct {
 		name    string
 		profile string
+		home    string
 		want    string
 		wantErr bool
 	}{
-		{name: "production", profile: "", want: "tq"},
-		{name: "development", profile: "dev", want: "tqdev"},
+		{name: "production", profile: "", want: "tq", home: ".tasq"},
+		{name: "development", profile: "dev", want: "tqdev", home: ".tasq-dev"},
 		{name: "unsupported", profile: "preview", wantErr: true},
 	}
 	for _, tt := range tests {
@@ -102,6 +106,9 @@ func TestTasqCommandUsesBuildProfile(t *testing.T) {
 			}
 			if err != nil {
 				t.Fatalf("TasqCommand: %v", err)
+			}
+			if home, err := Home(); err != nil || home != filepath.Join(userHome, tt.home) {
+				t.Fatalf("Home() = %q, %v, want %s under HOME", home, err, tt.home)
 			}
 			if got != tt.want {
 				t.Fatalf("TasqCommand() = %q, want %q", got, tt.want)
