@@ -4,6 +4,14 @@ This document records intentional differences between Tasq and the upstream Symp
 
 Tasq uses the Symphony specification as the direction for orchestration, workspace, workflow, agent-runner, tracker, and observability behavior. Some implementation choices differ because Tasq already has a local issue-tracker service that owns issue state.
 
+## Managed Project target (#89)
+
+The [Managed Project design](../design/managed-project.md) applies after cutover. The deletion and workflow descriptions below remain current until then.
+
+- Sections 5–6 and 12. DB settings and prompts replace repository workflow files and file reload. Each dispatch resolves defaults, global settings and project overrides.
+- Sections 7–9. A separate project readiness check gates dispatch. The Orchestrator provisions a bare clone and linked worktrees, retains terminal work by default for seven days and protects local changes. Archive and guarded purge replace immediate project deletion requests.
+- Section 15. Agents and hooks share a per-issue write policy with exceptions for required Git metadata and approved caches. Shared refs and objects limit isolation.
+
 ## Explicit Managed Execution
 
 `tq service start` starts only the local issue-tracker and Web UI. `tq orchestrator start` explicitly starts managed execution. The issue-tracker never opens the orchestrator runstore and its issue, queue, and Auto OK contracts do not vary with orchestrator liveness. Web and TUI clients verify the connected orchestrator through `GET /health` before exposing execution controls.
