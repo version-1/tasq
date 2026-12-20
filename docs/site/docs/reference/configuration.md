@@ -81,6 +81,6 @@ Running services write discovery metadata to `system/state.json`.
 | Value | Resolution |
 | --- | --- |
 | Issue-tracker API URL | `--api-url`, `TQ_API_URL`, `state.json`, `http://localhost:37651` |
-| Web UI URL | `state.json` web entry, then `tq service start` if the Web UI is not running |
+| Web UI URL | `tq web` reads the URL from the `web` entry in `state.json`. If the Web UI is stopped, `tq web` exits with an error. Run `tq service start` manually, then retry `tq web`. |
 | Comment author | `--author`, `TQ_AUTHOR`, `config.yaml author`, `$USER` |
 | Orchestrator concurrency | Global and project limits in the DB |
