@@ -18,6 +18,8 @@ This is the target design for Tasq #89. Issues #91–#102 implement it and #103 
 | `project remove` / `restore` | Stop execution, enter `archived` and hide from normal listings. Retain slug and data. Restore through preparation checks before returning to `ready`. |
 | `purge` | Refuse if any work is unsaved or unpushed. Block new runs, wait for active runs to stop and enter `deleting`. Recheck immediately before removal and abort deletion if unsaved or unpushed work is found. The Orchestrator removes the managed directory and run history. The tracker removes the project, issues, comments, settings and related records. Leave the original checkout and remote untouched. |
 
+At startup and on each poll, the Orchestrator claims outstanding clone and sync requests by revision. A failed sync leaves the project ready and records the reason in `failureReason`. Request another sync to retry. If delivery fails, the running worker resends the result without repeating Git operations.
+
 ## Settings and worktrees
 
 Use GET or PATCH on `/api/v1/settings` or `/api/v1/projects/{id}/settings`. Responses separate explicit `overrides` from `effective` values. A PATCH keeps omitted fields and clears individual overrides with JSON null. An empty hook disables that hook. Project base shares the registration field. An empty effective base selects remote HEAD. Empty model and reasoning effort defer to the runner. Timeouts use milliseconds. The default root is `projects` under the resolved Tasq home (`~/.tasq-dev/projects` for development). Supply an absolute path to override it.

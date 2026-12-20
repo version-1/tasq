@@ -262,3 +262,37 @@ func decodeData(body io.Reader, output any) error {
 	}
 	return nil
 }
+
+func (c *Client) ProjectAction(ctx context.Context, id int64, action entity.ProjectAction) (entity.Project, error) {
+	path := fmt.Sprintf("/api/v1/projects/%d/operations", id)
+	resp, err := c.do(ctx, http.MethodPost, path, action)
+	if err != nil {
+		return entity.Project{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusConflict {
+		return entity.Project{}, entity.ErrProjectTransition
+	}
+	if resp.StatusCode != http.StatusOK {
+		return entity.Project{}, responseError(http.MethodPost, path, resp)
+	}
+	var project entity.Project
+	err = decodeData(resp.Body, &project)
+	return project, err
+}
+
+func (c *Client) ManagedRoot(ctx context.Context) (string, error) {
+	var settings struct {
+		Effective struct {
+			Root string `json:"managed_root"`
+		} `json:"effective"`
+	}
+	err := c.request(ctx, http.MethodGet, "/api/v1/settings", nil, &settings)
+	if err != nil {
+		return "", err
+	}
+	if settings.Effective.Root == "" {
+		return "", fmt.Errorf("missing managed_root setting")
+	}
+	return settings.Effective.Root, nil
+}
