@@ -31,9 +31,31 @@ stateDiagram-v2
   review --> done
   in_progress --> blocked
   blocked --> in_progress
+  blocked --> ready : Auto OK
   in_progress --> failed
   failed --> backlog
 ```
+
+## Automatic recovery with Auto OK
+
+Auto OK is off by default for each issue. Turn it on in the issue card's actions
+menu to queue a reply whenever the issue becomes `blocked`, regardless of the
+reason. The tracker moves the issue to `ready` as it queues the reply. If the
+issue is already `blocked`, this happens immediately.
+
+Once dependencies are satisfied, the current run has ended, and a slot is free,
+Tasq resumes the latest saved thread for one turn containing only `ok`. This
+chat reply does not approve commands or file changes.
+
+When Codex accepts `turn/start`, the tracker increments the reply count and
+moves the issue to `in_progress` if it is still `ready`. The fifth accepted
+turn runs, but Auto OK switches off and the next blocker leaves the issue
+`blocked`. The setting and count survive service restarts. Switching from off
+to on resets the count.
+
+If delivery fails before acceptance, Auto OK switches off and the issue returns
+to `blocked`. Check the [recovery guide](../../guides/recover-blocked-session.md)
+before resuming manually.
 
 ## Data Shape
 
