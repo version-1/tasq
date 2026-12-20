@@ -555,6 +555,12 @@ paths:
       summary: List dispatchable and pending ready issues.
       description: Returns ready issues split into queued and pending derived states. Queued issues have no blocking dependencies and are sorted by priority descending, then ID ascending. Pending issues still have at least one blocking dependency. Satisfied dependency statuses are done, cancelled, and duplicate.
       parameters:
+        - name: include_auto_merge
+          in: query
+          description: Include review issues with pending Auto Merge requests for the orchestrator.
+          schema:
+            type: boolean
+            default: false
         - name: project_id
           in: query
           required: false
@@ -1577,6 +1583,9 @@ components:
         - createdAt
         - updatedAt
       properties:
+        autoMergeUrl:
+          type: string
+          description: Pending one-shot GitHub PR URL. Empty clears the request.
         autoOk:
           type: boolean
           description: Issue-scoped automatic blocked reply setting. Defaults to false.
@@ -1969,6 +1978,9 @@ components:
     UpdateIssueInput:
       type: object
       properties:
+        autoMergeUrl:
+          type: string
+          description: Pending one-shot GitHub PR URL. Empty clears the request.
         autoOk:
           type: boolean
           description: Enable or disable Auto OK. OFF to ON resets the reply count. Enabling a blocked issue schedules an immediate reply; disabling an unsent reply restores blocked.

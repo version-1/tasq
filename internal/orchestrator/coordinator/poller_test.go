@@ -465,6 +465,9 @@ func (t *fakeTracker) UpdateIssue(ctx context.Context, id int64, input entity.Up
 	if input.Status != nil {
 		issue.Status = *input.Status
 	}
+	if input.AutoMergeURL != nil {
+		issue.AutoMergeURL = *input.AutoMergeURL
+	}
 	if input.Assignee != nil {
 		issue.Assignee = *input.Assignee
 	}

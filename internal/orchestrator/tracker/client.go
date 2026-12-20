@@ -171,7 +171,7 @@ func (c *Client) IssuesByStates(ctx context.Context, states []string) ([]entity.
 
 func (c *Client) Queue(ctx context.Context) (entity.Queue, error) {
 	var output entity.Queue
-	if err := c.request(ctx, http.MethodGet, "/api/v1/queue", nil, &output); err != nil {
+	if err := c.request(ctx, http.MethodGet, "/api/v1/queue?include_auto_merge=true", nil, &output); err != nil {
 		return entity.Queue{}, err
 	}
 	return output, nil

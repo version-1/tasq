@@ -263,3 +263,11 @@ automatic acceptance of command/file-change approvals. See
 Where Symphony says "tracker" for scheduling, Tasq's orchestrator should read that as the local issue-tracker API unless a future design explicitly adds an external tracker adapter.
 
 Where Symphony describes Linear-specific query semantics, Tasq records those requirements as not applicable to the orchestrator while the local issue-tracker boundary remains the selected tracker adapter.
+
+## Review continuation for Auto Merge
+
+Tasq extends dispatch to [explicit Auto Merge requests](../design/status.md#issue-auto-merge)
+in review. The orchestrator exposes GET and POST on
+`/api/v1/issue-{id}/auto-merge` for status and start/stop actions. A dedicated
+resume prompt replaces the usual continuation. GitHub operations stay with
+the agent. Stopping permits one result check on the same thread.

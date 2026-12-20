@@ -16,28 +16,31 @@ type Runner interface {
 }
 
 type Task struct {
-	Model, ReasoningEffort string
-	StallTimeout           time.Duration
-	Hooks                  workspace.HookConfig
-	WritableRoots          []string
-	AutoOK                 bool
-	OnAutoOKStarting       func() error
-	OnAutoOKDelivered      func() error
-	Issue                  entity.Issue
-	Attempt                int
-	RunID                  string
-	Workspace              workspace.Workspace
-	PromptTemplate         string
-	TaskWorkPrompt         *bool
-	TasqCommand            string
-	ResumeThreadID         string
-	ChangeRequests         []entity.ChangeRequest
-	MaxTurns               int
-	ContinueTurns          bool
-	Command                string
-	ReadTimeout            time.Duration
-	TurnTimeout            time.Duration
-	OnEvent                func(Event)
+	AutoMergeURL                string
+	VerifyMerge                 bool
+	BeforeMerge, MergeDelivered func() error
+	Model, ReasoningEffort      string
+	StallTimeout                time.Duration
+	Hooks                       workspace.HookConfig
+	WritableRoots               []string
+	AutoOK                      bool
+	OnAutoOKStarting            func() error
+	OnAutoOKDelivered           func() error
+	Issue                       entity.Issue
+	Attempt                     int
+	RunID                       string
+	Workspace                   workspace.Workspace
+	PromptTemplate              string
+	TaskWorkPrompt              *bool
+	TasqCommand                 string
+	ResumeThreadID              string
+	ChangeRequests              []entity.ChangeRequest
+	MaxTurns                    int
+	ContinueTurns               bool
+	Command                     string
+	ReadTimeout                 time.Duration
+	TurnTimeout                 time.Duration
+	OnEvent                     func(Event)
 }
 
 type Result struct {
@@ -98,6 +101,9 @@ func (r CodexRunner) Run(ctx context.Context, task Task) Result {
 	if task.AutoOK && task.ResumeThreadID == "" {
 		return Result{Status: run.StatusFailed, Error: "Auto OK requires a previous thread to resume"}
 	}
+	if task.AutoMergeURL != "" && task.ResumeThreadID == "" {
+		return Result{Status: run.StatusFailed, Error: "Auto Merge requires a previous thread"}
+	}
 	prompt := continuationPrompt(task)
 	if task.ResumeThreadID == "" {
 		var err error
@@ -136,7 +142,7 @@ func (r CodexRunner) Run(ctx context.Context, task Task) Result {
 	emit(task, "session_started", "thread_id="+threadID, "")
 
 	maxTurns := 1
-	if task.ContinueTurns && task.MaxTurns > 1 && !task.AutoOK {
+	if task.ContinueTurns && task.MaxTurns > 1 && !task.AutoOK && task.AutoMergeURL == "" {
 		maxTurns = task.MaxTurns
 	}
 	for turnNumber := 1; turnNumber <= maxTurns; turnNumber++ {
@@ -152,9 +158,19 @@ func (r CodexRunner) Run(ctx context.Context, task Task) Result {
 				return Result{Status: run.StatusFailed, Error: err.Error()}
 			}
 		}
+		if task.BeforeMerge != nil {
+			if err := task.BeforeMerge(); err != nil {
+				return Result{Status: run.StatusFailed, Error: err.Error()}
+			}
+		}
 		turnID, err := session.startTurn(ctx, task, threadID, turnPrompt)
 		if err != nil {
 			return Result{Status: run.StatusFailed, Error: err.Error()}
+		}
+		if task.MergeDelivered != nil {
+			if err := task.MergeDelivered(); err != nil {
+				return Result{Status: run.StatusFailed, Error: err.Error()}
+			}
 		}
 		if turnNumber == 1 && task.AutoOK && task.OnAutoOKDelivered != nil {
 			if err := task.OnAutoOKDelivered(); err != nil {

@@ -263,3 +263,10 @@ Symphony がスケジューリングに関して "tracker" と言う箇所は、
 
 Symphony が Linear 固有のクエリ意味論を説明している箇所は、ローカルの issue-tracker 境界が選択された
 トラッカーアダプターである間、orchestrator には適用されない要件として扱います。
+
+## Auto Merge によるレビュー中の再開
+
+Tasq は [Auto Merge の明示的な依頼](../design/status.ja.md#issue-の-auto-merge) を受けた
+review 課題を実行対象に加えます。Orchestrator の `/api/v1/issue-{id}/auto-merge` で
+GET による状態確認と POST による開始・中止を受け付けます。再開時は専用プロンプトを使い、
+GitHub の操作は Agent が行います。中止時は同じスレッドで結果の確認を一度だけ行います。

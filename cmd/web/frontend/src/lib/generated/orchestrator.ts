@@ -5,12 +5,31 @@
  * Optional loopback HTTP API exposed by the orchestrator for runtime inspection
 and manual refresh requests.
 
-The server binds to `127.0.0.1` when enabled with `--port` or `server.port`
-in `WORKFLOW.md`. Responses are returned as direct JSON payloads and do not
+The server binds to `127.0.0.1` when enabled with `--port`.
+Responses are returned as direct JSON payloads and do not
 use the issue-tracker `{ "data": ..., "meta": {} }` envelope.
 
  * OpenAPI spec version: 0.1.0
  */
+export type AutoMergeResponseData = typeof AutoMergeResponseData[keyof typeof AutoMergeResponseData];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const AutoMergeResponseData = {
+  idle: 'idle',
+  pending: 'pending',
+  running: 'running',
+  stopping: 'stopping',
+  unverified: 'unverified',
+  busy: 'busy',
+  invalid: 'invalid',
+  no_session: 'no_session',
+} as const;
+
+export interface AutoMergeResponse {
+  data: AutoMergeResponseData;
+}
+
 export const HealthResponseValue = {
   status: 'ok',
 } as const;
@@ -197,6 +216,19 @@ export interface RefreshResponse {
   operations: RefreshResponseOperationsItem[];
 }
 
+export type ChangeAutoMergeBodyAction = typeof ChangeAutoMergeBodyAction[keyof typeof ChangeAutoMergeBodyAction];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const ChangeAutoMergeBodyAction = {
+  start: 'start',
+  stop: 'stop',
+} as const;
+
+export type ChangeAutoMergeBody = {
+  action: ChangeAutoMergeBodyAction;
+};
+
 /**
  * Returns success only while this orchestrator HTTP server is accepting requests.
  * @summary Check orchestrator availability.
@@ -344,6 +376,115 @@ export const postApiV1Refresh = async ( options?: RequestInit): Promise<postApiV
 
   const data: postApiV1RefreshResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as postApiV1RefreshResponse
+}
+
+
+
+export type getAutoMergeResponse200 = {
+  data: AutoMergeResponse
+  status: 200
+}
+
+export type getAutoMergeResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getAutoMergeResponse503 = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type getAutoMergeResponseSuccess = (getAutoMergeResponse200) & {
+  headers: Headers;
+};
+export type getAutoMergeResponseError = (getAutoMergeResponse409 | getAutoMergeResponse503) & {
+  headers: Headers;
+};
+
+export type getAutoMergeResponse = (getAutoMergeResponseSuccess | getAutoMergeResponseError)
+
+export const getGetAutoMergeUrl = (issueIdentifier: string,) => {
+
+
+
+
+  return `/orchestrator/api/v1/${issueIdentifier}/auto-merge`
+}
+
+export const getAutoMerge = async (issueIdentifier: string, options?: RequestInit): Promise<getAutoMergeResponse> => {
+
+  const res = await fetch(getGetAutoMergeUrl(issueIdentifier),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getAutoMergeResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getAutoMergeResponse
+}
+
+
+
+export type changeAutoMergeResponse200 = {
+  data: AutoMergeResponse
+  status: 200
+}
+
+export type changeAutoMergeResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type changeAutoMergeResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type changeAutoMergeResponse503 = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type changeAutoMergeResponseSuccess = (changeAutoMergeResponse200) & {
+  headers: Headers;
+};
+export type changeAutoMergeResponseError = (changeAutoMergeResponse400 | changeAutoMergeResponse409 | changeAutoMergeResponse503) & {
+  headers: Headers;
+};
+
+export type changeAutoMergeResponse = (changeAutoMergeResponseSuccess | changeAutoMergeResponseError)
+
+export const getChangeAutoMergeUrl = (issueIdentifier: string,) => {
+
+
+
+
+  return `/orchestrator/api/v1/${issueIdentifier}/auto-merge`
+}
+
+export const changeAutoMerge = async (issueIdentifier: string,
+    changeAutoMergeBody: ChangeAutoMergeBody, options?: RequestInit): Promise<changeAutoMergeResponse> => {
+
+  const res = await fetch(getChangeAutoMergeUrl(issueIdentifier),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      changeAutoMergeBody,)
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: changeAutoMergeResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as changeAutoMergeResponse
 }
 
 

@@ -13,6 +13,7 @@ import (
 
 type IssueFilter struct {
 	readyProjectOnly bool
+	IncludeAutoMerge bool
 	States           []entity.Status
 	ProjectID        *int64
 	ProjectIDs       []int64
@@ -168,7 +169,11 @@ func (s *Store) issuesByFilterOrder(ctx context.Context, filter IssueFilter, ord
 			}
 			args = append(args, status)
 		}
-		clauses = append(clauses, `issues.status IN (`+placeholders(len(filter.States))+`)`)
+		states := `issues.status IN (` + placeholders(len(filter.States)) + `)`
+		if filter.readyProjectOnly && filter.IncludeAutoMerge {
+			states = "(" + states + " OR (issues.status='review' AND issues.auto_merge_url<>''))"
+		}
+		clauses = append(clauses, states)
 	}
 	if filter.ProjectID != nil {
 		if *filter.ProjectID <= 0 {
@@ -343,10 +348,29 @@ func (s *Store) UpdateIssue(ctx context.Context, id int64, input entity.UpdateIs
 	if normalized.Assignee != nil {
 		current.Assignee = *normalized.Assignee
 	}
+	if normalized.AutoMergeURL != nil {
+		target := *normalized.AutoMergeURL
+		if target != "" {
+			if current.Status != entity.StatusReview || current.AutoMergeURL != "" || !entity.IsGitHubPullRequest(target) {
+				return entity.Issue{}, errors.New("invalid Auto Merge request")
+			}
+			var match bool
+			if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM issue_artifacts WHERE issue_id=? AND type='pull_request' AND data_value=?)", id, target).Scan(&match); err != nil {
+				return entity.Issue{}, err
+			}
+			if !match {
+				return entity.Issue{}, errors.New("pull request changed")
+			}
+		}
+		current.AutoMergeURL = target
+	}
+	if current.Status != entity.StatusReview {
+		current.AutoMergeURL = ""
+	}
 	updateAutoOK(&current, normalized)
 	_, err = tx.ExecContext(ctx, `UPDATE issues SET
 		title = ?, description = ?, status = ?, priority = ?, assignee = ?, updated_at = ?,
-		auto_ok = ?, auto_ok_count = ?, auto_ok_pending = ?, auto_ok_claimed = ?, auto_ok_generation = ?, auto_ok_stop_reason = ?
+		auto_merge_url = ?, auto_ok = ?, auto_ok_count = ?, auto_ok_pending = ?, auto_ok_claimed = ?, auto_ok_generation = ?, auto_ok_stop_reason = ?
 		WHERE id = ?`,
 		current.Title,
 		current.Description,
@@ -354,7 +378,7 @@ func (s *Store) UpdateIssue(ctx context.Context, id int64, input entity.UpdateIs
 		current.Priority,
 		current.Assignee,
 		nowString(),
-		current.AutoOK, current.AutoOKCount, current.AutoOKPending, current.AutoOKClaimed, current.AutoOKGeneration, current.AutoOKStopReason,
+		current.AutoMergeURL, current.AutoOK, current.AutoOKCount, current.AutoOKPending, current.AutoOKClaimed, current.AutoOKGeneration, current.AutoOKStopReason,
 		id,
 	)
 	if err != nil {

@@ -20,6 +20,8 @@ import type { ChangeRequestShortcut } from "@/features/issues/change-request-sho
 import { useIssueThreadID } from "@/features/issues/hooks/use-issue-thread-id";
 import { pullRequestArtifact } from "@/features/issues/artifacts";
 import { PendingBadge } from "./pending-badge";
+import { AutoMergeControl } from "../auto-merge-control";
+import { useAutoMerge } from "../../hooks/use-auto-merge";
 import { AutoOKControl } from "@/features/issues/components/auto-ok-control";
 import type { AutoOKChangeHandler } from "../issues-view/types";
 import styles from "./index.module.css";
@@ -81,6 +83,8 @@ export function IssueCard({
   const menuLabel = t("issues.card.actionsLabel", { title: issue.title });
   const lockedStatusLabel = t("issues.card.statusLocked", { status: t(`statuses.${issue.status}`) });
   const pullRequest = pullRequestArtifact(issue.artifacts);
+  const showMerge = agentExecutionEnabled && issue.status === "review";
+  const merge = useAutoMerge(issue.id, showMerge && Boolean(pullRequest));
   const metrics: IssueMetric[] = [
     {
       icon: "message-square",
@@ -218,6 +222,10 @@ export function IssueCard({
         {issue.queueStatus === "pending" ? <PendingBadge className={styles.pendingBadge} /> : null}
       </div>
 
+      {showMerge ? (
+        <AutoMergeControl id={issue.id} state={merge.state} disabled={readonly || merge.saving}
+          change={merge.change} />
+      ) : null}
       <div className={styles.footerRow}>
         <div className={styles.metrics}>
           {metrics.map((metric) => (

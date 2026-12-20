@@ -13,6 +13,7 @@ const (
 )
 
 type Run struct {
+	AutoMergeURL   string    `json:"autoMergeUrl,omitempty"`
 	ID             int64     `json:"id"`
 	RunID          string    `json:"runId"`
 	IssueID        int64     `json:"issueId"`
