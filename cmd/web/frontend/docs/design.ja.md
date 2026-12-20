@@ -19,6 +19,7 @@ Route は `src/App.tsx` で `react-router-dom` を使って手動定義します
 scoped resource と detail page には path parameter を使います。
 
 - `/dashboard` は全 project の issue を表示します。
+- `/dashboard/dependencies` は全プロジェクトの依存関係を全体または連結グループ別に表示します。
 - `/dashboard/table` は全 project の issue をページング付き table で表示します。
 - `/dashboard/stats` は dashboard metrics と実行中 agent summary を表示します。
 - `/projects/:projectKey/issues` は単一 project の issue を表示します。

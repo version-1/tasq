@@ -8,6 +8,7 @@ Web UI は、`cmd/web` から配信される Vite + React + TypeScript の singl
 
 - `/dashboard`
 - `/dashboard/table`
+- `/dashboard/dependencies`
 - `/dashboard/stats`
 - `/projects/:projectKey`
 - `/projects/:projectKey/issues`
@@ -22,7 +23,9 @@ dashboard page は固定で 3 つのタブを持ちます。
 
 - `board`: 全 project の issue board を表示します。
 - `table`: 全 project の issue をページング付き table で表示します。
-- `stats`: dashboard metrics と実行中 agent summary を表示します。
+- `dependencies` は全体またはグループ別に依存関係を表示します。
+
+`/dashboard/stats` には URL から直接アクセスできます。
 
 project detail page は固定で 3 つのタブを持ちます。
 
