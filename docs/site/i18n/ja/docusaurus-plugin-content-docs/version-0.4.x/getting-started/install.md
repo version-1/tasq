@@ -12,14 +12,19 @@ Tasq をインストールしてローカルサービスを起動します。完
 
 インストール前に `TQ_HOME` を決めます。インストーラーは公開コマンドの `tq` を `PATH` 上へ配置し、非公開のサービスバイナリは選択した home 配下へ配置します。
 
+この保存版では正式リリース `v0.4.4` を新規インストールします。
+`TASQ_VERSION` を省略すると、既定では 0.5 系以降も含む最新の正式リリースが選ばれます。
+
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/version-1/tasq/main/scripts/install.sh
+curl -fsSLO https://raw.githubusercontent.com/version-1/tasq/v0.4.4/scripts/install.sh
 less install.sh
 export TQ_HOME="${HOME}/.tasq"
-TQ_HOME="$TQ_HOME" sh install.sh
+TASQ_VERSION=v0.4.4 sh install.sh
 export PATH="${HOME}/.local/bin:${PATH}"
 tq version
 ```
+
+サービスを起動する前に、`tq version` の出力に `0.4.4` が含まれることを確認してください。
 
 実行前にインストーラーの内容を確認してください。デフォルトでは `tq` を `~/.local/bin` に、`issue-tracker`、`orchestrator`、`web` を `$TQ_HOME/system/bin` に配置します。サービスバイナリは `tq service start` が管理するため、直接実行は配布上サポートしません。
 
@@ -43,11 +48,12 @@ tq service status
 
 ## Tasq を更新する
 
-現在のバージョンを確認し、最新の正式リリースへ更新してから、新しいバージョンを確認します。
+以前の 0.4 系から `v0.4.4` に更新する場合は、毎回 `--tag` で更新先を指定します。
+すでに `0.4.4` なら更新は不要です。引数なしの `tq update` は、別系列を含む最新の正式リリースへ移行するときだけ使います。
 
 ```sh
 tq version
-tq update
+tq update --tag v0.4.4
 tq version
 ```
 
