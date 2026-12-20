@@ -79,7 +79,7 @@ writable_roots = [
 
 For current Codex permissions, prefer a named profile so the same filesystem
 rules can be reused across sessions. Start from the
-[Minimal Codex Permissions](pathname:///getting-started/setup-guide#minimal-codex-permissions)
+[Minimal Codex Permissions](../getting-started/setup-guide.md#minimal-codex-permissions)
 profile in the Setup Guide, then add one `workspace_roots` entry per cache
 directory your workflow writes to:
 

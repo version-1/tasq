@@ -43,6 +43,8 @@ http://localhost:3000/tasq/ja/
 
 Docusaurus `start` serves one locale at a time. Use `npm run build` followed by `npm run serve` when you need to preview the production build with all locales.
 
+The preview server uses `sirv` to resolve directory indexes under dotted paths such as `/tasq/0.4.x/`. Open the printed URL manually. Use `npm run serve -- --port 4000` to change the port.
+
 ## Directory Layout
 
 ```text
@@ -83,6 +85,21 @@ Docusaurus is configured with English as the default locale and Japanese as an a
 Repository documentation outside this site usually keeps English and Japanese files as synchronized pairs, such as `docs/development.md` and `docs/development.ja.md`. Apply the same rule when the docs-site README or source documentation introduces a topic that needs both languages.
 
 For Docusaurus pages, keep the English source under `docs/site/docs/` and the Japanese localized page under `docs/site/i18n/ja/docusaurus-plugin-content-docs/current/`.
+
+## Documentation versions
+
+Use relative Markdown links such as `[Install](install.md)` between documents so Docusaurus resolves them within the same language and version. After rendering, `npm run build` checks links between generated documents for language and version changes and missing fragments.
+
+Edit v0.5.x in `docs/`, `sidebars.ts`, and `i18n/ja/docusaurus-plugin-content-docs/current/` with `current.json`.
+Docusaurus serves `current` at `/tasq/` and `/tasq/ja/`. The frozen v0.4.x pages add `0.4.x/` after either prefix.
+Keep document IDs aligned so the header can switch versions and languages on the same page. Blog posts are shared across versions.
+
+To freeze v0.5.x before starting v0.6.x, run these steps from `docs/site/`:
+
+1. Start with a clean checkout of the release commit. Run `npx docusaurus docs:version 0.5.x` once.
+2. Check `versions.json`, `versioned_docs/`, `versioned_sidebars/`, and the Japanese `version-0.5.x/` and `version-0.5.x.json`. Keep previous snapshots intact.
+3. In `docusaurus.config.ts`, add `'0.5.x': {label: 'v0.5.x', path: '0.5.x'}`. Change the current label to `v0.6.x` and keep `lastVersion: 'current'` and the root path. Match both Japanese `version.label` values to their respective labels.
+4. Run `npm run build` and `npm run serve`. Check direct URLs, header switches, sidebar and footer links in both languages before committing the snapshots and configuration together.
 
 ## Blog posts
 

@@ -10,7 +10,7 @@ In this tutorial, you will register a small repository, ask a coding agent to
 plan a TypeScript and React TODO app, create a Tasq issue from that plan, and
 follow the work through to a GitHub pull request.
 
-Complete [Install](pathname:///getting-started/install) first.
+Complete [Install](install.md) first.
 
 ## Prerequisites
 
@@ -54,7 +54,7 @@ one.
 
 Before queuing work, allow Codex to write to this tutorial repository and its
 Git metadata. This profile follows the same shape as the
-[Minimal Codex Permissions](pathname:///getting-started/setup-guide#minimal-codex-permissions) example,
+[Minimal Codex Permissions](setup-guide.md#minimal-codex-permissions) example,
 scoped to this tutorial checkout. Add the following to
 `~/.codex/config.toml`, replacing `/absolute/path/to/tasq-todo` with the path
 of your clone.
@@ -78,7 +78,7 @@ extends = ":workspace"
 ```
 
 This is the smallest setup for the tutorial checkout. Add only the specific
-tool cache directories that your workflow needs; see [Codex Autonomy Setup](pathname:///guides/codex-autonomy-setup)
+tool cache directories that your workflow needs; see [Codex Autonomy Setup](../guides/codex-autonomy-setup.md)
 for command permissions and broader configurations.
 
 ### Allow Tutorial Commands with Rules
@@ -117,7 +117,7 @@ prefix_rule(
 Choose the allowlist command by command for your own workflow; do not allow all
 `gh` commands broadly. Use [Tasq's `tasq-dev.rules`](https://github.com/version-1/tasq/blob/main/codex/rules/tasq-dev.rules)
 as a reference for selecting commands. After configuring the Rules, follow
-[Verify Command Permission Coverage](pathname:///getting-started/setup-guide#verify-command-permission-coverage)
+[Verify Command Permission Coverage](setup-guide.md#verify-command-permission-coverage)
 to check the complete Tasq lifecycle before queuing the tutorial work.
 
 ## 2. Understand `WORKFLOW.md`
@@ -138,7 +138,7 @@ demonstrates both parts:
 
 Copy this file into your own project as a starting point, then replace commands,
 test expectations, and workspace settings with ones that fit your repository.
-Use [Workflow Configuration](pathname:///guides/workflow-configuration) for
+Use [Workflow Configuration](../guides/workflow-configuration.md) for
 workflow resolution and override details.
 
 ## 3. Plan Work and Create an Issue
@@ -157,7 +157,7 @@ python "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-installer/scripts/insta
 
 Claude Code is a valid alternative. It can use the same `tq` commands without
 this optional skill; include the command-oriented request below in your prompt
-and refer to the [tq CLI reference](pathname:///reference/cli-reference) when
+and refer to the [tq CLI reference](../reference/cli-reference.md) when
 needed.
 
 ### Create a Plan in Plan Mode
@@ -229,9 +229,9 @@ codex resume <thread-id>
 ```
 
 For a more autonomous setup that reduces repeated approval waits, follow
-[Codex Autonomy Setup](pathname:///guides/codex-autonomy-setup). For recovery
+[Codex Autonomy Setup](../guides/codex-autonomy-setup.md). For recovery
 details and alternatives such as `codex resume --last`, see
-[Recover a Blocked Session](pathname:///guides/recover-blocked-session).
+[Recover a Blocked Session](../guides/recover-blocked-session.md).
 
 ## 6. Confirm the Pull Request
 
@@ -242,9 +242,9 @@ before merging.
 If an issue does not reach `review` and becomes `blocked` or another unexpected
 status, first inspect the comments in the Web UI to identify the reported cause.
 In many cases, Codex was not allowed to run a required command or did not have
-sufficient permissions. Review [Codex Autonomy Setup](pathname:///guides/codex-autonomy-setup)
+sufficient permissions. Review [Codex Autonomy Setup](../guides/codex-autonomy-setup.md)
 and adjust the command and permission configuration before retrying. If that
-does not resolve the problem, [Recover a Blocked Session](pathname:///guides/recover-blocked-session)
+does not resolve the problem, [Recover a Blocked Session](../guides/recover-blocked-session.md)
 may help you continue the affected Codex run.
 
 You do not need to wait for every issue in Tasq before applying this workflow
