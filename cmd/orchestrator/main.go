@@ -13,6 +13,7 @@ import (
 	tqconfig "github.com/version-1/tasq/internal/config"
 	"github.com/version-1/tasq/internal/orchestrator/coordinator"
 	"github.com/version-1/tasq/internal/orchestrator/httpserver"
+	"github.com/version-1/tasq/internal/orchestrator/projectsync"
 	"github.com/version-1/tasq/internal/orchestrator/runner"
 	"github.com/version-1/tasq/internal/orchestrator/runstore"
 	"github.com/version-1/tasq/internal/orchestrator/tracker"
@@ -103,6 +104,13 @@ func main() {
 		if err != nil {
 			log.Fatalf("create orchestrator poller: %v", err)
 		}
+		worker := projectsync.Worker{Tracker: trackerClient, Home: home}
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			worker.Run(ctx, definition.Config.PollInterval)
+		}()
+		defer func() { <-done }()
 		poller.Start(ctx)
 		refresher = poller
 		log.Printf("orchestrator polling issue-tracker=%s interval=%s max_concurrent=%d", resolvedIssueTrackerURL, definition.Config.PollInterval, effectiveMaxConcurrentRuns)

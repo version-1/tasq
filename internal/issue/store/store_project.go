@@ -19,9 +19,9 @@ func (s *Store) CreateProject(ctx context.Context, input entity.CreateProjectInp
 	if normalized.Remote != "" {
 		status, operation = entity.ProjectPending, entity.OpClone
 	}
-	result, err := s.db.ExecContext(ctx, `INSERT INTO projects (
+	row := s.db.QueryRowContext(ctx, `INSERT INTO projects (
 		key, name, description, location, remote, base, status, operation, created_at, updated_at
-	) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING `+projectColumns(),
 		normalized.Key,
 		normalized.Name,
 		normalized.Description,
@@ -29,14 +29,11 @@ func (s *Store) CreateProject(ctx context.Context, input entity.CreateProjectInp
 		now,
 		now,
 	)
+	created, err := scanProject(row)
 	if err != nil {
 		return entity.Project{}, fmt.Errorf("create project: %w", err)
 	}
-	id, err := result.LastInsertId()
-	if err != nil {
-		return entity.Project{}, fmt.Errorf("read created project id: %w", err)
-	}
-	return s.Project(ctx, id)
+	return created, nil
 }
 
 func (s *Store) Projects(ctx context.Context) ([]entity.Project, error) {
