@@ -13,16 +13,20 @@ import (
 
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 	"github.com/version-1/tasq/internal/orchestrator/repository"
+	"github.com/version-1/tasq/internal/orchestrator/runstore"
 )
 
 type Tracker interface {
-	Projects(context.Context) ([]entity.Project, error)
+	ProjectIssues(context.Context, int64) ([]entity.Issue, error)
+	AllProjects(context.Context) ([]entity.Project, error)
 	ProjectAction(context.Context, int64, entity.ProjectAction) (entity.Project, error)
 	ManagedRoot(context.Context) (string, error)
 }
 
 type Worker struct {
-	Tracker Tracker
+	Tracker     Tracker
+	Store       *runstore.Store
+	StopProject func(context.Context, entity.Project, []int64) (bool, error)
 
 	Home    string
 	reports map[int64]pendingReport
@@ -60,7 +64,7 @@ func (w *Worker) poll(ctx context.Context) {
 		w.report(ctx, id, r)
 	}
 	listCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	projects, err := w.Tracker.Projects(listCtx)
+	projects, err := w.Tracker.AllProjects(listCtx)
 	cancel()
 	if err != nil {
 		log.Printf("list project requests: %v", err)
@@ -70,7 +74,7 @@ func (w *Worker) poll(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		if p.Operation != entity.OpClone && p.Operation != entity.OpSync {
+		if p.Operation == "" && p.Status != entity.ProjectArchived {
 			continue
 		}
 		w.process(ctx, p)
@@ -102,6 +106,32 @@ func (w *Worker) process(ctx context.Context, p entity.Project) {
 }
 
 func (w *Worker) execute(ctx context.Context, p entity.Project) entity.ProjectAction {
+	var ids []int64
+	// A restore can arrive between polls, before archive was observed.
+	if p.Status == entity.ProjectArchived || p.Operation == entity.OpPurge || (p.Operation == entity.OpClone && w.StopProject != nil) {
+		if w.StopProject == nil || w.Store == nil {
+			return entity.ProjectAction{}
+		}
+		stopCtx, stopCancel := context.WithTimeout(ctx, 10*time.Second)
+		defer stopCancel()
+		issues, err := w.Tracker.ProjectIssues(stopCtx, p.ID)
+		if err != nil {
+			log.Printf("list project issues: %v", err)
+			return entity.ProjectAction{}
+		}
+		for _, i := range issues {
+			if i.ProjectID == p.ID {
+				ids = append(ids, i.ID)
+			}
+		}
+		stopped, err := w.StopProject(stopCtx, p, ids)
+		if err != nil {
+			log.Printf("stop project %d: %v", p.ID, err)
+		}
+		if err != nil || !stopped || p.Operation == "" {
+			return entity.ProjectAction{}
+		}
+	}
 	// A claimed revision with no lock holder was interrupted. The tracker
 	// rejects this report if another worker already finished that revision.
 	if p.Claimed {
@@ -117,11 +147,27 @@ func (w *Worker) execute(ctx context.Context, p entity.Project) entity.ProjectAc
 	if ctx.Err() != nil {
 		return entity.ProjectAction{}
 	}
+	manager := repository.Manager{Root: root}
+	var trees []runstore.Worktree
+	if p.Operation == entity.OpPurge {
+		trees, err = w.Store.Worktrees(ctx)
+		if err == nil {
+			checkCtx, finish := context.WithTimeout(ctx, 2*time.Minute)
+			err = manager.CheckPurge(checkCtx, p, trees)
+			finish()
+		}
+		if err != nil {
+			return entity.ProjectAction{Action: "fail", Revision: p.Revision, FailureReason: err.Error()}
+		}
+	}
 	// Finish receiving the claim even during shutdown so we can report cancellation.
 	claimCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	claimed, err := w.Tracker.ProjectAction(claimCtx, p.ID, entity.ProjectAction{Action: "claim", Revision: p.Revision})
 	cancel()
 	if errors.Is(err, entity.ErrProjectTransition) {
+		if p.Operation == entity.OpPurge {
+			return entity.ProjectAction{Action: "fail", Revision: p.Revision, FailureReason: "Purge conflict: check external document links"}
+		}
 		return entity.ProjectAction{}
 	}
 	if err != nil {
@@ -129,7 +175,14 @@ func (w *Worker) execute(ctx context.Context, p entity.Project) entity.ProjectAc
 		return entity.ProjectAction{}
 	}
 	gitCtx, cancel := context.WithTimeout(ctx, 30*time.Minute)
-	_, err = (repository.Manager{Root: root}).Sync(gitCtx, claimed.Key, claimed.Remote)
+	if claimed.Operation == entity.OpPurge {
+		err = manager.Purge(gitCtx, claimed, trees)
+		if err == nil {
+			err = w.Store.DeleteProjectIssueData(gitCtx, ids)
+		}
+	} else {
+		_, err = manager.Sync(gitCtx, claimed.Key, claimed.Remote)
+	}
 	cancel()
 	action := entity.ProjectAction{Action: "complete", Revision: claimed.Revision}
 	if err != nil {

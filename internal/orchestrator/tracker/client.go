@@ -31,6 +31,12 @@ func NewClient(baseURL string) *Client {
 	}
 }
 
+func (c *Client) AllProjects(ctx context.Context) ([]entity.Project, error) {
+	var output []entity.Project
+	err := c.request(ctx, http.MethodGet, "/api/v1/projects?includeArchived=true", nil, &output)
+	return output, err
+}
+
 func (c *Client) Projects(ctx context.Context) ([]entity.Project, error) {
 	var output []entity.Project
 	if err := c.request(ctx, http.MethodGet, "/api/v1/projects", nil, &output); err != nil {
@@ -133,6 +139,12 @@ func (c *Client) UpdateChangeRequest(ctx context.Context, id int64, input entity
 		return entity.ChangeRequest{}, err
 	}
 	return output, nil
+}
+
+func (c *Client) ProjectIssues(ctx context.Context, id int64) ([]entity.Issue, error) {
+	var output []entity.Issue
+	err := c.request(ctx, http.MethodGet, fmt.Sprintf("/api/v1/issues?project_id=%d", id), nil, &output)
+	return output, err
 }
 
 func (c *Client) Issues(ctx context.Context) ([]entity.Issue, error) {
@@ -270,7 +282,7 @@ func (c *Client) ProjectAction(ctx context.Context, id int64, action entity.Proj
 		return entity.Project{}, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusConflict {
+	if resp.StatusCode == http.StatusConflict || resp.StatusCode == http.StatusNotFound {
 		return entity.Project{}, entity.ErrProjectTransition
 	}
 	if resp.StatusCode != http.StatusOK {

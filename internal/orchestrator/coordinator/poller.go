@@ -8,6 +8,7 @@ import (
 	"log"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/version-1/tasq/internal/issue/domain/entity"
@@ -37,6 +38,7 @@ type WorkspaceManager interface {
 }
 
 type Poller struct {
+	pollMu         sync.Mutex
 	managed        ManagedWorkspaces
 	tracker        Tracker
 	store          Store
@@ -113,6 +115,8 @@ func (p *Poller) RequestRefresh() {
 }
 
 func (p *Poller) Poll(ctx context.Context) error {
+	p.pollMu.Lock()
+	defer p.pollMu.Unlock()
 	queue, err := p.tracker.Queue(ctx)
 	if err != nil {
 		return fmt.Errorf("poll issue tracker: %w", err)
@@ -294,4 +298,53 @@ func (p *Poller) prepare(ctx context.Context, project entity.Project, id int64) 
 		return workspace.Workspace{}, fmt.Errorf("resolve workspace root for %s: %w", identifier, err)
 	}
 	return p.workspaces.CreateForIssueInProjectLocationWithConfig(identifier, project.Location, workspaceRoot, hookConfig(definition.Config))
+}
+
+// StopProject serializes the drain with queue preparation and dispatch.
+// A cancelled runner remains claimed until its final event has been recorded.
+func (p *Poller) StopProject(ctx context.Context, project entity.Project, ids []int64) (bool, error) {
+	p.pollMu.Lock()
+	defer p.pollMu.Unlock()
+	current, err := p.tracker.Project(ctx, project.ID)
+	if err != nil || current.Revision != project.Revision {
+		return false, err
+	}
+	d, ok := p.dispatcher.(*Dispatcher)
+	if !ok {
+		return false, errors.New("project cancellation requires a dispatcher")
+	}
+	selected := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		selected[id] = true
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	active, err := p.store.ActiveRuns(ctx)
+	if err != nil {
+		return false, err
+	}
+	stopped := true
+	for _, claim := range d.claimed {
+		if selected[claim.issueID] && claim.cancel != nil {
+			claim.cancel()
+			stopped = false
+		}
+	}
+	for _, r := range active {
+		if !selected[r.IssueID] {
+			continue
+		}
+		if _, ok := d.claimed[r.RunID]; ok {
+			stopped = false
+			continue
+		}
+		if r.Status == run.StatusRunning {
+			stopped = false
+			continue
+		}
+		if _, err := d.store.UpdateRunStatus(ctx, r.RunID, run.StatusCancelled, "project archived"); err != nil {
+			return false, err
+		}
+	}
+	return stopped, nil
 }

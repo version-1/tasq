@@ -215,7 +215,7 @@ paths:
     post:
       tags: [Projects]
       summary: Request or report a managed project operation.
-      description: Use the current revision. Workers claim clone, sync or purge once. Complete reports clone or sync success. Fail requires a sanitized failureReason. Purge requires an archived project and claim follows safety checks.
+      description: Use the current revision. Workers claim clone, sync or purge once. Complete reports clone or sync success or finalizes a claimed purge and returns the last snapshot. Fail requires a sanitized failureReason. Purge requires an archived project and claim follows safety checks.
       requestBody:
         required: true
         content:

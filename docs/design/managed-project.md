@@ -18,6 +18,8 @@ This is the target design for Tasq #89. Issues #91–#102 implement it and #103 
 | `project remove` / `restore` | Stop execution, enter `archived` and hide from normal listings. Retain slug and data. Restore through preparation checks before returning to `ready`. |
 | `purge` | Refuse if any work is unsaved or unpushed. Block new runs, wait for active runs to stop and enter `deleting`. Recheck immediately before removal and abort deletion if unsaved or unpushed work is found. The Orchestrator removes the managed directory and run history. The tracker removes the project, issues, comments, settings and related records. Leave the original checkout and remote untouched. |
 
+Request purge only after archiving. The Orchestrator checks worktrees, local branches, tags and stashes against freshly fetched refs before claiming purge and again before deletion. Unknown worktrees, external document links and failed checks prevent deletion. Check `failureReason` on the archived project, resolve the cause and request purge again. A successful `complete` report returns the last `deleting` snapshot and removes the project.
+
 At startup and on each poll, the Orchestrator claims outstanding clone and sync requests by revision. A failed sync leaves the project ready and records the reason in `failureReason`. Request another sync to retry. If delivery fails, the running worker resends the result without repeating Git operations.
 
 Workers sharing a tracker must share the same Tasq home. A project lock protects active operations through result delivery. If the process exits or loses the claim response, the next poll reports the interrupted operation as failed so it can be retried.

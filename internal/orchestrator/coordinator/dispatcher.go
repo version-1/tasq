@@ -52,6 +52,11 @@ type WorkflowResolver interface {
 	Resolve(ctx context.Context, projectID int64) (workflow.Definition, error)
 }
 
+type runClaim struct {
+	issueID int64
+	cancel  context.CancelFunc
+}
+
 type Dispatcher struct {
 	managed           ManagedWorkspaces
 	tracker           IssueTracker
@@ -62,7 +67,7 @@ type Dispatcher struct {
 	maxConcurrentRuns int
 
 	mu      sync.Mutex
-	claimed map[string]struct{}
+	claimed map[string]runClaim
 	runCtx  context.Context
 	cancel  context.CancelFunc
 	wg      sync.WaitGroup
@@ -106,7 +111,7 @@ func NewDispatcher(config DispatcherConfig) (*Dispatcher, error) {
 		workflowResolver:  config.WorkflowResolver,
 		tasqCommand:       config.TasqCommand,
 		maxConcurrentRuns: config.MaxConcurrentRuns,
-		claimed:           make(map[string]struct{}),
+		claimed:           make(map[string]runClaim),
 		runCtx:            runCtx,
 		cancel:            cancel,
 	}, nil
@@ -191,7 +196,11 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 			return err
 		}
 		d.wg.Add(1)
-		go d.startRun(queuedRun, task)
+		runCtx, cancel := context.WithCancel(d.runCtx)
+		d.mu.Lock()
+		d.claimed[queuedRun.RunID] = runClaim{queuedRun.IssueID, cancel}
+		d.mu.Unlock()
+		go d.startRun(runCtx, queuedRun, task)
 		availableSlots--
 	}
 	return nil
@@ -223,7 +232,7 @@ func (d *Dispatcher) Shutdown(ctx context.Context) error {
 	}
 }
 
-func (d *Dispatcher) startRun(storedRun run.Run, task runner.Task) {
+func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task runner.Task) {
 	defer d.wg.Done()
 	defer d.release(storedRun.RunID)
 	autoOKDelivered := false
@@ -269,7 +278,7 @@ func (d *Dispatcher) startRun(storedRun run.Run, task runner.Task) {
 		logRunnerEvent(storedRun.RunID, event)
 		d.recordEvent(storedRun.RunID, event.EventType, event.Message, event.PayloadJSON)
 	}
-	result := d.runner.Run(d.runCtx, task)
+	result := d.runner.Run(runCtx, task)
 	if task.AutoOK && !autoOKDelivered {
 		cause := result.Error
 		if cause == "" {
@@ -279,6 +288,9 @@ func (d *Dispatcher) startRun(storedRun run.Run, task runner.Task) {
 			log.Printf("orchestrator Auto OK failure issue=%d: %v", task.Issue.ID, err)
 		}
 		result = runner.Result{Status: run.StatusFailed, Error: cause}
+	}
+	if runCtx.Err() != nil && d.runCtx.Err() == nil {
+		result = runner.Result{Status: run.StatusCancelled, Error: "project archived"}
 	}
 	if result.Status == "" {
 		result.Status = run.StatusFailed
@@ -475,12 +487,15 @@ func (d *Dispatcher) claim(runID string) bool {
 	if _, ok := d.claimed[runID]; ok {
 		return false
 	}
-	d.claimed[runID] = struct{}{}
+	d.claimed[runID] = runClaim{}
 	return true
 }
 
 func (d *Dispatcher) release(runID string) {
 	d.mu.Lock()
+	if cancel := d.claimed[runID].cancel; cancel != nil {
+		cancel()
+	}
 	delete(d.claimed, runID)
 	d.mu.Unlock()
 }

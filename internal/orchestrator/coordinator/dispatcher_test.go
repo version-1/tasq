@@ -645,3 +645,47 @@ func TestDispatcherRechecksProjectForPersistedRuns(t *testing.T) {
 		})
 	}
 }
+
+type waitingRunner struct{ started chan struct{} }
+
+func (r waitingRunner) Run(ctx context.Context, _ runner.Task) runner.Result {
+	close(r.started)
+	<-ctx.Done()
+	return runner.Result{Status: run.StatusFailed}
+}
+
+func TestStopArchivedProject(t *testing.T) {
+	ctx := t.Context()
+	db := openTestStore(t)
+	tracker := newFakeTracker([]entity.Issue{{ID: 1, ProjectID: 1, Status: entity.StatusReady}})
+	tracker.setProject(entity.Project{ID: 1, Status: entity.ProjectReady})
+	r := waitingRunner{make(chan struct{})}
+	d := newTestDispatcherWithTracker(t, db, r, tracker, 1)
+	defer shutdownDispatcher(t, d)
+	p := Poller{tracker: tracker, store: db, dispatcher: d}
+	active := createQueuedRun(t, db, 1)
+	queued := createQueuedRun(t, db, 2)
+	other := createQueuedRun(t, db, 3)
+	if err := d.Dispatch(ctx, []run.Run{active}); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-r.started:
+	case <-time.After(time.Second):
+		t.Fatal("runner did not start")
+	}
+	project := entity.Project{ID: 1, Revision: 2, Status: entity.ProjectArchived}
+	tracker.setProject(project)
+	if stopped, err := p.StopProject(ctx, project, []int64{1, 2}); err != nil || stopped {
+		t.Fatal(stopped, err)
+	}
+	d.wg.Wait()
+	if stopped, err := p.StopProject(ctx, project, []int64{1, 2}); err != nil || !stopped {
+		t.Fatal(stopped, err)
+	}
+	for id, want := range map[string]run.Status{active.RunID: run.StatusCancelled, queued.RunID: run.StatusCancelled, other.RunID: run.StatusQueued} {
+		if got, err := db.RunByRunID(ctx, id); err != nil || got.Status != want {
+			t.Fatal(got, err)
+		}
+	}
+}
