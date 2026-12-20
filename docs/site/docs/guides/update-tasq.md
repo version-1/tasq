@@ -75,7 +75,7 @@ tq issue list --project my-project
 
 Replace `my-project` with a saved key. Check that issue-tracker and Web are running, compare the results with step 1 and open an existing attachment in Web. Check your workflow settings before resuming agent runs.
 
-### 5. Resume agent runs if needed {#resume-agents}
+### 5. Resume agent runs if needed
 
 In v0.5.0, `tq migrate status` and `tq migrate` cover only the tracker. With the tracker running, migrate the orchestrator separately. Start it only after migration succeeds.
 
@@ -108,8 +108,7 @@ asks for confirmation.
 
 The update temporarily stops the issue-tracker, orchestrator, and Web services.
 It installs the release artifacts, verifies the newly installed `tq` binary,
-applies tracker migrations, and starts only issue-tracker and Web.
-[Resume agent runs separately](#resume-agents).
+applies database migrations, and then restarts the services.
 
 Run the command only when a short interruption to the local services is
 acceptable. The `-y` option skips the confirmation for this interruption and
@@ -125,7 +124,8 @@ Pass `-y` to run the same update without the confirmation prompt:
 tq update -y
 ```
 
-This option skips only the prompt. Start the orchestrator separately if needed.
+This option changes only the confirmation behavior. The command still stops
+and restarts the services and applies database migrations.
 
 ## Install a Specific Version
 
