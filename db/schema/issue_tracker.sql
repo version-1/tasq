@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS issues (
 	title TEXT NOT NULL,
 	description TEXT NOT NULL DEFAULT '',
 	status TEXT NOT NULL,
+	status_changed_at TEXT,
 	priority TEXT NOT NULL,
 	assignee TEXT NOT NULL DEFAULT '',
 	auto_ok INTEGER NOT NULL DEFAULT 0,
@@ -16,6 +17,13 @@ CREATE TABLE IF NOT EXISTS issues (
 	updated_at TEXT NOT NULL,
 	FOREIGN KEY(project_id) REFERENCES projects(id)
 );
+
+CREATE TRIGGER IF NOT EXISTS record_issue_status_change
+AFTER UPDATE OF status ON issues
+WHEN OLD.status <> NEW.status
+BEGIN
+    UPDATE issues SET status_changed_at = NEW.updated_at WHERE id = NEW.id;
+END;
 
 CREATE INDEX IF NOT EXISTS issues_project_id_idx ON issues(project_id);
 CREATE INDEX IF NOT EXISTS issues_status_idx ON issues(status);

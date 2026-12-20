@@ -1585,6 +1585,10 @@ components:
         updatedAt:
           type: string
           format: date-time
+        statusChangedAt:
+          type: string
+          format: date-time
+          description: Time of the last status transition or creation. Migrated issues use the pre-migration update time.
     ArtifactType:
       type: string
       enum:

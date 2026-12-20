@@ -57,6 +57,7 @@ paths:
       summary: Request an immediate poll and reconciliation cycle.
       description: |
         Queues a coalesced refresh request when a worker refresher is available.
+        Also requests a managed worktree cleanup sweep with normal retention and safety checks.
         In builds without the worker coordinator this endpoint returns 503.
       responses:
         "202":

@@ -297,6 +297,7 @@ export const getApiV1State = async ( options?: RequestInit): Promise<getApiV1Sta
 
 /**
  * Queues a coalesced refresh request when a worker refresher is available.
+Also requests a managed worktree cleanup sweep with normal retention and safety checks.
 In builds without the worker coordinator this endpoint returns 503.
 
  * @summary Request an immediate poll and reconciliation cycle.

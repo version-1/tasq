@@ -118,15 +118,15 @@ func TestDocumentArtifactMigrationPreservesExistingIssuesAndPullRequestArtifacts
 	if err != nil {
 		t.Fatal(err)
 	}
-	issue, err := oldStore.CreateIssue(ctx, entity.CreateIssueInput{ProjectID: project.ID, Title: "Existing issue"})
+	issue, err := insertLegacyIssue(ctx, db, project.ID, "Existing issue")
 	if err != nil {
 		t.Fatal(err)
 	}
-	comment, err := oldStore.CreateComment(ctx, entity.CreateCommentInput{IssueID: issue.ID, Author: "tester", Type: "progress", Body: "Keep me"})
-	if err != nil {
+	var commentID int64
+	if err := db.QueryRowContext(ctx, `INSERT INTO comments(issue_id,author,type,body,created_at) VALUES(?,'tester','progress','Keep me',?) RETURNING id`, issue.ID, nowString()).Scan(&commentID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := oldStore.UpsertArtifact(ctx, issue.ID, entity.ArtifactTypePullRequest, entity.UpsertArtifactInput{DataValue: "https://example.com/pr/legacy"}); err != nil {
+	if _, err := db.ExecContext(ctx, `INSERT INTO issue_artifacts(issue_id,type,data_type,data_value,created_at,updated_at) VALUES(?,'pull_request','url','https://example.com/pr/legacy',?,?)`, issue.ID, nowString(), nowString()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -137,7 +137,7 @@ func TestDocumentArtifactMigrationPreservesExistingIssuesAndPullRequestArtifacts
 	if err != nil || got.Key != project.Key || got.Location != "/legacy" || got.Status != "ready" || got.Remote != "" {
 		t.Fatal(got, err)
 	}
-	if c, err := oldStore.Comment(ctx, comment.ID); err != nil || c.IssueID != issue.ID || c.Body != comment.Body {
+	if c, err := oldStore.Comment(ctx, commentID); err != nil || c.IssueID != issue.ID || c.Body != "Keep me" {
 		t.Fatal(c, err)
 	}
 	if _, err := db.Exec("UPDATE projects SET key='changed'"); err == nil {
@@ -147,7 +147,7 @@ func TestDocumentArtifactMigrationPreservesExistingIssuesAndPullRequestArtifacts
 	if err != nil {
 		t.Fatal(err)
 	}
-	if read.ProjectID != project.ID || read.ID != issue.ID || len(read.Artifacts) != 1 || read.Artifacts[0].DataValue != "https://example.com/pr/legacy" {
+	if !read.StatusChangedAt.Equal(read.UpdatedAt) || read.ProjectID != project.ID || read.ID != issue.ID || len(read.Artifacts) != 1 || read.Artifacts[0].DataValue != "https://example.com/pr/legacy" {
 		t.Fatalf("existing data after migration = %+v", read)
 	}
 	document, err := oldStore.CreateDocumentArtifact(ctx, project.ID, entity.CreateDocumentArtifactInput{Type: entity.DocumentArtifactTypeReferenceDocument, Title: "Reference", Body: "# preserved issue"})
@@ -202,12 +202,11 @@ func TestProjectDocumentArtifactMigrationPreservesLegacyDocument(t *testing.T) {
 	if _, err := legacy.Apply(ctx); err != nil {
 		t.Fatal(err)
 	}
-	s := &Store{db: db}
 	project, err := insertLegacyProject(ctx, db, "owner")
 	if err != nil {
 		t.Fatal(err)
 	}
-	issue, err := s.CreateIssue(ctx, entity.CreateIssueInput{ProjectID: project.ID, Title: "Legacy"})
+	issue, err := insertLegacyIssue(ctx, db, project.ID, "Legacy")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -390,4 +389,10 @@ func insertLegacyProject(ctx context.Context, db *sql.DB, key string) (entity.Pr
 	}
 	id, err := result.LastInsertId()
 	return entity.Project{ID: id, Key: key}, err
+}
+
+func insertLegacyIssue(ctx context.Context, db *sql.DB, projectID int64, title string) (entity.Issue, error) {
+	var i entity.Issue
+	err := db.QueryRowContext(ctx, `INSERT INTO issues(project_id,title,status,priority,created_at,updated_at) VALUES(?,?,'ready','normal',?,?) RETURNING id`, projectID, title, nowString(), nowString()).Scan(&i.ID)
+	return i, err
 }
