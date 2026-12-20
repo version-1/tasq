@@ -25,9 +25,9 @@ API URL resolution order is `--api-url`, `TQ_API_URL`, `$TQ_HOME/system/state.js
 
 | Command | Purpose |
 | --- | --- |
-| `tq issue list [--project <key>]` | List issues, optionally scoped to one project. |
+| `tq issue list [--project <key>]` | Omit `--project` to list all issues across all projects. |
 | `tq issue get <id>` | Show one issue. |
-| `tq issue create [--project <key>] --title <title>` | Create an issue. |
+| `tq issue create --project <key> --title <title>` | Create an issue in the specified project. |
 | `tq issue update <id> [flags]` | Update issue fields. |
 | `tq issue watch [--interval <seconds>] [--seen-ttl <seconds>] [--verbose]` | Poll ready issues and emit JSON event envelopes. |
 | `tq issue close <id>` | Move an issue to `done`. |
@@ -37,7 +37,7 @@ API URL resolution order is `--api-url`, `TQ_API_URL`, `$TQ_HOME/system/state.js
 | `tq issue rename <id> <title>` | Update the title. |
 | `tq issue edit <id> <description>` | Update the description. |
 
-`issue create` requires a resolved project and `--title`. It accepts `--description`,
+`issue create` requires both `--project` and `--title`. It accepts `--description`,
 `--status`, `--priority`, `--assignee`, `--dependency <comma-separated-ids>`,
 and `--attach`; omitted status and priority default to `backlog` and `normal`.
 `issue update` requires at least one update flag. It accepts the same mutable

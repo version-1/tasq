@@ -25,9 +25,9 @@ API URL は `--api-url`、`TQ_API_URL`、`$TQ_HOME/system/state.json`、`http://
 
 | コマンド | 用途 |
 | --- | --- |
-| `tq issue list [--project <key>]` | 課題を一覧表示します。プロジェクトを指定して絞り込めます。 |
+| `tq issue list [--project <key>]` | `--project` を省略すると、全プロジェクトの課題を一覧表示します。 |
 | `tq issue get <id>` | 1 件の課題を表示します。 |
-| `tq issue create [--project <key>] --title <title>` | 課題を作成します。 |
+| `tq issue create --project <key> --title <title>` | 指定したプロジェクトに課題を作成します。 |
 | `tq issue update <id> [flags]` | 課題のフィールドを更新します。 |
 | `tq issue watch [--interval <seconds>] [--seen-ttl <seconds>] [--verbose]` | 実行可能な課題を定期取得し、JSON イベントを出力します。 |
 | `tq issue close <id>` | 課題を `done` に移動します。 |
@@ -37,7 +37,7 @@ API URL は `--api-url`、`TQ_API_URL`、`$TQ_HOME/system/state.json`、`http://
 | `tq issue rename <id> <title>` | タイトルを更新します。 |
 | `tq issue edit <id> <description>` | 説明を更新します。 |
 
-`issue create` ではプロジェクトの選択と `--title` が必須です。`--description`、
+`issue create` では `--project` と `--title` が必須です。`--description`、
 `--status`、`--priority`、`--assignee`、`--dependency <comma-separated-ids>`、
 `--attach` を指定でき、省略時のステータスと優先度はそれぞれ `backlog` と
 `normal` です。`issue update` では、少なくとも 1 つの更新フラグが必要です。
