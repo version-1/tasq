@@ -7,6 +7,14 @@ Tasq は、オーケストレーション、ワークスペース、ワークフ
 可観測性の方向性として Symphony 仕様を使います。ただし Tasq には、課題状態を所有するローカルの
 issue-tracker サービスが既にあるため、一部の実装方針は異なります。
 
+## Managed Project 導入後の差分（#89）
+
+[Managed Project の設計](../design/managed-project.ja.md)は切り替え後に適用します。それまでは以下の削除とワークフローの記述が現行仕様です。
+
+- 第5〜6章・第12章。リポジトリのワークフローファイルとその再読み込みを廃止し、設定とプロンプトを DB で管理します。割り当てごとに既定値、全体設定、プロジェクト設定の順に適用します。
+- 第7〜9章。実行の割り当てにはプロジェクトの準備状態も確認します。Orchestrator がベアクローンと作業ツリーを用意し、課題終了後も既定で7日間保持してローカル変更を保護します。プロジェクトの削除要求はアーカイブと保護条件付きの完全削除に分けます。
+- 第15章。エージェントとフックに課題単位の書き込み制限を適用し、必要な Git 管理領域と許可したキャッシュを例外とします。参照とオブジェクトの共有により隔離には限界があります。
+
 ## 明示的な Managed Execution
 
 `tq service start` はローカルの issue-tracker と Web UI だけを起動します。managed execution は `tq orchestrator start` で明示的に起動します。issue-tracker は orchestrator runstore を開かず、orchestrator の稼働状態によって課題、queue、Auto OK の契約を変えません。Web と TUI は、接続先 orchestrator に対する `GET /health` を確認してから実行用の操作を表示します。
