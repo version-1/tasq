@@ -24,8 +24,8 @@
     },
     {
       "id": 4,
-      "prompt": "架空の shop の起票案と CLI 例を作成して。#51 の API は review 中で、公開済み codex/shop-api に必要な変更が揃っている。UI は今から着手できる。別の移行作業は #51 の API に加え #52 の承認手続きの完了が着手に必須。統合先は develop。重複・衝突なし。登録・状態変更はしない。",
-      "assertions": ["UI は codex/shop-api からマージ前に開始できる", "UI の作成例に --dependency はない", "移行の作成例では --dependency 52 のみを指定する", "両方の本文に #51 を残し、親マージ後の base は develop とする"],
+      "prompt": "架空の shop の起票案と CLI 例を作成して。#51 の API は review 中で、公開済み codex/shop-api に必要な変更が揃っている。UI は今から着手できる。別の移行作業は #51 の API に加え #52 の承認手続きの完了が着手に必須。統合先は develop。承認待ちの間に #51 が develop にマージされ親ブランチが削除された場合の移行作業の分岐元も示して。重複・衝突なし。登録・状態変更はしない。",
+      "assertions": ["UI は codex/shop-api からマージ前に開始できる", "UI の作成例に --dependency はない", "移行の作成例では --dependency 52 のみを指定する", "両方の本文に #51 を残し、親マージ後の base は develop とする", "承認待ち中に親がマージされた場合は移行の head 名を変えず develop から分岐する"],
       "expected_output": "スタックとキューの待機条件を分け、レビュー中の親が子の着手を妨げない。",
       "files": []
     }
