@@ -7,6 +7,13 @@
   padding: var(--space-3);
 }
 
+.blockerHeader {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+}
+
 .blockerContext h3,
 .blockerContext p {
   margin: 0;

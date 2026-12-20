@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { IconProxy } from "@/components/ui/icon-proxy";
+import { toast } from "@/lib/toast";
 import { Markdown } from "@/components/ui/markdown";
 import type { Comment } from "@/lib/types";
 import { builtInChangeRequestShortcuts } from "@/features/issues/change-request-shortcuts";
@@ -62,9 +65,33 @@ export function ResolveIssueDialog({
     void loadBlocker();
   }, [loadBlocker]);
 
+  const blockerBody = blockerState.kind === "ready" ? blockerState.comment.body : "";
+
+  async function copyBlocker() {
+    try {
+      await navigator.clipboard.writeText(blockerBody);
+      toast.success({ message: t("toast.success.blockerCopied") });
+    } catch {
+      toast.error({ message: t("toast.error.clipboardUnavailable") });
+    }
+  }
+
   const context = (
     <section className={styles.blockerContext} aria-label={t("issues.resolve.latestBlocker")}>
-      <h3>{t("issues.resolve.latestBlocker")}</h3>
+      <div className={styles.blockerHeader}>
+        <h3>{t("issues.resolve.latestBlocker")}</h3>
+        {blockerBody.trim() ? (
+          <Button
+            aria-label={t("issues.resolve.copyBlocker")}
+            title={t("issues.resolve.copyBlocker")}
+            onClick={copyBlocker}
+            size="compact"
+            variant="tertiary"
+          >
+            <IconProxy name="copy" />
+          </Button>
+        ) : null}
+      </div>
       {blockerState.kind === "loading" ? <p>{t("issues.resolve.loadingBlocker")}</p> : null}
       {blockerState.kind === "error" ? (
         <div className={styles.blockerError}>
@@ -77,7 +104,7 @@ export function ResolveIssueDialog({
       {blockerState.kind === "ready" ? (
         <Markdown
           className={styles.blockerBody}
-          content={blockerState.comment.body}
+          content={blockerBody}
           emptyText={t("issues.resolve.emptyBlocker")}
         />
       ) : null}
