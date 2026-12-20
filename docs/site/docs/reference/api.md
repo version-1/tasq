@@ -50,6 +50,7 @@ Error responses use:
 | `GET` | `/api/v1/queue` | List issues that are eligible for agent execution, including dependency-derived queue status. |
 | `GET` | `/api/v1/issues/{id}` | Read an issue. |
 | `PATCH` | `/api/v1/issues/{id}` | Update an issue. |
+| `POST` | `/api/v1/issues/{id}/auto-ok-result` | The orchestrator claims a pending Auto OK reply and reports acceptance or failure. |
 | `PUT` | `/api/v1/issues/{issueId}/artifacts/{type}` | Create or update an artifact. |
 | `DELETE` | `/api/v1/issues/{issueId}/artifacts/{type}` | Delete an artifact. |
 | `GET` | `/api/v1/issues/{issueId}/artifacts/documents` | List document artifact metadata. |
@@ -86,6 +87,16 @@ Document artifacts store Markdown separately from URL artifacts and are owned by
 The current service has no authentication or authorization middleware. Project ownership is a data boundary for a future policy layer; a cross-project issue link does not grant access.
 
 Change requests capture additional work for a later agent run. Creation sets the status to `open`. Allowed transitions are `open` to `in_progress` or `canceled`, and `in_progress` to `resolved` or `canceled`. Resolved and canceled requests are immutable. Cancellation is a state transition; there is no physical delete endpoint.
+
+### Auto OK settings and delivery results
+
+Set `autoOk` (default `false`) with `PATCH /api/v1/issues/{id}` to control [automatic recovery](../getting-started/concepts/issue-tracker.md). Enabling it on a `blocked` issue queues a reply and moves the issue to `ready`.
+
+The orchestrator uses `POST /api/v1/issues/{id}/auto-ok-result` with the reservation's `generation` in each request. Duplicate or stale reports leave the issue unchanged.
+
+1. Immediately before `turn/start`, set `phase` to `claim` to claim the reservation.
+2. Omit `phase` when reporting the result. An empty or omitted `error` records acceptance and increments `autoOkCount`. If still `ready`, the issue moves to `in_progress`. The fifth acceptance switches Auto OK off with `autoOkStopReason` set to `limit`.
+3. To report failure before acceptance, supply the reason in `error`. The count stays unchanged, Auto OK switches off with `autoOkStopReason` set to `error`, and the issue returns to `blocked`.
 
 ## Contract Sources
 

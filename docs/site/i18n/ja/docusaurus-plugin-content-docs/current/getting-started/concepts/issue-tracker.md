@@ -30,9 +30,28 @@ stateDiagram-v2
   review --> done
   in_progress --> blocked
   blocked --> in_progress
+  blocked --> ready : Auto OK
   in_progress --> failed
   failed --> backlog
 ```
+
+## Auto OK による自動再開
+
+Auto OK は課題ごとの設定で、既定ではオフです。課題カードの操作メニューでオンにすると、
+理由を問わず課題が `blocked` になるたびに、Issue Tracker が返信を予約して
+`ready` に戻します。すでに `blocked` の課題でオンにすると、すぐに予約されます。
+
+依存関係が解消し、現在の実行が終了して実行枠が空くと、Tasq は保存済みの最新の
+スレッドを再開し、1 ターンで `ok` だけを送ります。これは会話への返信であり、
+コマンド実行やファイル変更の承認には使われません。
+
+`turn/start` が受理されると返信回数が増え、課題がまだ `ready` なら
+`in_progress` に移ります。5 回目のターンは実行されますが、Auto OK はオフになり、
+次に停止すると `blocked` のままになります。設定と回数はサービスの再起動後も保持され、
+オフからオンに切り替えると回数がリセットされます。
+
+受理前に送信に失敗すると、Auto OK はオフになり、課題は `blocked` に戻ります。
+手動で再開する前に[復旧手順](../../guides/recover-blocked-session.md)を確認してください。
 
 ## データ構造
 
