@@ -1969,3 +1969,27 @@ func assertChangeRequestIDs(t *testing.T, requests []entity.ChangeRequest, want 
 		}
 	}
 }
+
+func TestIssueStatusChangedAt(t *testing.T) {
+	ctx := t.Context()
+	store, err := OpenMigrated(ctx, filepath.Join(t.TempDir(), "tracker.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	p := createTestProject(t, store, "TIME")
+	i, err := store.CreateIssue(ctx, entity.CreateIssueInput{ProjectID: p.ID, Title: "test"})
+	if err != nil || !i.StatusChangedAt.Equal(i.CreatedAt) {
+		t.Fatal(i, err)
+	}
+	status := entity.StatusDone
+	done, err := store.UpdateIssue(ctx, i.ID, entity.UpdateIssueInput{Status: &status})
+	if err != nil || !done.StatusChangedAt.Equal(done.UpdatedAt) {
+		t.Fatal(done, err)
+	}
+	title := "renamed"
+	renamed, err := store.UpdateIssue(ctx, i.ID, entity.UpdateIssueInput{Title: &title})
+	if err != nil || !renamed.StatusChangedAt.Equal(done.StatusChangedAt) {
+		t.Fatal(renamed, err)
+	}
+}

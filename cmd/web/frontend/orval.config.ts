@@ -16,6 +16,9 @@ export default defineConfig({
     },
   },
   orchestrator: {
+    hooks: {
+      afterAllFilesWrite: "node scripts/trim-issue-tracker-client.mjs orchestrator",
+    },
     input: {
       target: "../../../docs/openapi/orchestrator.yml",
     },

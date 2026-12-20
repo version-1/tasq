@@ -38,6 +38,10 @@ If Git succeeds but the database write fails, stop the worker and inspect the re
 2. Reuse the worktree and stored name on resume even after template changes. Never automatically sync or rebase it. Manual `project sync` fetches into the bare repository without changing existing worktrees.
 3. Schedule cleanup seven days by default after `done` or `cancelled`. Before manual or automatic worktree and local branch removal, recheck terminal state, retention deadline and uncommitted or unpushed work. Defer if reopened, early or unsafe. On reopen prefer the existing worktree, then an unmerged remote work branch, then the latest base.
 
+   The Orchestrator checks managed worktrees at startup, hourly and on manual `POST /api/v1/refresh`. The global `retention_days` starts at `statusChangedAt`. Existing issues use their last update at migration. Active runs and failed fetches defer removal. After `before_remove`, check the issue and Git state again. A remote branch is merged when its tip is reachable from the fetched base.
+
+   Removal hooks run with a minimal environment and write access limited to the checkout (macOS Seatbelt or Linux Bubblewrap). Sandbox launch failures are logged as hook failures. The Orchestrator never retries in a host shell.
+
 ## Permissions and acceptance checks
 
 At launch the Orchestrator grants the agent and hooks write access only to the issue worktree, required Git metadata and approved caches. User hooks prepare environment variables and secrets. Run `after_create` only on creation. Failure or timeout there or in `before_run` aborts the respective operation for retry. For `after_run` and `before_remove`, warn and continue, including manual cleanup. A warning never overrides deletion safeguards.

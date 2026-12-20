@@ -116,7 +116,14 @@ func main() {
 		}()
 		defer func() { <-done }()
 		poller.Start(ctx)
-		refresher = poller
+		collector := repository.Collector{Worktrees: managed, Tracker: trackerClient, Refresh: make(chan struct{}, 1)}
+		collected := make(chan struct{})
+		go func() {
+			defer close(collected)
+			collector.Run(ctx)
+		}()
+		defer func() { <-collected }()
+		refresher = refreshGroup{poller, collector}
 		log.Printf("orchestrator polling issue-tracker=%s interval=%s max_concurrent=%d", resolvedIssueTrackerURL, definition.Config.PollInterval, effectiveMaxConcurrentRuns)
 	} else {
 		log.Printf("orchestrator polling disabled; set --issue-tracker or start issue-tracker with TQ_HOME state")
@@ -163,5 +170,13 @@ func main() {
 		if err := dispatcher.Shutdown(shutdownCtx); err != nil {
 			log.Printf("shutdown orchestrator dispatcher: %v", err)
 		}
+	}
+}
+
+type refreshGroup []httpserver.Refresher
+
+func (group refreshGroup) RequestRefresh() {
+	for _, r := range group {
+		r.RequestRefresh()
 	}
 }

@@ -530,6 +530,8 @@ export interface Issue {
   artifacts: Artifact[];
   createdAt: string;
   updatedAt: string;
+  /** Time of the last status transition or creation. Migrated issues use the pre-migration update time. */
+  statusChangedAt?: string;
 }
 
 export type ArtifactType = typeof ArtifactType[keyof typeof ArtifactType];

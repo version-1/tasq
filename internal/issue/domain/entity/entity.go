@@ -129,6 +129,7 @@ type UpsertProjectWorkflowInput struct {
 }
 
 type Issue struct {
+	StatusChangedAt  time.Time  `json:"statusChangedAt,omitzero"`
 	AutoOK           bool       `json:"autoOk"`
 	AutoOKCount      int        `json:"autoOkCount"`
 	AutoOKPending    bool       `json:"autoOkPending"`

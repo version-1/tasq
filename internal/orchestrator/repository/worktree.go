@@ -43,6 +43,9 @@ func (w Worktrees) Prepare(ctx context.Context, p entity.Project, id int64) (wor
 	defer unlock()
 	saved, err := w.Store.Worktree(ctx, id)
 	if err == nil {
+		if _, statErr := os.Lstat(saved.Path); errors.Is(statErr, os.ErrNotExist) {
+			return w.restore(ctx, p, saved)
+		}
 		if err := verify(ctx, p, saved); err != nil {
 			return workspace.Workspace{}, err
 		}
@@ -77,7 +80,7 @@ func (w Worktrees) Prepare(ctx context.Context, p entity.Project, id int64) (wor
 	}
 	key := fmt.Sprintf("issue-%d", id)
 	path := filepath.Join(filepath.Dir(repo.Path), "worktrees", key)
-	if err := repo.add(ctx, path, branch, base); err != nil {
+	if err := repo.add(ctx, path, branch, base, false); err != nil {
 		return workspace.Workspace{}, err
 	}
 	saved = runstore.Worktree{IssueID: id, ProjectID: p.ID, Path: path, Branch: branch}
@@ -90,7 +93,7 @@ func (w Worktrees) Prepare(ctx context.Context, p entity.Project, id int64) (wor
 	return workspace.Workspace{WorkspaceKey: key, Path: path, CreatedNow: true}, nil
 }
 
-func (r Repository) add(ctx context.Context, path, branch, base string) error {
+func (r Repository) add(ctx context.Context, path, branch, base string, restore bool) error {
 	parent := filepath.Dir(path)
 	if err := os.Mkdir(parent, 0700); err != nil && !errors.Is(err, os.ErrExist) {
 		return err
@@ -105,12 +108,39 @@ func (r Repository) add(ctx context.Context, path, branch, base string) error {
 	if err != nil {
 		return err
 	}
-	if refs != "" {
+	// A crash or a ref lock can leave the saved branch after removal.
+	// Reattach it only if it matches the commit selected for restoration.
+	local := "refs/heads/" + branch
+	hasLocal := restore && (refs == local || strings.HasPrefix(refs, local+"\n"))
+	if hasLocal {
+		refs = strings.TrimPrefix(strings.TrimPrefix(refs, local), "\n")
+	}
+	if refs != "" && (!restore || refs != "refs/remotes/origin/"+branch) {
 		return ErrCollision
 	}
 	commit, err := git(ctx, r.Path, "rev-parse", "--verify", "refs/remotes/origin/"+base+"^{commit}")
 	if err != nil {
 		return fmt.Errorf("resolve base %s: %w", base, err)
+	}
+	if refs != "" {
+		ahead, err := git(ctx, r.Path, "rev-list", "--max-count=1", commit+".."+refs)
+		if err != nil {
+			return err
+		}
+		if ahead != "" {
+			commit, err = git(ctx, r.Path, "rev-parse", "--verify", refs+"^{commit}")
+			if err != nil {
+				return err
+			}
+		}
+	}
+	if hasLocal {
+		tip, err := git(ctx, r.Path, "rev-parse", "--verify", local)
+		if err != nil || tip != commit {
+			return ErrCollision
+		}
+		_, err = git(ctx, r.Path, "worktree", "add", path, branch)
+		return err
 	}
 	_, err = git(ctx, r.Path, "worktree", "add", "--no-track", "-b", branch, path, commit)
 	return err
@@ -161,4 +191,32 @@ func verify(ctx context.Context, p entity.Project, s runstore.Worktree) error {
 		}
 	}
 	return errPath
+}
+
+func (w Worktrees) restore(ctx context.Context, p entity.Project, s runstore.Worktree) (workspace.Workspace, error) {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	cfg, err := w.Settings.ProjectSettings(ctx, p.ID)
+	if err != nil {
+		return workspace.Workspace{}, err
+	}
+	var root, base string
+	if json.Unmarshal(cfg.Effective["managed_root"], &root) != nil || json.Unmarshal(cfg.Effective["base"], &base) != nil || !entity.ValidBase(base) || !entity.ValidBase(s.Branch) || s.ProjectID != p.ID {
+		return workspace.Workspace{}, errPath
+	}
+	repo, err := (Manager{Root: root}).sync(ctx, p.Key, p.Remote)
+	if err != nil {
+		return workspace.Workspace{}, err
+	}
+	key := fmt.Sprintf("issue-%d", s.IssueID)
+	if s.Path != filepath.Join(filepath.Dir(repo.Path), "worktrees", key) {
+		return workspace.Workspace{}, errPath
+	}
+	if base == "" {
+		base = repo.DefaultBranch
+	}
+	if err := repo.add(ctx, s.Path, s.Branch, base, true); err != nil {
+		return workspace.Workspace{}, err
+	}
+	return workspace.Workspace{Path: s.Path, WorkspaceKey: key, CreatedNow: true}, nil
 }
