@@ -79,7 +79,7 @@ writable_roots = [
 
 現在の Codex permissions では、同じ filesystem rules を複数セッションで再利用
 できるように named profile を使うことを推奨します。Setup Guide の
-[最小限の Codex 権限設定](pathname:///getting-started/setup-guide#minimal-codex-permissions)
+[最小限の Codex 権限設定](../getting-started/setup-guide.md#minimal-codex-permissions)
 のプロファイルを起点にし、ワークフローが書き込む cache directory ごとに
 `workspace_roots` の entry を追加してください。
 

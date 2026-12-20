@@ -6,7 +6,7 @@ sidebar_position: 2
 
 # Installation
 
-Install Tasq and start its local services before following the [Agent Tutorial](pathname:///getting-started/agent-tutorial).
+Install Tasq and start its local services before following the [Agent Tutorial](agent-tutorial.md).
 
 ## Install the CLI
 
@@ -75,9 +75,9 @@ while uninterrupted local service access is required.
 
 :::
 
-See [Update Tasq](pathname:///guides/update-tasq) for confirmation-free updates
+See [Update Tasq](../guides/update-tasq.md) for confirmation-free updates
 and installing a specific formal or prerelease version.
 
 ## Continue with the Tutorial
 
-Your CLI and local services are ready. Continue to the [Agent Tutorial](pathname:///getting-started/agent-tutorial) to register a project, prepare an agent workflow, and follow an issue through to a pull request.
+Your CLI and local services are ready. Continue to the [Agent Tutorial](agent-tutorial.md) to register a project, prepare an agent workflow, and follow an issue through to a pull request.

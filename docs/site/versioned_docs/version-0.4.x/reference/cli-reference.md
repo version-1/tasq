@@ -143,7 +143,7 @@ if the Web UI is not running.
 `tq update` is unavailable when the binary has a non-empty build profile such as `dev`, because generic release artifacts do not retain that profile.
 
 For step-by-step examples and service interruption guidance, see
-[Update Tasq](pathname:///guides/update-tasq).
+[Update Tasq](../guides/update-tasq.md).
 
 ## Raw API Command
 

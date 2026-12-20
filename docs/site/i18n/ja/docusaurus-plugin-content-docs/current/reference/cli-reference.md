@@ -107,7 +107,9 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 `workflow show` は、登録済みプロジェクトの `WORKFLOW.md`、保存済みプロジェクト上書き、`$TQ_HOME/WORKFLOW.md` の順に解決します。
 
-## 実行環境のコマンド
+<a id="実行環境のコマンド"></a>
+
+## 実行環境のコマンド {#runtime-commands}
 
 | コマンド | 用途 |
 | --- | --- |
@@ -142,7 +144,7 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 `dev` など空でないビルドプロファイルを持つバイナリでは、汎用のリリース成果物がそのプロファイルを保持しないため、`tq update` を使用できません。
 
-具体的な手順とサービス停止時の注意事項は、[Tasq を更新する](pathname:///guides/update-tasq)を参照してください。
+具体的な手順とサービス停止時の注意事項は、[Tasq を更新する](../guides/update-tasq.md)を参照してください。
 
 ## API 直接実行コマンド
 

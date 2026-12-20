@@ -88,6 +88,8 @@ For Docusaurus pages, keep the English source under `docs/site/docs/` and the Ja
 
 ## Documentation versions
 
+Use relative Markdown links such as `[Install](install.md)` between documents so Docusaurus resolves them within the same language and version. After rendering, `npm run build` checks links between generated documents for language and version changes and missing fragments.
+
 Edit v0.5.x in `docs/`, `sidebars.ts`, and `i18n/ja/docusaurus-plugin-content-docs/current/` with `current.json`.
 Docusaurus serves `current` at `/tasq/` and `/tasq/ja/`. The frozen v0.4.x pages add `0.4.x/` after either prefix.
 Keep document IDs aligned so the header can switch versions and languages on the same page. Blog posts are shared across versions.

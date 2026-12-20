@@ -87,9 +87,9 @@ tq workflow show --project tasq-demo
 解決順序と override の挙動は
 [Workflow Configuration](../guides/workflow-configuration) を参照してください。
 
-<a id="minimal-codex-permissions"></a>
+<a id="最小限の-codex-権限設定"></a>
 
-## 最小限の Codex 権限設定
+## 最小限の Codex 権限設定 {#minimal-codex-permissions}
 
 自律実行の詳細なセットアップは
 [Codex 自律実行セットアップ](../guides/codex-autonomy-setup)にまとめます。この
@@ -123,9 +123,9 @@ cache directories、SDK tool directories からエージェントを実行する
 rules、復旧経路を含む完全なチェックリストは
 [Codex 自律実行セットアップ](../guides/codex-autonomy-setup)を参照してください。
 
-<a id="verify-command-permission-coverage"></a>
+<a id="コマンド権限のカバレッジを確認する"></a>
 
-## コマンド権限のカバレッジを確認する
+## コマンド権限のカバレッジを確認する {#verify-command-permission-coverage}
 
 自律実行の前に、リポジトリの `tasq-permission-check` スキルで、設定した Rules
 ファイルに対する Tasq ライフサイクルのコマンド許可を確認します。このスキルは

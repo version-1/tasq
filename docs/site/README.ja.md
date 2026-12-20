@@ -88,6 +88,8 @@ Docusaurus page では、英語 source を `docs/site/docs/` に置き、日本�
 
 ## ドキュメントのバージョン管理
 
+文書間のリンクには `[インストール](install.md)` のような相対 Markdown リンクを使います。Docusaurus が同じ言語・版の文書を参照できます。`npm run build` は HTML 生成後に文書間のリンクを検査し、言語や版の変化とフラグメントの欠落を検出します。
+
 v0.5.x の更新先は `docs/`、`sidebars.ts`、`i18n/ja/docusaurus-plugin-content-docs/current/` と `current.json` です。
 `current` は `/tasq/` と `/tasq/ja/` で公開します。固定した v0.4.x はそれぞれの直後に `0.4.x/` が入ります。
 ヘッダーで同じページのまま版と言語を切り替えられるよう、文書 ID を揃えます。ブログ記事は全版で共通です。
