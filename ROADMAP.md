@@ -2,26 +2,41 @@
 
 Japanese counterpart: [ROADMAP.ja.md](ROADMAP.ja.md).
 
-## Direction
+Tasq aims to give people and AI agents a self-contained environment for small-scale software development, built on a standalone, local-first issue tracker.
+
+## Roadmap by version
+
+| Version | Theme | Focus |
+| --- | --- | --- |
+| `v0.4.x` | Orchestration | Manage AI agent execution |
+| **`v0.5.0`** | **Tracker First** | Make issue tracking a standalone foundation for development |
+| `v0.6.0` | Factory Workflow | Establish development workflows for AI agents |
+| `v0.7.0` | Knowledge Management | Collect and reuse designs, specifications, and artifacts |
+| `v0.8.0` | Quality Control | Support reviews, quality checks, and feedback |
+| `v0.9.0` | Integration | Integrate and stabilize the full development workflow |
+| `v1.0.0` | **Compact Software Factory** | Provide a self-contained environment for small-scale software development |
+
+Each version identifies a development priority. Release dates and delivery dates for individual features remain open.
+
+## Transition to Tracker First
 
 Tasq will focus on being an AI-friendly, local-first issue tracker: a shared place for humans and AI agents to record work objectives, state, decisions, and outcomes. External execution tools should be able to use the CLI and API without adopting a Tasq-managed agent lifecycle.
 
-The transition will happen in this repository. The repository is not being archived, and orchestrator separation is not a prerequisite for tracker development. Stages below are milestones, not scheduled release dates or promises of features already available.
+The transition will happen in this repository. The repository is not being archived, and orchestrator separation is not a prerequisite for tracker development.
 
-## 1. Announce the direction
-
-- Publish the tracker-first direction in the README and this roadmap.
 - Pause new orchestrator features and additional Symphony conformance work. Existing orchestration contracts continue to apply to maintenance changes.
 - Keep the current orchestrator available during the transition. Support is limited to fixes for security, data integrity, and regressions affecting existing workflows, without a guaranteed response time or compatibility with every future agent runtime.
 - Use `v0.4.4-dev.20261103T1511.9131446` as the pre-transition prerelease reference. It does not yet provide the planned tracker-only default.
 
-## 2. Make standalone tracker operation complete
+### Make standalone tracker operation complete
 
 - Make installation, startup, CLI use, and Web UI use work without an orchestrator process or agent credentials.
 - Make tracker-only operation the documented default for new users, with an explicit migration path for existing installations.
 - Prioritize issues, dependencies, comments, attachments, and stable CLI/API contracts. Evaluate additional handoff needs through actual use rather than rebuilding agent execution management inside the tracker.
 
-## 3. Validate external-agent workflows
+## Validating Factory Workflow
+
+Use the [`tq-factory` plugin](plugins/tq-factory/README.md) to establish how AI agents plan work from issues, divide tasks, verify results, and hand off unfinished work.
 
 Use external agents with `tq` in routine development and check that:
 
@@ -30,7 +45,7 @@ Use external agents with `tq` in routine development and check that:
 - Progress, decisions, verification results, and links to outcomes remain available after a session ends.
 - Existing installations can follow the documented migration steps and retain issue data and IDs.
 
-## 4. Decide the orchestrator's future
+## Decide the orchestrator's future
 
 The next decision checkpoint is after standalone tracker validation and before a stable release that makes tracker-only operation the default. Publish the validation results, known orchestrator usage and maintenance needs, and the selected path in this roadmap and release notes.
 
@@ -38,7 +53,7 @@ The next decision checkpoint is after standalone tracker validation and before a
 - Separate it if continued usage and an identified maintainer justify its own releases and compatibility support.
 - Retire it if continued maintenance is not justified, documenting the last supported version and migration options.
 
-No separation, retirement, removal date, or next stable version is committed at this stage. If validation is incomplete, report the gaps at the checkpoint rather than treating removal as automatic.
+No separation, retirement, or removal date is committed at this stage. If validation is incomplete, report the gaps at the checkpoint rather than treating removal as automatic.
 
 ## Compatibility during the transition
 
