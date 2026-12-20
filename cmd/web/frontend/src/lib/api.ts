@@ -1,6 +1,12 @@
 import {
   getApiV1Attachments,
-  deleteApiV1ProjectsId,
+  getGlobalSettings,
+  getProjectSettings,
+  patchGlobalSettings,
+  patchProjectSettings,
+  postApiV1ProjectsIdOperations,
+  type GlobalSettingsPatch,
+  type SettingsResponseData,
   getApiV1Issues,
   getApiV1IssuesId,
   getApiV1IssuesIssueIdChangeRequests,
@@ -177,7 +183,7 @@ export function attachmentContentURL(id: string): string {
 }
 
 export function fetchProjects(options?: ApiRequestOptions): Promise<Project[]> {
-  return unwrapResponse(getApiV1Projects(undefined, noStore), options);
+  return unwrapResponse(getApiV1Projects({ includeArchived: true }, noStore), options);
 }
 
 export function fetchProjectWorkflow(
@@ -191,9 +197,20 @@ export function createProject(input: CreateProjectInput, options?: ApiRequestOpt
   return unwrapResponse(postApiV1Projects(input, noStore), options);
 }
 
-export function deleteProject(id: number, options?: ApiRequestOptions): Promise<void> {
-  return unwrapVoidResponse(deleteApiV1ProjectsId(id, noStore), options);
+export type ManagedAction = "retry" | "sync" | "archive" | "restore" | "purge";
+
+export function requestProjectAction(project: Project, action: ManagedAction): Promise<Project> {
+  return unwrapResponse(postApiV1ProjectsIdOperations(project.id, { action, revision: project.revision }, noStore), { silent: true });
 }
+
+export function fetchSettings(id?: number): Promise<SettingsResponseData> {
+  return unwrapResponse(id === undefined ? getGlobalSettings(noStore) : getProjectSettings(id, noStore), { silent: true });
+}
+
+export function saveSettings(patch: GlobalSettingsPatch, id?: number): Promise<SettingsResponseData> {
+  return unwrapResponse(id === undefined ? patchGlobalSettings(patch, noStore) : patchProjectSettings(id, patch, noStore), { silent: true });
+}
+
 
 export function updateIssueStatus(
   id: number,
@@ -264,17 +281,6 @@ async function unwrapEnvelope<T extends ApiEnvelope<unknown>>(
     throw notifyAndCreateError(payload.error, options);
   }
   return resolved.data as T;
-}
-
-async function unwrapVoidResponse(
-  response: Promise<{ data: unknown; status: number }>,
-  options?: ApiRequestOptions,
-): Promise<void> {
-  const resolved = await response;
-  if (resolved.status >= 400) {
-    const payload = resolved.data as ErrorResponse;
-    throw notifyAndCreateError(payload.error, options);
-  }
 }
 
 async function unwrapOrchestratorResponse<T>(

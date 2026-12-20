@@ -733,18 +733,9 @@ palette:
   `--primary-black` fill.
 - Run table reuses the card shape plus the standard table conventions.
 
-### Workflow Settings
+### Managed Project
 
-`features/projects/components/workflow-settings-view`:
-
-- Single column `panelGrid` capped at `960px`.
-- `workflow-meta-panel`: flex chip row of label/value pairs with `12px 16px`
-  padding.
-- `frontmatter-section` and `workflow-body-section`: standard card with an
-  `18px` heading.
-- `frontmatter-table`: `1px` bordered table inside a `8px` radius wrapper,
-  monospace keys with `padding-inline-start: calc(var(--frontmatter-depth, 0) * 20px)`
-  so nested keys indent visually. Header cells use `--extra-light-gray`.
+Group status and actions in a wrapping row with inline failures. Keep settings within 960px, with the effective value and reset control beside each field. Stack fields at 900px and below.
 
 ### Issue Layout
 

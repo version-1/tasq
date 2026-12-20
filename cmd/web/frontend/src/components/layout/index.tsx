@@ -16,7 +16,6 @@ import { ToastStack } from "@/components/ui/toast";
 import {
   createIssue,
   createChangeRequest,
-  deleteProject,
   fetchProjects,
 
   isOrchestratorAvailable,
@@ -37,7 +36,6 @@ import type {
 } from "@/lib/types";
 import { AddIssueDialog } from "@/components/dialog/add-issue";
 import { AddProjectDialog } from "@/components/dialog/add-project";
-import { DeleteProjectDialog } from "@/components/dialog/delete-project";
 import { ChangeRequestDialog } from "@/features/issues/components/change-request-dialog";
 import { ResolveIssueDialog } from "@/features/issues/components/resolve-issue-dialog";
 import type { ChangeRequestShortcut } from "@/features/issues/change-request-shortcuts";
@@ -78,8 +76,6 @@ export type LayoutShellData = {
   activeProject: Project | null;
   addIssueError: string;
   addIssueInitialStatus: IssueStatus;
-  deleteProjectError: string;
-  isDeletingProject: boolean;
   isMovingRejectedIssue: boolean;
   isMovingResolvedIssue: boolean;
   isIssueDetailPage: boolean;
@@ -101,8 +97,8 @@ export type LayoutShellData = {
   onAddProject: () => void;
   onCloseModal: () => void;
   onCreateIssue: (input: CreateIssueInput) => Promise<void>;
-  onDeleteProject: () => void;
-  onConfirmDeleteProject: () => Promise<void>;
+  onManageProject: () => void;
+  refreshProjects: () => Promise<void>;
   onMoveRejectedIssueReady: () => Promise<void>;
   onMoveResolvedIssueReady: () => Promise<void>;
   onResolvedRequestCreated: (body: string) => void;
@@ -140,8 +136,6 @@ function LayoutContent({ children }: { children: ReactNode }) {
   const [addIssueInitialStatus, setAddIssueInitialStatus] =
     useState<IssueStatus>("backlog");
   const [addIssueError, setAddIssueError] = useState("");
-  const [deleteProjectError, setDeleteProjectError] = useState("");
-  const [isDeletingProject, setIsDeletingProject] = useState(false);
   const [rejectIssueID, setRejectIssueID] = useState<number | null>(null);
   const [rejectIssueError, setRejectIssueError] = useState("");
   const [rejectRequestRecovery, setRejectRequestRecovery] = useState<{
@@ -218,7 +212,9 @@ function LayoutContent({ children }: { children: ReactNode }) {
   }, [load, refreshIntervalMs]);
 
   const loadedSummary = loadState.kind === "ready" ? loadState.summary : null;
-  const projects = loadState.kind === "ready" ? loadState.projects : [];
+  const projects = loadState.kind === "ready"
+    ? loadState.projects.filter(({ status }) => status !== "archived" && status !== "deleting")
+    : [];
   const isProjectIssueScope = issueScope.kind === "project";
   const scopedProject = isProjectIssueScope
     ? (projects.find((project) => project.key === issueScope.projectKey) ??
@@ -290,9 +286,8 @@ function LayoutContent({ children }: { children: ReactNode }) {
     modal.openModal(modalIDs.addProject);
   }
 
-  function handleDeleteProject() {
-    setDeleteProjectError("");
-    modal.openModal(modalIDs.deleteProject);
+  function handleManageProject() {
+    if (activeProject) navigate(`/projects/${activeProject.key}/settings`);
   }
 
   function handleRejectIssue(issueID: number) {
@@ -388,30 +383,8 @@ function LayoutContent({ children }: { children: ReactNode }) {
     }
   }
 
-  async function handleConfirmDeleteProject() {
-    if (!activeProject) return;
-    setIsDeletingProject(true);
-    setDeleteProjectError("");
-    try {
-      await deleteProject(activeProject.id, { silent: true });
-      await load({ silent: true });
-      modal.closeModal();
-      navigate("/dashboard");
-      toast.success({ message: t("toast.success.projectDeleted") });
-    } catch (error) {
-      setDeleteProjectError(
-        error instanceof Error
-          ? error.message
-          : t("layout.failedToDeleteProject"),
-      );
-    } finally {
-      setIsDeletingProject(false);
-    }
-  }
-
   function handleCloseModal() {
     setAddIssueError("");
-    setDeleteProjectError("");
     setRejectIssueError("");
     setResolveIssueError("");
     modal.closeModal();
@@ -462,9 +435,7 @@ function LayoutContent({ children }: { children: ReactNode }) {
     activeProject,
     addIssueError,
     addIssueInitialStatus,
-    deleteProjectError,
     isIssueDetailPage,
-    isDeletingProject,
     isMovingRejectedIssue,
     isMovingResolvedIssue,
     isProjectIssueScope,
@@ -492,8 +463,8 @@ function LayoutContent({ children }: { children: ReactNode }) {
     onAddProject: handleAddProject,
     onCloseModal: handleCloseModal,
     onCreateIssue: handleCreateIssue,
-    onDeleteProject: handleDeleteProject,
-    onConfirmDeleteProject: handleConfirmDeleteProject,
+    onManageProject: handleManageProject,
+    refreshProjects: load,
     onMoveRejectedIssueReady: handleMoveRejectedIssueReady,
     onMoveResolvedIssueReady: handleMoveResolvedIssueReady,
     onResolvedRequestCreated: handleResolvedRequestCreated,
@@ -564,9 +535,9 @@ export function ShellLayout({
           isIssueDetailPage={shellData.isIssueDetailPage}
           language={shellData.layoutData?.language ?? "ja"}
           onAddTask={() => shellData.onAddIssue("backlog")}
-          onDeleteProject={shellData.onDeleteProject}
+          onManageProject={shellData.onManageProject}
           onLanguageChange={shellData.layoutData?.onLanguageChange ?? (() => undefined)}
-          canDeleteProject={shellData.isProjectIssueScope && shellData.activeProject !== null}
+          canManageProject={shellData.isProjectIssueScope && shellData.activeProject !== null}
           showAddTaskButton={showAddTaskButton}
           showViewNavigation={showViewNavigation}
           agentExecutionEnabled={shellData.agentExecutionEnabled}
@@ -615,19 +586,11 @@ function LayoutModalContent({ shellData }: { shellData: LayoutShellData }) {
   }
 
   if (modal.activeModalID === modalIDs.addProject) {
-    return <AddProjectDialog onCancel={shellData.onCloseModal} />;
-  }
-
-  if (modal.activeModalID === modalIDs.deleteProject && shellData.activeProject) {
-    return (
-      <DeleteProjectDialog
-        error={shellData.deleteProjectError}
-        isDeleting={shellData.isDeletingProject}
-        project={shellData.activeProject}
-        onCancel={shellData.onCloseModal}
-        onConfirm={shellData.onConfirmDeleteProject}
-      />
-    );
+    return <AddProjectDialog
+      projects={shellData.loadState.kind === "ready" ? shellData.loadState.projects : []}
+      onCancel={shellData.onCloseModal}
+      onCreated={shellData.refreshProjects}
+    />;
   }
 
   if (modal.activeModalID === modalIDs.rejectIssue && shellData.rejectIssue) {
