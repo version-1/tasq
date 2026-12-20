@@ -432,6 +432,22 @@ export interface CreateProjectInput {
   location?: string;
 }
 
+export interface MigrationRequest {
+  location: string;
+  remote: string;
+  dryRun: boolean;
+}
+
+export type MigrationResponseData = {
+  converted: string[];
+  skipped: string[];
+};
+
+export interface MigrationResponse {
+  data: MigrationResponseData;
+  meta: ApiMeta;
+}
+
 export type ProjectActionAction = typeof ProjectActionAction[keyof typeof ProjectActionAction];
 
 
@@ -1612,6 +1628,68 @@ export const deleteApiV1ProjectsId = async (id: number, options?: RequestInit): 
 
   const data: deleteApiV1ProjectsIdResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as deleteApiV1ProjectsIdResponse
+}
+
+
+
+/**
+ * Supply the current checkout location and its validated origin. An empty remote records a retryable failure. A dry run never writes. Successful migration queues a clone and preserves existing settings.
+ * @summary Preview or migrate a legacy project in place.
+ */
+export type postApiV1ProjectsIdMigrateResponse200 = {
+  data: MigrationResponse
+  status: 200
+}
+
+export type postApiV1ProjectsIdMigrateResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type postApiV1ProjectsIdMigrateResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type postApiV1ProjectsIdMigrateResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type postApiV1ProjectsIdMigrateResponseSuccess = (postApiV1ProjectsIdMigrateResponse200) & {
+  headers: Headers;
+};
+export type postApiV1ProjectsIdMigrateResponseError = (postApiV1ProjectsIdMigrateResponse400 | postApiV1ProjectsIdMigrateResponse404 | postApiV1ProjectsIdMigrateResponse409) & {
+  headers: Headers;
+};
+
+export type postApiV1ProjectsIdMigrateResponse = (postApiV1ProjectsIdMigrateResponseSuccess | postApiV1ProjectsIdMigrateResponseError)
+
+export const getPostApiV1ProjectsIdMigrateUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/projects/${id}/migrate`
+}
+
+export const postApiV1ProjectsIdMigrate = async (id: number,
+    migrationRequest: MigrationRequest, options?: RequestInit): Promise<postApiV1ProjectsIdMigrateResponse> => {
+
+  const res = await fetch(getPostApiV1ProjectsIdMigrateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      migrationRequest,)
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiV1ProjectsIdMigrateResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as postApiV1ProjectsIdMigrateResponse
 }
 
 

@@ -87,6 +87,7 @@ func printProjectHelp(w io.Writer) {
 	fmt.Fprintln(w, "  use KEY                     Save fallback project")
 	fmt.Fprintln(w, "  status|check [KEY]          Show state, operation and failure")
 	fmt.Fprintln(w, "  sync|retry [KEY]            Request fetch or retry failed preparation")
+	fmt.Fprintln(w, "  migrate [--dry-run] [--project KEY]  Convert legacy projects and queue preparation")
 	fmt.Fprintln(w, "  remove [-y] KEY             Archive managed project or delete legacy project")
 	fmt.Fprintln(w, "  restore KEY                 Prepare archived project again")
 	fmt.Fprintln(w, "  purge [-y] KEY              Request permanent deletion of archived project")
