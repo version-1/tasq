@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import DashboardPage from "./app/dashboard/page";
 import DashboardStatsPage from "./app/dashboard/stats/page";
@@ -17,9 +18,12 @@ import { Layout } from "./components/layout";
 import { ProjectLayout } from "./components/layout/project";
 import { TabsProvider, type TabPageLink } from "./context/tabs";
 
+const DependenciesPage = lazy(() => import("./app/dashboard/dependencies/page"));
+
 const dashboardHeaderPages = [
   { key: "board", href: "/dashboard", titleKey: "header.board" },
   { key: "table", href: "/dashboard/table", titleKey: "issues.table.tableTab" },
+  { key: "dependencies", href: "/dashboard/dependencies", titleKey: "graph.title" },
 ] satisfies readonly TabPageLink[];
 
 const projectDetailHeaderPages = [
@@ -63,6 +67,18 @@ export function App() {
             <TabsProvider activeKey="table" pages={dashboardHeaderPages}>
               <ProjectLayout>
                 <DashboardTablePage />
+              </ProjectLayout>
+            </TabsProvider>
+          }
+        />
+        <Route
+          path="/dashboard/dependencies"
+          element={
+            <TabsProvider activeKey="dependencies" pages={dashboardHeaderPages}>
+              <ProjectLayout showAddTaskButton={false}>
+                <Suspense fallback={null}>
+                  <DependenciesPage />
+                </Suspense>
               </ProjectLayout>
             </TabsProvider>
           }

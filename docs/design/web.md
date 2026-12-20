@@ -8,6 +8,7 @@ User-facing views are split by React Router routes:
 
 - `/dashboard`
 - `/dashboard/table`
+- `/dashboard/dependencies`
 - `/dashboard/stats`
 - `/projects/:projectKey`
 - `/projects/:projectKey/issues`
@@ -22,7 +23,9 @@ Dashboard pages have exactly three fixed tabs:
 
 - `board`: shows the issue board across all projects.
 - `table`: shows a paginated issue table across all projects.
-- `stats`: shows dashboard metrics and running agent summaries.
+- `dependencies` shows one graph or a graph per connected group.
+
+Dashboard metrics remain available directly at `/dashboard/stats`.
 
 Project detail pages have exactly three fixed tabs:
 
