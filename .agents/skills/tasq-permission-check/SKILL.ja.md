@@ -24,10 +24,10 @@ Rules ファイルが明らかでない場合はユーザーに尋ねます。�
 
 1. [必要なコマンド一覧](references/required-commands.ja.md)を読みます。通常の Tasq ライフサイクルで、状態を確認するコマンドとローカルまたはリモートを変更するコマンドを分けています。
 2. `codex` と `jq` が利用できることを確認します。どちらかがない場合は、不足している依存関係を報告して止めます。
-3. リポジトリのルートで付属チェッカーを実行します。
+3. 対象リポジトリのルートで、SKILL_DIR にこの SKILL.md があるディレクトリの絶対パスを設定します。例の Rules ファイルは検査対象に合わせて変更します。
 
    ```sh
-   bash .agents/skills/tasq-permission-check/scripts/check-execpolicy.sh \
+   bash "$SKILL_DIR/scripts/check-execpolicy.sh" \
      --rules codex/rules/tasq-dev.rules
    ```
 

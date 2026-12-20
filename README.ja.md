@@ -43,6 +43,24 @@ sh install.sh
 
 インストール先、`TQ_HOME`、サービスの起動、更新については、[インストール](https://version-1.github.io/tasq/ja/getting-started/install)を参照してください。
 
+## Tasq Tools をインストールする
+
+CLI 操作・権限チェック・起票計画の3スキルは [Tasq Tools](plugins/tasq-tools/README.ja.md) でまとめてインストールできます。
+
+以下は main 公開後の初回導入コマンドです。登録済みの場合は上記リンクの更新手順を参照してください。
+
+**Codex**
+
+```sh
+codex plugin marketplace add https://github.com/version-1/tasq.git --ref main && codex plugin add tasq-tools@tasq
+```
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add https://github.com/version-1/tasq.git && claude plugin install tasq-tools@tasq
+```
+
 ## Codex に TQ Factory を導入する
 
 Git と Codex CLI（0.179.0 で検証）を用意し、シェルで次の 1 行を実行します。公開リポジトリから取得し、マーケットプレイスへの登録とプラグインのインストール・有効化を行います。
