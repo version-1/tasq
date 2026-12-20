@@ -97,6 +97,7 @@ PNG, JPEG, GIF, or WebP image.
 | `tq project use KEY` | Save the fallback project for this Tasq home. |
 | `tq project status [KEY]` | Show status, operation and failure reason. |
 | `tq project check [KEY]` | Show status or check legacy workflow files. |
+| `tq project migrate [--dry-run] [--project KEY]` | Preview or migrate legacy checkouts in place. |
 | `tq project sync [KEY]` | Request a fetch without changing worktrees. |
 | `tq project retry [KEY]` | Retry failed preparation. |
 | `tq project remove [-y] KEY` | Archive a managed project. Legacy removal deletes data. |
@@ -107,6 +108,10 @@ PNG, JPEG, GIF, or WebP image.
 | `tq workflow add --project <key> (--file <path> \| --body <text>)` | Store a workflow override. |
 | `tq workflow remove --project <key>` | Remove the stored override. |
 | `tq workflow show --project <key> [--json]` | Show the resolved workflow. |
+
+Stop legacy workers first. Run `tqdev project migrate --dry-run` on the host with the old checkouts. Omit `--project` to inspect all legacy projects. Review each origin, field mapping and warning. Unpushed commit detection uses local origin refs without fetching. Neither local changes nor worktrees are transferred.
+
+Run `tqdev project migrate` to queue asynchronous clones. The tracker preserves IDs, issues, comments and history. Only stored workflow fields and body are imported. Existing overrides win and skipped fields are reported. No legacy WORKFLOW.md is loaded. Fix a missing or invalid origin and rerun migration. Already managed projects are skipped. For a failed clone use `tqdev project retry KEY`.
 
 `project add` accepts an SSH or HTTPS URL or reads Git origin from a path (default `.`) without editing the checkout. The slug defaults to the repository name. Duplicate URLs produce a warning and require a distinct slug. Preparation runs asynchronously.
 

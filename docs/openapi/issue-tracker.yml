@@ -209,6 +209,32 @@ paths:
           $ref: "#/components/responses/Error"
         "404":
           $ref: "#/components/responses/Error"
+  /api/v1/projects/{id}/migrate:
+    parameters:
+      - $ref: "#/components/parameters/ProjectID"
+    post:
+      tags: [Projects]
+      summary: Preview or migrate a legacy project in place.
+      description: Supply the current checkout location and its validated origin. An empty remote records a retryable failure. A dry run never writes. Successful migration queues a clone and preserves existing settings.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MigrationRequest"
+      responses:
+        "200":
+          description: Field mappings and skipped fields without values.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
   /api/v1/projects/{id}/operations:
     parameters:
       - $ref: "#/components/parameters/ProjectID"
@@ -1433,6 +1459,26 @@ components:
           default: ""
         location:
           type: string
+    MigrationRequest:
+      type: object
+      additionalProperties: false
+      required: [location, remote, dryRun]
+      properties:
+        location: {type: string}
+        remote: {type: string}
+        dryRun: {type: boolean}
+    MigrationResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [converted, skipped]
+          properties:
+            converted: {type: array, items: {type: string}}
+            skipped: {type: array, items: {type: string}}
+        meta:
+          $ref: "#/components/schemas/ApiMeta"
     ProjectAction:
       type: object
       additionalProperties: false
