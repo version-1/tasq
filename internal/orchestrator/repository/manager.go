@@ -25,8 +25,14 @@ var slugPattern = regexp.MustCompile("^(?:[A-Z][A-Z0-9_]{0,19}|[a-z][a-z0-9-]{0,
 var errPath = errors.New("invalid managed repository path")
 
 // Sync clones on first use and refreshes only origin tracking refs on retry.
-// The caller serializes operations for a slug and owns the managed root.
+// The caller owns the managed root.
 func (m Manager) Sync(ctx context.Context, slug, remote string) (Repository, error) {
+	unlock := lockProject(slug)
+	defer unlock()
+	return m.sync(ctx, slug, remote)
+}
+
+func (m Manager) sync(ctx context.Context, slug, remote string) (Repository, error) {
 	if _, err := managed.Repository(remote); err != nil {
 		return Repository{}, err
 	}
@@ -120,7 +126,7 @@ func checkLayout(repo string) error {
 	if _, err := os.Lstat(filepath.Join(repo, "commondir")); !errors.Is(err, os.ErrNotExist) {
 		return errPath
 	}
-	for _, name := range []string{"objects", "objects/pack", "objects/info", "refs", "refs/remotes", "refs/remotes/origin", "logs", "logs/refs", "logs/refs/remotes", "logs/refs/remotes/origin", "config", "HEAD", "packed-refs", "FETCH_HEAD"} {
+	for _, name := range []string{"worktrees", "refs/heads", "objects", "objects/pack", "objects/info", "refs", "refs/remotes", "refs/remotes/origin", "logs", "logs/refs", "logs/refs/remotes", "logs/refs/remotes/origin", "config", "HEAD", "packed-refs", "FETCH_HEAD"} {
 		info, err := os.Lstat(filepath.Join(repo, name))
 		if errors.Is(err, os.ErrNotExist) {
 			continue

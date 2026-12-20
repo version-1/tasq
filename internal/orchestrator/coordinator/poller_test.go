@@ -681,3 +681,33 @@ func TestLegacyPollerSkipsManagedProjects(t *testing.T) {
 		t.Fatal(runs, err)
 	}
 }
+
+type retryWorkspaces struct{ failed bool }
+
+func (w *retryWorkspaces) Prepare(_ context.Context, _ entity.Project, id int64) (workspace.Workspace, error) {
+	if id == 1 && !w.failed {
+		w.failed = true
+		return workspace.Workspace{}, os.ErrPermission
+	}
+	key := issueIdentifier(id)
+	return workspace.Workspace{WorkspaceKey: key, Path: filepath.Join("/managed", key)}, nil
+}
+
+func (*retryWorkspaces) Validate(context.Context, entity.Project, int64, string) error { return nil }
+
+func TestManagedPollRetriesWithoutBlockingOtherIssues(t *testing.T) {
+	store := openTestStore(t)
+	tracker := newFakeTracker([]entity.Issue{{ID: 1, ProjectID: 1, Status: entity.StatusReady}, {ID: 2, ProjectID: 1, Status: entity.StatusReady}})
+	tracker.setProject(entity.Project{ID: 1, Status: entity.ProjectReady, Remote: "https://example.org/repo"})
+	poller := newTestPollerWithTracker(t, store, newTestWorkspaceManager(t), tracker)
+	poller.managed = &retryWorkspaces{}
+	for count := 1; count <= 2; count++ {
+		if err := poller.Poll(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		runs, err := store.ActiveRuns(t.Context())
+		if err != nil || len(runs) != count || count == 1 && runs[0].IssueID != 2 {
+			t.Fatal(runs, err)
+		}
+	}
+}

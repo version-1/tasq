@@ -22,7 +22,7 @@ func run(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-func TestSync(t *testing.T) {
+func setupRemote(t *testing.T) Manager {
 	home, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -52,7 +52,12 @@ exec git upload-pack "$UPSTREAM"
 	if err := os.RemoveAll(src); err != nil {
 		t.Fatal(err)
 	}
-	m := Manager{Root: filepath.Join(home, "projects")}
+	return Manager{Root: filepath.Join(home, "projects")}
+}
+
+func TestSync(t *testing.T) {
+	m := setupRemote(t)
+	src := filepath.Join(os.Getenv("HOME"), "source")
 	path := filepath.Join(m.Root, "app", "repo.git")
 	sync := func(deny string) (Repository, error) {
 		t.Setenv("DENY", deny)

@@ -53,6 +53,7 @@ type WorkflowResolver interface {
 }
 
 type Dispatcher struct {
+	managed           ManagedWorkspaces
 	tracker           IssueTracker
 	store             DispatchStore
 	runner            runner.Runner
@@ -68,6 +69,7 @@ type Dispatcher struct {
 }
 
 type DispatcherConfig struct {
+	Managed           ManagedWorkspaces
 	Tracker           IssueTracker
 	Store             DispatchStore
 	Runner            runner.Runner
@@ -97,6 +99,7 @@ func NewDispatcher(config DispatcherConfig) (*Dispatcher, error) {
 	}
 	runCtx, cancel := context.WithCancel(context.Background())
 	return &Dispatcher{
+		managed:           config.Managed,
 		tracker:           config.Tracker,
 		store:             config.Store,
 		runner:            config.Runner,
@@ -163,7 +166,7 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 			d.release(queuedRun.RunID)
 			return fmt.Errorf("fetch project %d for run %s: %w", issue.ProjectID, queuedRun.RunID, err)
 		}
-		if !legacyDispatchAllowed(project) {
+		if project.Status != entity.ProjectReady || (project.Remote != "" && (d.managed == nil || d.managed.Validate(ctx, project, issue.ID, queuedRun.Workspace) != nil)) {
 			_, err := d.store.UpdateRunStatus(ctx, queuedRun.RunID, run.StatusCancelled, errSkipProject.Error())
 			d.release(queuedRun.RunID)
 			if err != nil {
