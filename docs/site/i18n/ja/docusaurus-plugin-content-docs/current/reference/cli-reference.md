@@ -84,31 +84,25 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 | コマンド | 用途 |
 | --- | --- |
-| `tq project add [URL or path] [--slug KEY] [--base BRANCH]` | 管理対象のリポジトリを登録します。 |
-| `tq project use KEY` | この Tasq ホームの既定プロジェクトを保存します。 |
-| `tq project status [KEY]` | 状態、処理内容、失敗理由を表示します。 |
-| `tq project check [KEY]` | 状態を表示します。旧形式ではワークフローを検証します。 |
-| `tq project migrate [--dry-run] [--project KEY]` | 旧プロジェクトの移行内容を確認し、同じ ID で移行します。 |
-| `tq project sync [KEY]` | 作業ツリーを変更せずに取得を要求します。 |
-| `tq project retry [KEY]` | 失敗した準備を再試行します。 |
-| `tq project remove [-y] KEY` | 管理対象をアーカイブします。旧形式ではデータを削除します。 |
-| `tq project restore KEY` | アーカイブ済みプロジェクトを再度準備します。 |
-| `tq project purge [-y] KEY` | アーカイブ済みプロジェクトの完全削除を要求します。 |
-| `tq project list [--all]` | `--all` でアーカイブ済みも表示します。 |
-| `tq project settings [--project KEY] [--patch JSON]` | 設定を表示・変更します。全体設定には `--global` を使います。 |
+| `tq project add [--key KEY] [path]` | ローカルディレクトリを登録します。パスの既定値は `.` です。 |
+| `tq project check [KEY]` | 登録先の `WORKFLOW.md` を検証します。 |
+| `tq project list` | 登録済みのプロジェクトを一覧表示します。 |
+| `tq project remove [-y] KEY` | プロジェクトを削除します。確認時にキーを入力します。`-y` で確認を省略できます。 |
 | `tq workflow add --project <key> (--file <path> \| --body <text>)` | ワークフローの上書きを保存します。 |
 | `tq workflow remove --project <key>` | 保存済みの上書きを削除します。 |
 | `tq workflow show --project <key> [--json]` | 解決済みワークフローを表示します。 |
 
-旧ワーカーを停止し、旧 checkout があるホストで `tqdev project migrate --dry-run` を実行します。`--project` を省略すると、すべての旧プロジェクトが対象です。origin、設定の変換先、警告を確認します。未 push の判定には fetch せずローカルの origin 追跡参照を使います。ローカル変更と worktree は元の場所に残り、転送されません。
+v0.5.0 で、未登録のローカルディレクトリを開き、次のコマンドを実行します。
 
-`tqdev project migrate` で非同期 clone を要求します。ID、Issue、コメント、履歴を保ち、DB 保存済みの Workflow 設定と本文のみを変換します。既存の上書き設定を優先し、変換を見送った項目を表示します。旧 WORKFLOW.md は読み込みません。origin が未設定または不正な場合は修正後に再実行します。移行済みのプロジェクトはスキップします。clone 失敗時は `tqdev project retry KEY` で再試行します。
+```sh
+tq project add --key my-app .
+tq project check my-app
+tq project list
+```
 
-`project add` は SSH・HTTPS URL、またはパス（既定は `.`）の Git origin を使い、元のファイルを変更しません。slug はリポジトリ名から生成します。同じ URL の登録には警告が出ます。別の slug を指定して登録できます。登録は非同期です。
+`add` は現在のディレクトリを `my-app` として登録します。`--key` を省略すると、ディレクトリ名からキーを生成します。`WORKFLOW.md` がなければ作成し、必要に応じて `.gitignore` に `.worktrees` を追加します。
 
-課題作成・一覧と status、sync、retry、settings は `--project`、管理ディレクトリ、origin、`project use` の順で選択します。origin が複数一致する場合は明示指定が必要です。未選択時の課題一覧は全件です。
-
-`tqdev project settings --patch '{"model":"example","base":null}'` でモデルを変更し、base を継承に戻せます。remove と purge は slug の入力で確認します。`-y` で確認を省略できます。
+`check` は `WORKFLOW.md` の有無、フロントマター、`tq` の使い方を検証し、項目ごとに結果を表示します。登録したディレクトリで実行する場合はキーを省略できます。`list` の一覧に `my-app` が表示されます。
 
 `workflow show` は、登録済みプロジェクトの `WORKFLOW.md`、保存済みプロジェクト上書き、`$TQ_HOME/WORKFLOW.md` の順に解決します。
 
