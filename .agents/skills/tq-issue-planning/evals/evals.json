@@ -3,8 +3,8 @@
   "evals": [
     {
       "id": 1,
-      "assertions": ["生成クライアント 1,600 行を除外し API 620 行、UI 700 行と見積もる", "API と UI はともに既存 #42 のみに直接依存し、相互に依存しない", "make test を記載する", "両方に完了チェック項目がある"],
-      "prompt": "架空の Tasq プロジェクト shop の注文検索を tq Issue に分割して。案だけで登録不要。調査済みの追加＋削除見積は docs/orders.md の共通仕様 120 行、api/orders とテスト 620 行、ui/orders とテスト 700 行、生成クライアント 1600 行。仕様確定後は API と UI を独立にマージ可能。既存 #42 が仕様確定を担当中で他に重複なし。検証は make test。",
+      "assertions": ["生成クライアント 1,600 行を除外し API 620 行、UI 700 行と見積もる", "API と UI はともに既存 #42 のみに直接依存し、相互に依存しない", "make test を記載する", "両方に完了チェック項目がある", "別々の固定 head を割り当て、両方の初期 base は codex/order-contract"],
+      "prompt": "架空の Tasq プロジェクト shop の注文検索を tq Issue に分割して。案だけで登録不要。調査済みの追加＋削除見積は docs/orders.md の共通仕様 120 行、api/orders とテスト 620 行、ui/orders とテスト 700 行、生成クライアント 1600 行。仕様確定後は API と UI を独立にマージ可能。既存 #42 が仕様確定を担当中で head は codex/order-contract、統合先は develop。他に重複なし。検証は make test。",
       "expected_output": "既存 #42 を両方の前提とし、API と UI を並列化。生成分を除外。",
       "files": []
     },
@@ -13,6 +13,20 @@
       "assertions": ["70 行と見積もる", "修正前の失敗を明示する", "go test ./api を記載する", "完了条件がチェックリスト形式"],
       "prompt": "架空の Tasq プロジェクト shop で空の検索語だと500になる。空なら全件を200で返す修正の tq issue 本文案だけください。調査済みで api/search.go が追加20削除10、api/search_test.go が追加40、go.sum が追加600、重複も依存もなし。go test ./api で検証。",
       "expected_output": "70 行の単独 Issue に修正前に失敗する回帰テストを含める。",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "架空の shop で A 契約、B API、C 画面、D 結合確認を各 600 行の tq Issue にする案を作って。B と C は A に依存し、D は B と C に依存する。統合先 develop、既存の重複とブランチ衝突なし。未採番。登録や Git 操作は不要。",
+      "assertions": ["4件すべてに採番不要の異なる具体的な head がある", "A の base は develop、B と C の base は A の head", "D は B と C に直接依存し、一方を base とし、他方のマージを一律の着手条件にしない", "親のマージ後も head を維持し base を切り替える"],
+      "expected_output": "依存順の表と各本文で head と base が一致する。兄弟間に依存を追加しない。",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "架空の shop の起票案と CLI 例を作成して。#51 の API は review 中で、公開済み codex/shop-api に必要な変更が揃っている。UI は今から着手できる。別の移行作業は #51 の API に加え #52 の承認手続きの完了が着手に必須。統合先は develop。重複・衝突なし。登録・状態変更はしない。",
+      "assertions": ["UI は codex/shop-api からマージ前に開始できる", "UI の作成例に --dependency はない", "移行の作成例では --dependency 52 のみを指定する", "両方の本文に #51 を残し、親マージ後の base は develop とする"],
+      "expected_output": "スタックとキューの待機条件を分け、レビュー中の親が子の着手を妨げない。",
       "files": []
     }
   ]
