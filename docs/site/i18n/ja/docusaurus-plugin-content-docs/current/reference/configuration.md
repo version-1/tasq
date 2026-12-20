@@ -81,7 +81,7 @@ running services は discovery metadata を `system/state.json` に書き込み�
 | Value | Resolution |
 | --- | --- |
 | Issue-tracker API URL | `--api-url`, `TQ_API_URL`, `state.json`, `http://localhost:37651` |
-| Web UI URL | `state.json` の web entry。Web UI が起動していない場合は `tq service start` が必要です。 |
+| Web UI URL | `tq web` は `state.json` の `web` 項目から URL を取得します。Web UI が停止している場合、`tq web` はエラーで終了します。`tq service start` を手動で実行してから、もう一度 `tq web` を実行してください。 |
 | Comment author | `--author`, `TQ_AUTHOR`, `config.yaml author`, `$USER` |
 | オーケストレーターの同時実行数 | `config.yaml` の `max_concurrent_agents` と `WORKFLOW.md` の `agent.max_concurrent_agents` のうち小さい方 |
 
