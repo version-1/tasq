@@ -20,6 +20,76 @@ tags:
   - name: Attachments
   - name: Summary
 paths:
+  /api/v1/settings:
+    get:
+      tags: [Projects]
+      operationId: getGlobalSettings
+      responses:
+        "200":
+          description: Explicit overrides and resolved settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [Projects]
+      operationId: patchGlobalSettings
+      description: Omit a field to keep it or send null to restore inheritance.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GlobalSettingsPatch"
+      responses:
+        "200":
+          description: Explicit overrides and resolved settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+  /api/v1/projects/{id}/settings:
+    parameters:
+      - $ref: "#/components/parameters/ProjectID"
+    get:
+      tags: [Projects]
+      operationId: getProjectSettings
+      responses:
+        "200":
+          description: Explicit overrides and resolved settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags: [Projects]
+      operationId: patchProjectSettings
+      description: Omit a field to keep it or send null to restore inheritance.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectSettingsPatch"
+      responses:
+        "200":
+          description: Explicit overrides and resolved settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
   /api/v1/health:
     get:
       tags:
@@ -1012,6 +1082,162 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
   schemas:
+    GlobalSettingsPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        model:
+          type: [string, "null"]
+        reasoning_effort:
+          type: [string, "null"]
+        prompt:
+          type: [string, "null"]
+        base:
+          type: [string, "null"]
+        max_concurrent_agents:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 2147483647
+        read_timeout_ms:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 2147483647
+        turn_timeout_ms:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 2147483647
+        stall_timeout_ms:
+          type: [integer, "null"]
+          description: Non-positive values disable stall detection.
+          minimum: -2147483648
+          maximum: 2147483647
+        hook_timeout_ms:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 2147483647
+        after_create:
+          type: [string, "null"]
+        before_run:
+          type: [string, "null"]
+        after_run:
+          type: [string, "null"]
+        before_remove:
+          type: [string, "null"]
+        managed_root:
+          type: [string, "null"]
+        branch_template:
+          type: [string, "null"]
+          pattern: '\{issue_id\}'
+        retention_days:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 106751
+    ResolvedSettings:
+      type: object
+      additionalProperties: false
+      required: [model, reasoning_effort, prompt, base, max_concurrent_agents, read_timeout_ms, turn_timeout_ms, stall_timeout_ms, hook_timeout_ms, after_create, before_run, after_run, before_remove, managed_root, branch_template, retention_days]
+      properties:
+        model:
+          type: string
+        reasoning_effort:
+          type: string
+        prompt:
+          type: string
+        base:
+          type: string
+        max_concurrent_agents:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        read_timeout_ms:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        turn_timeout_ms:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        stall_timeout_ms:
+          type: integer
+          description: Non-positive values disable stall detection.
+          minimum: -2147483648
+          maximum: 2147483647
+        hook_timeout_ms:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        after_create:
+          type: string
+        before_run:
+          type: string
+        after_run:
+          type: string
+        before_remove:
+          type: string
+        managed_root:
+          type: string
+        branch_template:
+          type: string
+          pattern: '\{issue_id\}'
+        retention_days:
+          type: integer
+          minimum: 0
+          maximum: 106751
+    ProjectSettingsPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        model:
+          type: [string, "null"]
+        reasoning_effort:
+          type: [string, "null"]
+        prompt:
+          type: [string, "null"]
+        base:
+          type: [string, "null"]
+        max_concurrent_agents:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 2147483647
+        read_timeout_ms:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 2147483647
+        turn_timeout_ms:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 2147483647
+        stall_timeout_ms:
+          type: [integer, "null"]
+          description: Non-positive values disable stall detection.
+          minimum: -2147483648
+          maximum: 2147483647
+        hook_timeout_ms:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 2147483647
+        after_create:
+          type: [string, "null"]
+        before_run:
+          type: [string, "null"]
+        after_run:
+          type: [string, "null"]
+        before_remove:
+          type: [string, "null"]
+    SettingsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        meta:
+          $ref: "#/components/schemas/ApiMeta"
+        data:
+          type: object
+          required: [overrides, effective]
+          properties:
+            overrides:
+              $ref: "#/components/schemas/GlobalSettingsPatch"
+            effective:
+              $ref: "#/components/schemas/ResolvedSettings"
     ApiMeta:
       type: object
       additionalProperties: true

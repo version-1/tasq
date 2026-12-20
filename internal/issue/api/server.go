@@ -53,6 +53,10 @@ func NewServerWithStores(issueStore *store.Store, attachmentStorage *store.Attac
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	for _, method := range []string{"GET ", "PATCH "} {
+		mux.HandleFunc(method+"/api/v1/settings", s.settings)
+		mux.HandleFunc(method+"/api/v1/projects/{id}/settings", s.settings)
+	}
 	mux.HandleFunc("GET /api/v1/health", s.health)
 	mux.HandleFunc("GET /api/v1/summary", s.summary)
 	mux.HandleFunc("GET /api/v1/projects", s.projects)
