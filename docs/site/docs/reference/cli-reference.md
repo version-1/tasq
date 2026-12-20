@@ -135,7 +135,7 @@ tq project list
 | `tq tui` | Open the experimental read-only terminal UI. Aliases: `tq console`, `tq c`. |
 | `tq config` | Show build, home-directory, and resolved configuration information. |
 | `tq version` | Print version information. |
-| `tq update [-y] [--tag <tag>]` | Install a release, migrate databases, and restart services. |
+| `tq update [-y] [--tag <tag>]` | Install a release, apply Issue Tracker migrations, and start only the Issue Tracker and Web. |
 
 Log services are `tracker` or `issue-tracker`, `orchestrator`, and `web`.
 
@@ -154,7 +154,9 @@ if the Web UI is not running.
 
 `tq config` prints the version, build profile, `TQ_HOME` override, resolved home directory, configuration file path, and resolved values. It does not print the raw YAML. Use global `--output json` for scripts.
 
-`tq update` prints the current and target versions, confirms that local services will stop and restart, installs the latest formal release by default, verifies the newly installed `tq version`, runs migrations, and starts services. `-y` skips the confirmation prompt. `--tag` installs a specific release or prerelease tag.
+`tq update` displays the current and target versions and asks for confirmation before stopping services. It installs the latest formal release by default and verifies the installed version with `tq version`. `-y` skips confirmation. `--tag` selects a release or prerelease tag.
+
+The orchestrator remains stopped after the update. To resume agent execution, run `tq migrate orchestrator` to apply any pending migrations, then run `tq orchestrator start`.
 
 `tq update` is unavailable when the binary has a non-empty build profile such as `dev`, because generic release artifacts do not retain that profile.
 
