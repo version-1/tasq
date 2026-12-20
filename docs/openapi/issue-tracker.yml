@@ -1108,7 +1108,8 @@ components:
           maximum: 2147483647
         stall_timeout_ms:
           type: [integer, "null"]
-          minimum: 1
+          description: Non-positive values disable stall detection.
+          minimum: -2147483648
           maximum: 2147483647
         hook_timeout_ms:
           type: [integer, "null"]
@@ -1158,7 +1159,8 @@ components:
           maximum: 2147483647
         stall_timeout_ms:
           type: integer
-          minimum: 1
+          description: Non-positive values disable stall detection.
+          minimum: -2147483648
           maximum: 2147483647
         hook_timeout_ms:
           type: integer
@@ -1207,7 +1209,8 @@ components:
           maximum: 2147483647
         stall_timeout_ms:
           type: [integer, "null"]
-          minimum: 1
+          description: Non-positive values disable stall detection.
+          minimum: -2147483648
           maximum: 2147483647
         hook_timeout_ms:
           type: [integer, "null"]

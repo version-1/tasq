@@ -79,5 +79,8 @@ func TestSettingsInheritance(t *testing.T) {
 	}
 	request(global, `{"model":null,"retention_days":null}`, 200)
 	check(request(project, "", 200), `{"model":"","retention_days":7}`)
+	request(global, `{"stall_timeout_ms":-1}`, 200)
+	check(request(project, `{"stall_timeout_ms":0}`, 200), `{"stall_timeout_ms":0}`)
+	check(request(project, `{"stall_timeout_ms":null}`, 200), `{"stall_timeout_ms":-1}`)
 	request("/api/v1/projects/999/settings", "", 404)
 }

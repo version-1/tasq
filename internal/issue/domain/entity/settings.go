@@ -58,7 +58,10 @@ func validSetting(key string, raw json.RawMessage, global bool) bool {
 	switch key {
 	case "retention_days":
 		return global && (clear || json.Unmarshal(raw, &n) == nil && n >= 0 && n <= 106751)
-	case "max_concurrent_agents", "read_timeout_ms", "turn_timeout_ms", "stall_timeout_ms", "hook_timeout_ms":
+	case "stall_timeout_ms":
+		// Non-positive values disable stall detection.
+		return clear || json.Unmarshal(raw, &n) == nil
+	case "max_concurrent_agents", "read_timeout_ms", "turn_timeout_ms", "hook_timeout_ms":
 		return clear || json.Unmarshal(raw, &n) == nil && n > 0
 	}
 	if json.Unmarshal(raw, &s) != nil || strings.ContainsRune(s, 0) {

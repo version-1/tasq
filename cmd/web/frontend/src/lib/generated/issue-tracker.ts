@@ -37,7 +37,8 @@ export type GlobalSettingsPatchReadTimeoutMs = number | null;
 export type GlobalSettingsPatchTurnTimeoutMs = number | null;
 
 /**
- * @minimum 1
+ * Non-positive values disable stall detection.
+ * @minimum -2147483648
  * @maximum 2147483647
  */
 export type GlobalSettingsPatchStallTimeoutMs = number | null;
@@ -90,7 +91,8 @@ export interface GlobalSettingsPatch {
    */
   turn_timeout_ms?: GlobalSettingsPatchTurnTimeoutMs;
   /**
-   * @minimum 1
+   * Non-positive values disable stall detection.
+   * @minimum -2147483648
    * @maximum 2147483647
    */
   stall_timeout_ms?: GlobalSettingsPatchStallTimeoutMs;
@@ -134,7 +136,8 @@ export interface ResolvedSettings {
    */
   turn_timeout_ms: number;
   /**
-   * @minimum 1
+   * Non-positive values disable stall detection.
+   * @minimum -2147483648
    * @maximum 2147483647
    */
   stall_timeout_ms: number;
@@ -184,7 +187,8 @@ export type ProjectSettingsPatchReadTimeoutMs = number | null;
 export type ProjectSettingsPatchTurnTimeoutMs = number | null;
 
 /**
- * @minimum 1
+ * Non-positive values disable stall detection.
+ * @minimum -2147483648
  * @maximum 2147483647
  */
 export type ProjectSettingsPatchStallTimeoutMs = number | null;
@@ -224,7 +228,8 @@ export interface ProjectSettingsPatch {
    */
   turn_timeout_ms?: ProjectSettingsPatchTurnTimeoutMs;
   /**
-   * @minimum 1
+   * Non-positive values disable stall detection.
+   * @minimum -2147483648
    * @maximum 2147483647
    */
   stall_timeout_ms?: ProjectSettingsPatchStallTimeoutMs;
