@@ -16,7 +16,7 @@ This is the target design for Tasq #89. Issues #91–#102 implement it and #103 
 | Register | Return `pending` even while the Orchestrator is offline. On startup it claims the request, enters `cloning` and creates a bare clone asynchronously. Success leads to `ready`, failure to `failed` with a visible reason. |
 | Retry | Return `failed` to `pending` after correcting the cause. Only `ready` permits automatic dispatch. Reject invalid transitions. There is no `paused` state. |
 | `project remove` / `restore` | Stop execution, enter `archived` and hide from normal listings. Retain slug and data. Restore through preparation checks before returning to `ready`. |
-| `purge` | Refuse if any work is unsaved or unpushed. Stop execution and enter `deleting`. The Orchestrator removes the managed directory and run history. The tracker removes the project, issues, comments, settings and related records. Leave the original checkout and remote untouched. |
+| `purge` | Refuse if any work is unsaved or unpushed. Block new runs, wait for active runs to stop and enter `deleting`. Recheck immediately before removal and abort deletion if unsaved or unpushed work is found. The Orchestrator removes the managed directory and run history. The tracker removes the project, issues, comments, settings and related records. Leave the original checkout and remote untouched. |
 
 ## Settings and worktrees
 
