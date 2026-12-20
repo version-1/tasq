@@ -5,7 +5,7 @@
   "scripts": {
     "build": "docusaurus build",
     "clear": "docusaurus clear",
-    "serve": "docusaurus serve",
+    "serve": "node serve.mjs",
     "start": "docusaurus start",
     "start:ja": "docusaurus start --locale ja"
   },
@@ -24,6 +24,7 @@
     "@docusaurus/module-type-aliases": "^3.10.1",
     "@docusaurus/tsconfig": "^3.10.1",
     "@docusaurus/types": "^3.10.1",
+    "sirv": "^2.0.4",
     "typescript": "~5.8.3"
   },
   "engines": {

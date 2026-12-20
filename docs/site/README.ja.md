@@ -43,6 +43,8 @@ http://localhost:3000/tasq/ja/
 
 Docusaurus の `start` は一度に 1 つの locale だけを配信します。すべての locale を含む本番ビルドをプレビューしたい場合は、`npm run build` のあとに `npm run serve` を使ってください。
 
+プレビューサーバーは `sirv` を使い、`/tasq/0.4.x/` のようにドットを含むディレクトリの index.html を配信します。表示された URL をブラウザで開いてください。ポートは `npm run serve -- --port 4000` で変更できます。
+
 ## ディレクトリ構成
 
 ```text
@@ -83,6 +85,19 @@ Docusaurus は英語を default locale、日本語を追加 locale として設�
 このサイト外のリポジトリドキュメントでは、通常 `docs/development.md` と `docs/development.ja.md` のように英語版と日本語版を同期したペアとして管理します。docs-site の README や元になるドキュメントで新しいトピックを追加する場合も、同じルールを適用してください。
 
 Docusaurus page では、英語 source を `docs/site/docs/` に置き、日本語 localized page を `docs/site/i18n/ja/docusaurus-plugin-content-docs/current/` に置きます。
+
+## ドキュメントのバージョン管理
+
+v0.5.x の更新先は `docs/`、`sidebars.ts`、`i18n/ja/docusaurus-plugin-content-docs/current/` と `current.json` です。
+`current` は `/tasq/` と `/tasq/ja/` で公開します。固定した v0.4.x はそれぞれの直後に `0.4.x/` が入ります。
+ヘッダーで同じページのまま版と言語を切り替えられるよう、文書 ID を揃えます。ブログ記事は全版で共通です。
+
+v0.6.x の開始前に v0.5.x を固定する場合は、`docs/site/` で次の手順を実行します。
+
+1. リリース対象コミットに未コミットの変更がない状態で、`npx docusaurus docs:version 0.5.x` を一度だけ実行します。
+2. `versions.json`、`versioned_docs/`、`versioned_sidebars/`、日本語の `version-0.5.x/` と `version-0.5.x.json` を確認します。既存の旧版は変更しません。
+3. `docusaurus.config.ts` に `'0.5.x': {label: 'v0.5.x', path: '0.5.x'}` を追加します。`lastVersion: 'current'` とルートパスを維持し、current のラベルを `v0.6.x` に変更します。日本語の両版の `version.label` も各ラベルに揃えます。
+4. `npm run build` と `npm run serve` を実行します。英日で直接アクセス、ヘッダーの切替、サイドバーとフッターのリンクを確認し、スナップショットと設定をまとめてコミットします。
 
 ## ブログ記事
 
