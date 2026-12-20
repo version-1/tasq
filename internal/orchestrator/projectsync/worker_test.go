@@ -22,6 +22,7 @@ type countingTracker struct {
 	*tracker.Client
 	claims     atomic.Int32
 	dropReport atomic.Bool
+	dropClaim  atomic.Bool
 }
 
 func (c *countingTracker) ProjectAction(ctx context.Context, id int64, a entity.ProjectAction) (entity.Project, error) {
@@ -31,6 +32,9 @@ func (c *countingTracker) ProjectAction(ctx context.Context, id int64, a entity.
 	p, err := c.Client.ProjectAction(ctx, id, a)
 	if a.Action == "claim" && err == nil {
 		c.claims.Add(1)
+		if c.dropClaim.Swap(false) {
+			return entity.Project{}, errors.New("lost claim response")
+		}
 	}
 	return p, err
 }
@@ -66,10 +70,10 @@ func TestManagedRequests(t *testing.T) {
 	client.dropReport.Store(true)
 	// Both workers see the same pending revision. Only one can start Git.
 	var group sync.WaitGroup
-	workers := []Worker{{Tracker: client}, {Tracker: client}}
+	workers := []Worker{{Tracker: client, Home: home}, {Tracker: client, Home: home}}
 	for i := range workers {
 		w := &workers[i]
-		w.reports = make(map[int64]entity.ProjectAction)
+		w.reports = make(map[int64]pendingReport)
 		group.Go(func() { w.process(ctx, p) })
 	}
 	group.Wait()
@@ -85,6 +89,11 @@ func TestManagedRequests(t *testing.T) {
 	}
 	if got := read(); got.Status != entity.ProjectCloning || !got.Claimed {
 		t.Fatal(got)
+	}
+	observer := Worker{Tracker: client, Home: home, reports: make(map[int64]pendingReport)}
+	observer.poll(ctx)
+	if !read().Claimed {
+		t.Fatal("recovered a live claim")
 	}
 	for i := range workers {
 		workers[i].poll(ctx)
@@ -114,6 +123,17 @@ func TestManagedRequests(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+	}
+	request("retry")
+	client.dropClaim.Store(true)
+	workers[0].poll(ctx)
+	if !read().Claimed {
+		t.Fatal("expected lost claim response")
+	}
+	observer.poll(ctx)
+	p = read()
+	if p.Status != entity.ProjectFailed || p.Claimed || p.FailureReason == "" {
+		t.Fatal(p)
 	}
 	request("retry")
 	runCtx, stop := context.WithCancel(ctx)

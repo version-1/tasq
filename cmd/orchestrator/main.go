@@ -104,7 +104,7 @@ func main() {
 		if err != nil {
 			log.Fatalf("create orchestrator poller: %v", err)
 		}
-		worker := projectsync.Worker{Tracker: trackerClient}
+		worker := projectsync.Worker{Tracker: trackerClient, Home: home}
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
