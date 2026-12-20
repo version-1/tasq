@@ -67,4 +67,4 @@ tq version
 ```
 
 For the complete command synopsis, see the
-[CLI Reference](pathname:///reference/cli-reference#runtime-commands).
+[CLI Reference](../reference/cli-reference.md#runtime-commands).

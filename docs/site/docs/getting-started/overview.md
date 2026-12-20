@@ -45,7 +45,7 @@ Tasq manages executable tasks as a queue and creates agent-ready workspaces for 
 - Review workflow support from running work to reviewed output.
 - Recovery from blocked Codex runs, such as `requestApproval` waits, by using
   `codex resume <session-id>` from the Codex CLI. See
-  [Recover a Blocked Session](pathname:///guides/recover-blocked-session).
+  [Recover a Blocked Session](../guides/recover-blocked-session.md).
 - A local issue tracker, `tq` CLI, Web UI, and orchestration boundary for run history and workspace metadata.
 
 ## Goal
@@ -58,9 +58,9 @@ It gives developers one workflow for task management, workspace isolation, and a
 
 | Documentation | Use it when |
 | --- | --- |
-| [Install](pathname:///getting-started/install) | You need to install the CLI and start the local services. |
-| [Agent Tutorial](pathname:///getting-started/agent-tutorial) | You want to take an agent-created plan through a Tasq issue and into a GitHub pull request. |
-| [Setup Guide](pathname:///getting-started/setup-guide) | You are preparing Codex and local command permissions for repeated agent work. |
-| [Concepts](pathname:///getting-started/concepts/overview) | You want to understand the architecture. |
-| [Guides](pathname:///guides/workflow-configuration) | You need help with common operations. |
-| [Reference](pathname:///reference/cli-reference) | You need command, API, configuration, or schema details. |
+| [Install](install.md) | You need to install the CLI and start the local services. |
+| [Agent Tutorial](agent-tutorial.md) | You want to take an agent-created plan through a Tasq issue and into a GitHub pull request. |
+| [Setup Guide](setup-guide.md) | You are preparing Codex and local command permissions for repeated agent work. |
+| [Concepts](concepts/overview.md) | You want to understand the architecture. |
+| [Guides](../guides/workflow-configuration.md) | You need help with common operations. |
+| [Reference](../reference/cli-reference.md) | You need command, API, configuration, or schema details. |

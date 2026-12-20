@@ -45,7 +45,7 @@ Tasq は executable tasks を queue として管理し、ready になったタ�
 - Running work から reviewed output までの review workflow support。
 - `requestApproval` 待ちなどで Codex の実行が blocked になっても、Codex CLI から
   `codex resume <session-id>` を使って作業を続行できる復旧経路。詳しくは
-  [blocked になったセッションを復旧する](pathname:///guides/recover-blocked-session)を参照してください。
+  [blocked になったセッションを復旧する](../guides/recover-blocked-session.md)を参照してください。
 - Local issue tracker、`tq` CLI、Web UI、run history と workspace metadata のための orchestration boundary。
 
 ## Goal
@@ -58,9 +58,9 @@ Task management、workspace isolation、agent execution を 1 つの workflow �
 
 | ドキュメント | 使う場面 |
 | --- | --- |
-| [インストール](pathname:///getting-started/install) | CLI をインストールし、ローカルサービスを起動する場合。 |
-| [Agent Tutorial](pathname:///getting-started/agent-tutorial) | エージェントが作成した計画を Tasq の課題にし、GitHub pull request まで進めたい場合。 |
-| [Setup Guide](pathname:///getting-started/setup-guide) | 繰り返すエージェント作業に向けて、Codex とローカルコマンドの権限を準備する場合。 |
-| [Concepts](pathname:///getting-started/concepts/overview) | アーキテクチャを理解したい場合。 |
-| [Guides](pathname:///guides/workflow-configuration) | 一般的な操作の手順が必要な場合。 |
-| [Reference](pathname:///reference/cli-reference) | コマンド、API、設定、スキーマの詳細を確認したい場合。 |
+| [インストール](install.md) | CLI をインストールし、ローカルサービスを起動する場合。 |
+| [Agent Tutorial](agent-tutorial.md) | エージェントが作成した計画を Tasq の課題にし、GitHub pull request まで進めたい場合。 |
+| [Setup Guide](setup-guide.md) | 繰り返すエージェント作業に向けて、Codex とローカルコマンドの権限を準備する場合。 |
+| [Concepts](concepts/overview.md) | アーキテクチャを理解したい場合。 |
+| [Guides](../guides/workflow-configuration.md) | 一般的な操作の手順が必要な場合。 |
+| [Reference](../reference/cli-reference.md) | コマンド、API、設定、スキーマの詳細を確認したい場合。 |

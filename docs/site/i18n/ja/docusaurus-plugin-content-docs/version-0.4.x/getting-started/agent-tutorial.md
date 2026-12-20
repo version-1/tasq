@@ -8,7 +8,7 @@ sidebar_position: 3
 
 このチュートリアルでは、小さなリポジトリを登録し、コーディングエージェントに TypeScript と React の TODO アプリを計画させ、その計画から Tasq の課題を作成して、GitHub pull request ができるまで追跡します。
 
-先に[インストール](pathname:///getting-started/install)を完了してください。
+先に[インストール](install.md)を完了してください。
 
 ## 前提
 
@@ -44,7 +44,7 @@ tq project check tasq-todo
 
 ### 最小権限の設定
 
-作業をキューに入れる前に、Codex がこのチュートリアル用リポジトリと Git メタデータへ書き込めるようにします。このプロファイルは、[最小限の Codex 権限設定](pathname:///getting-started/setup-guide#minimal-codex-permissions)の例と同じ形をこのチュートリアル用 checkout に合わせたものです。次の内容を `~/.codex/config.toml` に追加してください。`/absolute/path/to/tasq-todo` はクローン先のパスに置き換えます。
+作業をキューに入れる前に、Codex がこのチュートリアル用リポジトリと Git メタデータへ書き込めるようにします。このプロファイルは、[最小限の Codex 権限設定](setup-guide.md#minimal-codex-permissions)の例と同じ形をこのチュートリアル用 checkout に合わせたものです。次の内容を `~/.codex/config.toml` に追加してください。`/absolute/path/to/tasq-todo` はクローン先のパスに置き換えます。
 
 ```toml
 [projects."/absolute/path/to/tasq-todo"]
@@ -64,7 +64,7 @@ extends = ":workspace"
 "/absolute/path/to/tasq-todo/.git" = true
 ```
 
-この設定は、チュートリアル用 checkout に必要な最小構成です。ツールのキャッシュディレクトリは、ワークフローで必要なものだけを追加してください。コマンドの許可やより広い設定については、[Codex 自律実行セットアップ](pathname:///guides/codex-autonomy-setup)を参照してください。
+この設定は、チュートリアル用 checkout に必要な最小構成です。ツールのキャッシュディレクトリは、ワークフローで必要なものだけを追加してください。コマンドの許可やより広い設定については、[Codex 自律実行セットアップ](../guides/codex-autonomy-setup.md)を参照してください。
 
 ### Rules でチュートリアル用コマンドを許可する
 
@@ -96,7 +96,7 @@ prefix_rule(
 )
 ```
 
-自分のワークフローでは、許可リストをコマンド単位で選んでください。すべての `gh` コマンドを広く許可してはいけません。[Tasq の `tasq-dev.rules`](https://github.com/version-1/tasq/blob/main/codex/rules/tasq-dev.rules)を参考に許可するコマンドを選定してください。Rules を設定したら、チュートリアルの作業をキューに入れる前に、[コマンド権限のカバレッジを確認する](pathname:///getting-started/setup-guide#verify-command-permission-coverage)で Tasq ライフサイクル全体を確認してください。
+自分のワークフローでは、許可リストをコマンド単位で選んでください。すべての `gh` コマンドを広く許可してはいけません。[Tasq の `tasq-dev.rules`](https://github.com/version-1/tasq/blob/main/codex/rules/tasq-dev.rules)を参考に許可するコマンドを選定してください。Rules を設定したら、チュートリアルの作業をキューに入れる前に、[コマンド権限のカバレッジを確認する](setup-guide.md#verify-command-permission-coverage)で Tasq ライフサイクル全体を確認してください。
 
 ## 2. `WORKFLOW.md` を理解する
 
@@ -107,7 +107,7 @@ prefix_rule(
 - front matter では、ポーリング、`.worktrees/agents` のワークスペースルート、エージェントの制限、Codex app-server のコマンドを設定しています。
 - 本文では、すべてのエージェントへ課題のタイトル・説明と必須の流れを渡します。スコープ確認、分離したブランチまたは worktree の作成、変更、検証、pull request 作成、引き継ぎコメント、課題を `review` に移すところまでを定めています。
 
-自分のプロジェクトでは、このファイルを出発点としてコピーし、コマンド、テスト要件、ワークスペース設定をリポジトリに合わせて置き換えてください。ワークフローの解決順序や override の詳細は、[ワークフロー設定](pathname:///guides/workflow-configuration)を参照してください。
+自分のプロジェクトでは、このファイルを出発点としてコピーし、コマンド、テスト要件、ワークスペース設定をリポジトリに合わせて置き換えてください。ワークフローの解決順序や override の詳細は、[ワークフロー設定](../guides/workflow-configuration.md)を参照してください。
 
 ## 3. 作業を計画し、課題を作成する
 
@@ -121,7 +121,7 @@ python "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-installer/scripts/insta
   --path .agents/skills/tasq-cli
 ```
 
-Claude Code も代替手段として使えます。この任意スキルがなくても同じ `tq` コマンドを実行できます。下のコマンド指示をプロンプトに含め、必要に応じて [tq CLI リファレンス](pathname:///reference/cli-reference)を参照してください。
+Claude Code も代替手段として使えます。この任意スキルがなくても同じ `tq` コマンドを実行できます。下のコマンド指示をプロンプトに含め、必要に応じて [tq CLI リファレンス](../reference/cli-reference.md)を参照してください。
 
 ### プランモードで計画を作る
 
@@ -178,12 +178,12 @@ Codex の実行が blocked になった場合は、課題の Activity タブを�
 codex resume <thread-id>
 ```
 
-承認待ちを減らす自律的な設定は、[Codex 自律実行セットアップ](pathname:///guides/codex-autonomy-setup)を参照してください。`codex resume --last` などの復旧方法は、[blocked セッションの復旧](pathname:///guides/recover-blocked-session)で確認できます。
+承認待ちを減らす自律的な設定は、[Codex 自律実行セットアップ](../guides/codex-autonomy-setup.md)を参照してください。`codex resume --last` などの復旧方法は、[blocked セッションの復旧](../guides/recover-blocked-session.md)で確認できます。
 
 ## 6. pull request を確認する
 
 エージェントが課題を完了したら、課題のアクティビティまたはコメントから GitHub pull request へのリンクを確認します。マージ前に、変更内容とエージェントが報告した検証結果をレビューしてください。
 
-課題が `review` に進まず、`blocked` など想定外の状態になった場合は、まず Web UI のコメントを確認して、エージェントが報告した原因を特定してください。多くの場合、Codex が必要なコマンドを実行する許可を得ていないか、権限が不足しています。再試行する前に、[Codex 自律実行セットアップ](pathname:///guides/codex-autonomy-setup)を参照して、コマンドと権限の設定を見直してください。それでも解決しない場合は、[blocked セッションの復旧](pathname:///guides/recover-blocked-session)が、対象の Codex 実行を続行する手掛かりになることがあります。
+課題が `review` に進まず、`blocked` など想定外の状態になった場合は、まず Web UI のコメントを確認して、エージェントが報告した原因を特定してください。多くの場合、Codex が必要なコマンドを実行する許可を得ていないか、権限が不足しています。再試行する前に、[Codex 自律実行セットアップ](../guides/codex-autonomy-setup.md)を参照して、コマンドと権限の設定を見直してください。それでも解決しない場合は、[blocked セッションの復旧](../guides/recover-blocked-session.md)が、対象の Codex 実行を続行する手掛かりになることがあります。
 
 Tasq のすべての課題が終わるまで待つ必要はありません。まず 1 つの完了した pull request を自分のプロジェクトへ適用してみてください。複数のプロジェクトと独立したキューを同時に扱うとき、Tasq は特に強力になります。
