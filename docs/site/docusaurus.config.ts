@@ -43,7 +43,7 @@ const config: Config = {
           sidebarPath: './sidebars.ts',
           editUrl: 'https://github.com/version-1/tasq/tree/main/docs/site/',
         },
-        blog: false,
+        blog: {},
         theme: {
           customCss: './src/css/custom.css',
         },
@@ -91,6 +91,11 @@ const config: Config = {
         {
           to: '/reference/cli-reference',
           label: 'Reference',
+          position: 'left',
+        },
+        {
+          to: '/blog',
+          label: 'Blog',
           position: 'left',
         },
         {
