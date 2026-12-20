@@ -1617,7 +1617,7 @@ export const deleteApiV1ProjectsId = async (id: number, options?: RequestInit): 
 
 
 /**
- * Use the current revision. Workers claim clone, sync or purge once. Complete reports clone or sync success. Fail requires a sanitized failureReason. Purge requires an archived project and claim follows safety checks.
+ * Use the current revision. Workers claim clone, sync or purge once. Complete reports clone or sync success or finalizes a claimed purge and returns the last snapshot. Fail requires a sanitized failureReason. Purge requires an archived project and claim follows safety checks.
  * @summary Request or report a managed project operation.
  */
 export type postApiV1ProjectsIdOperationsResponse200 = {

@@ -2,6 +2,7 @@ package projectsync
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"net/http/httptest"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"github.com/version-1/tasq/internal/issue/api"
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 	"github.com/version-1/tasq/internal/issue/store"
+	"github.com/version-1/tasq/internal/orchestrator/runstore"
 	"github.com/version-1/tasq/internal/orchestrator/tracker"
 )
 
@@ -168,5 +170,75 @@ func TestManagedRequests(t *testing.T) {
 	waitReady()
 	if git(bare, "rev-parse", "refs/remotes/origin/main") != git(upstream, "rev-parse", "HEAD") || git(tree, "rev-parse", "HEAD") != before || git(tree, "status", "--porcelain") != "A  draft\n" {
 		t.Fatal("sync did not isolate worktree")
+	}
+}
+
+func TestArchiveRestoreAndPurge(t *testing.T) {
+	ctx := t.Context()
+	home := t.TempDir()
+	t.Setenv("TQ_HOME", home)
+	db, err := store.OpenMigrated(ctx, filepath.Join(home, "tracker.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	runs, err := runstore.OpenMigrated(ctx, filepath.Join(home, "runs.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer runs.Close()
+	server := httptest.NewServer(api.NewServer(db).Handler())
+	defer server.Close()
+	client := tracker.NewClient(server.URL)
+	p, err := db.CreateProject(ctx, entity.CreateProjectInput{Key: "demo", Name: "Demo", Remote: "git@example.test:team/demo.git"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	issue, err := db.CreateIssue(ctx, entity.CreateIssueInput{ProjectID: p.ID, Title: "keep until purge"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := runs.CreateRun(ctx, runstore.CreateRunInput{IssueID: issue.ID, OrchestratorID: "test", Workspace: home, Attempt: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := func(action string) {
+		t.Helper()
+		p, err = client.ProjectAction(ctx, p.ID, entity.ProjectAction{Action: action, Revision: p.Revision})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	stopped := false
+	calls := 0
+	w := Worker{Tracker: client, Home: home, Store: runs, reports: make(map[int64]pendingReport), StopProject: func(_ context.Context, _ entity.Project, ids []int64) (bool, error) {
+		calls++
+		if len(ids) != 1 || ids[0] != issue.ID {
+			t.Fatal(ids)
+		}
+		return stopped, nil
+	}}
+	request("archive")
+	request("restore")
+	w.poll(ctx)
+	if calls != 1 {
+		t.Fatal("restore skipped drain")
+	}
+	request("archive")
+	request("purge")
+	w.poll(ctx)
+	if _, err := runs.RunByRunID(ctx, r.RunID); err != nil {
+		t.Fatal(err)
+	}
+	stopped = true
+	w.poll(ctx)
+	if _, err := runs.RunByRunID(ctx, r.RunID); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal(err)
+	}
+	if _, err := db.Project(ctx, p.ID); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal(err)
+	}
+	if _, err := db.Issue(ctx, issue.ID); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal(err)
 	}
 }

@@ -98,7 +98,7 @@ func (p Project) ApplyAction(a ProjectAction) (Project, error) {
 		}
 	case a.Action == "complete" && p.Claimed && p.Operation != OpPurge:
 		p.Status, p.Operation, p.Claimed = ProjectReady, "", false
-	case a.Action == "fail" && p.Claimed:
+	case a.Action == "fail" && (p.Claimed || p.Operation == OpPurge):
 		switch p.Operation {
 		case OpClone:
 			p.Status = ProjectFailed

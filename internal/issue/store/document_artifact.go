@@ -127,7 +127,14 @@ func (s *Store) LinkDocumentArtifactToIssue(ctx context.Context, projectID int64
 	if err := s.ensureIssueExists(ctx, issueID); err != nil {
 		return err
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT OR IGNORE INTO document_artifact_links (document_artifact_id,target_type,target_id,created_at) VALUES (?,'issue',?,?)`, id, issueID, nowString())
+	result, err := s.db.ExecContext(ctx, `INSERT INTO document_artifact_links (document_artifact_id,target_type,target_id,created_at)
+ SELECT ?,'issue',?,? FROM projects WHERE id=? AND status<>'deleting'
+ ON CONFLICT DO UPDATE SET created_at=document_artifact_links.created_at`, id, issueID, nowString(), projectID)
+	if err == nil {
+		if n, _ := result.RowsAffected(); n == 0 {
+			return entity.ErrProjectTransition
+		}
+	}
 	return err
 }
 func (s *Store) UnlinkDocumentArtifactFromIssue(ctx context.Context, projectID int64, id string, issueID int64) error {

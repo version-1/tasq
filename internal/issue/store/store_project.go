@@ -149,6 +149,10 @@ func (s *Store) DeleteProject(ctx context.Context, id int64) error {
 }
 
 func (s *Store) DeleteProjectWithCleanup(ctx context.Context, id int64, cleanup DeleteProjectIssueData) error {
+	return s.deleteProject(ctx, id, cleanup, 0)
+}
+
+func (s *Store) deleteProject(ctx context.Context, id int64, cleanup DeleteProjectIssueData, purgeRevision int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -171,11 +175,13 @@ func (s *Store) DeleteProjectWithCleanup(ctx context.Context, id int64, cleanup 
 	if affected == 0 {
 		return sql.ErrNoRows
 	}
-	var remote string
-	if err := tx.QueryRowContext(ctx, "SELECT remote FROM projects WHERE id = ?", id).Scan(&remote); err != nil {
+	var allowed bool
+	if err := tx.QueryRowContext(ctx, `SELECT (remote='' AND ?=0) OR
+ (remote<>'' AND status='deleting' AND operation='purge' AND claimed AND revision=?)
+ FROM projects WHERE id=?`, purgeRevision, purgeRevision, id).Scan(&allowed); err != nil {
 		return err
 	}
-	if remote != "" {
+	if !allowed {
 		return entity.ErrProjectTransition
 	}
 	var hasExternalLinks bool
@@ -430,12 +436,19 @@ func (s *Store) ApplyProjectAction(ctx context.Context, id int64, a entity.Proje
 	if err != nil {
 		return entity.Project{}, err
 	}
+	if a.Action == "complete" && p.Operation == entity.OpPurge && p.Claimed && a.Revision == p.Revision && a.FailureReason == "" {
+		// Return the last snapshot only after the guarded deletion commits.
+		return p, s.deleteProject(ctx, id, nil, a.Revision)
+	}
 	next, err := p.ApplyAction(a)
 	if err != nil {
 		return entity.Project{}, err
 	}
 	row := s.db.QueryRowContext(ctx, `UPDATE projects SET status=?, operation=?, claimed=?, failure_reason=?, revision=?, updated_at=?
- WHERE id=? AND revision=? RETURNING `+projectColumns(), next.Status, next.Operation, next.Claimed, next.FailureReason, next.Revision, nowString(), id, a.Revision)
+ WHERE id=? AND revision=? AND NOT (? AND EXISTS (
+ SELECT 1 FROM document_artifacts a JOIN document_artifact_links l ON l.document_artifact_id=a.id
+ JOIN issues i ON i.id=l.target_id WHERE a.project_id=projects.id AND i.project_id<>projects.id
+ )) RETURNING `+projectColumns(), next.Status, next.Operation, next.Claimed, next.FailureReason, next.Revision, nowString(), id, a.Revision, next.Operation == entity.OpPurge && next.Claimed)
 	updated, err := scanProject(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return entity.Project{}, entity.ErrProjectTransition

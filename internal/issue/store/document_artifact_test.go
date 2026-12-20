@@ -396,3 +396,31 @@ func insertLegacyIssue(ctx context.Context, db *sql.DB, projectID int64, title s
 	err := db.QueryRowContext(ctx, `INSERT INTO issues(project_id,title,status,priority,created_at,updated_at) VALUES(?,?,'ready','normal',?,?) RETURNING id`, projectID, title, nowString(), nowString()).Scan(&i.ID)
 	return i, err
 }
+
+func TestPurgeRejectsNewExternalDocumentLinks(t *testing.T) {
+	ctx := t.Context()
+	s, err := OpenMigrated(ctx, filepath.Join(t.TempDir(), "db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	owner, err := s.CreateProject(ctx, entity.CreateProjectInput{Key: "owner", Name: "Owner", Remote: "git@example.test:team/app.git"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := createTestProject(t, s, "OTHER")
+	external := createStoreIssue(t, s, other.ID, "external", entity.StatusReady, entity.PriorityNormal)
+	item, err := s.CreateDocumentArtifact(ctx, owner.ID, entity.CreateDocumentArtifactInput{Type: entity.DocumentArtifactTypeWorkReport, Title: "Shared", Body: "body"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, action := range []string{"archive", "purge", "claim"} {
+		owner, err = s.ApplyProjectAction(ctx, owner.ID, entity.ProjectAction{Action: action, Revision: owner.Revision})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.LinkDocumentArtifactToIssue(ctx, owner.ID, item.ID, external.ID); !errors.Is(err, entity.ErrProjectTransition) {
+		t.Fatal(err)
+	}
+}

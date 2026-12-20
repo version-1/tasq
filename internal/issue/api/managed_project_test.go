@@ -104,8 +104,12 @@ func TestManagedProjectLifecycle(t *testing.T) {
 	action("purge", "archived")
 	action("restore", "")
 	action("claim", "deleting")
-	action("complete", "")
 	action("fail", "archived")
+	action("purge", "archived")
+	action("claim", "deleting")
+	request("POST", path+"/operations", fmt.Sprintf(`{"action":"complete","revision":%d}`, p.Revision-1), 409)
+	request("POST", path+"/operations", fmt.Sprintf(`{"action":"complete","revision":%d}`, p.Revision), 200)
+	request("GET", path, "", 404)
 }
 
 func TestRejectInvalidManagedRemote(t *testing.T) {
