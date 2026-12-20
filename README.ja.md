@@ -43,6 +43,18 @@ sh install.sh
 
 インストール先、`TQ_HOME`、サービスの起動、更新については、[インストール](https://version-1.github.io/tasq/ja/getting-started/install)を参照してください。
 
+## Codex に TQ Factory を導入する
+
+Git と Codex CLI（0.179.0 で検証）を用意し、シェルで次の 1 行を実行します。公開リポジトリから取得し、マーケットプレイスへの登録とプラグインのインストール・有効化を行います。
+
+```sh
+codex plugin marketplace add https://github.com/version-1/tasq.git --ref main && codex plugin add tq-factory@tasq
+```
+
+必要な承認はクライアントで行ってください。導入後は CLI で新しいセッションを開始します。デスクトップアプリを使う場合は再起動してください。
+
+起動中の課題トラッカーと登録済みのプロジェクトに `tq` で接続できることを確認し、「tq-factory で my-project の未完了課題を読み取り専用で整理して」と依頼します。`my-project` は自分のプロジェクトキーに置き換えてください。 [更新手順とトラブル対処](plugins/tq-factory/README.ja.md)
+
 ## Documentation
 
 チュートリアル、ガイド、概念、リファレンスは、[Tasq ドキュメントサイト](https://version-1.github.io/tasq/ja/)を参照してください。
