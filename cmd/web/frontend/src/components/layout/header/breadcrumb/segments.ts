@@ -17,6 +17,13 @@ export function breadcrumbSegmentsFromPathname(pathname: string): BreadcrumbSegm
     ];
   }
 
+  if (matchesRoute(segments, ["dashboard", "dependencies"])) {
+    return [
+      { label: "Dashboard", href: "/dashboard" },
+      { label: "Dependencies" },
+    ];
+  }
+
   if (matchesRoute(segments, ["dashboard", "stats"])) {
     return [
       { label: "Dashboard", href: "/dashboard" },

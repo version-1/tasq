@@ -21,6 +21,7 @@ feature component. Do not create `_components` directories under `src/app/`.
 Use path parameters for scoped resources and detail pages:
 
 - `/dashboard` lists issues across all projects.
+- `/dashboard/dependencies` shows dependencies across projects as one graph or by connected group.
 - `/dashboard/table` renders a paginated issue table across all projects.
 - `/dashboard/stats` renders dashboard metrics and running agent summaries.
 - `/projects/:projectKey/issues` lists issues for one project.

@@ -1,0 +1,113 @@
+.view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  font-size: 13px;
+}
+.toolbar,
+.toolbar label,
+.heading,
+.card > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.toolbar {
+  flex-wrap: wrap;
+}
+.toolbar label {
+  cursor: pointer;
+  white-space: nowrap;
+}
+.toolbar select,
+.toolbar input[type="search"],
+.heading,
+.canvas,
+.groupCanvas {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.toolbar select,
+.toolbar input[type="search"] {
+  height: 32px;
+  max-width: 100%;
+  padding: 0 var(--space-2);
+}
+.heading {
+  width: 100%;
+  padding: var(--space-3);
+  cursor: pointer;
+  text-align: left;
+}
+.heading strong,
+.card > div:last-child span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.heading progress {
+  margin-left: auto;
+  width: min(20%, 140px);
+  accent-color: var(--status-done-accent);
+}
+.heading:hover {
+  background: var(--surface-hover);
+}
+.canvas,
+.groupCanvas {
+  overflow: hidden;
+  height: max(420px, calc(100dvh - 212px));
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-color: var(--text);
+  --xy-controls-button-background-color-hover: var(--surface-hover);
+}
+.groupCanvas {
+  height: clamp(300px, 52vh, 540px);
+}
+.view .node {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 0;
+  text-align: left;
+}
+.node :global(.react-flow__handle) {
+  opacity: 0;
+}
+.card {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 24px 1fr 30px;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  box-sizing: border-box;
+}
+.card a {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.card button {
+  position: relative;
+  flex-shrink: 0;
+}
+.card > div:last-child {
+  justify-content: space-between;
+  color: var(--muted);
+}
