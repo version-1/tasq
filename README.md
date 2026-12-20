@@ -43,6 +43,24 @@ sh install.sh
 
 For installation directories, `TQ_HOME`, service startup, and updates, see [Installation](https://version-1.github.io/tasq/getting-started/install).
 
+## Install Tasq Tools
+
+Install the CLI, permission check and issue planning skills together with [Tasq Tools](plugins/tasq-tools/README.md).
+
+Use these commands for a first install after release on main. See the link above if you already registered the marketplace.
+
+**Codex**
+
+```sh
+codex plugin marketplace add https://github.com/version-1/tasq.git --ref main && codex plugin add tasq-tools@tasq
+```
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add https://github.com/version-1/tasq.git && claude plugin install tasq-tools@tasq
+```
+
 ## Install TQ Factory for Codex
 
 With Git and Codex CLI (tested with 0.179.0), run this line in a shell to fetch the public repository, register its marketplace, and install and enable the plugin.

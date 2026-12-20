@@ -6,6 +6,11 @@
       "name": "tq-factory",
       "source": "./plugins/tq-factory",
       "description": "Run bounded coding work from Tasq issues with external agents"
+    },
+    {
+      "name": "tasq-tools",
+      "source": "./plugins/tasq-tools",
+      "description": "Use the Tasq CLI, check Codex command permissions, and plan reviewable issues"
     }
   ]
 }

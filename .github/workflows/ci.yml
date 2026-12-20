@@ -20,6 +20,9 @@ jobs:
         with:
           fetch-depth: 2
 
+      - name: Check bundled Tasq skills
+        run: python3 scripts/sync-tasq-tools.py --check
+
       - name: Verify Symphony SPEC is not changed
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
