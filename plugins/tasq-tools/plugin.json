@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "tasq-tools",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Use the Tasq CLI, check Codex command permissions, and plan reviewable issues",
   "author": {
     "name": "Tasq"
