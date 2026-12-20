@@ -16,6 +16,7 @@ type Runner interface {
 }
 
 type Task struct {
+	WritableRoots     []string
 	AutoOK            bool
 	OnAutoOKStarting  func() error
 	OnAutoOKDelivered func() error
@@ -139,6 +140,9 @@ func (r CodexRunner) Run(ctx context.Context, task Task) Result {
 		turnPrompt := prompt
 		if turnNumber > 1 {
 			turnPrompt = continuationPrompt(task)
+		}
+		if len(task.WritableRoots) > 0 && !task.AutoOK {
+			turnPrompt += "\n\nManaged checkout: use the current worktree and branch. Ignore conflicting setup steps. Only the Orchestrator clones, fetches, creates or removes worktrees and branches. You may add and commit here. Push and open a PR only as permitted. Use this issue cache for build tools: " + task.Workspace.ManagedCache()
 		}
 		if turnNumber == 1 && task.AutoOK && task.OnAutoOKStarting != nil {
 			if err := task.OnAutoOKStarting(); err != nil {

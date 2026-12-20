@@ -16,7 +16,16 @@ import (
 	"github.com/version-1/tasq/internal/orchestrator/runner/transport/stdio"
 )
 
+type sandboxPolicy struct {
+	Type                string   `json:"type"`
+	WritableRoots       []string `json:"writableRoots"`
+	NetworkAccess       bool     `json:"networkAccess"`
+	ExcludeSlashTmp     bool     `json:"excludeSlashTmp"`
+	ExcludeTmpdirEnvVar bool     `json:"excludeTmpdirEnvVar"`
+}
+
 type session struct {
+	policy   *sandboxPolicy
 	conn     transport.Connection
 	mu       sync.Mutex
 	nextID   int64
@@ -175,8 +184,17 @@ func (s *session) createOrResumeThread(ctx context.Context, task Task) (string, 
 		}
 	}
 
+	if len(task.WritableRoots) > 0 {
+		params["sandbox"] = "workspace-write"
+		params["config"] = map[string]any{
+			"sandbox_workspace_write.writable_roots":         task.WritableRoots,
+			"sandbox_workspace_write.exclude_slash_tmp":      true,
+			"sandbox_workspace_write.exclude_tmpdir_env_var": true,
+		}
+	}
 	var response struct {
-		Thread struct {
+		Sandbox sandboxPolicy `json:"sandbox"`
+		Thread  struct {
 			ID string `json:"id"`
 		} `json:"thread"`
 	}
@@ -185,6 +203,12 @@ func (s *session) createOrResumeThread(ctx context.Context, task Task) (string, 
 	}
 	if response.Thread.ID == "" {
 		return "", fmt.Errorf("%s returned empty thread id", method)
+	}
+	if len(task.WritableRoots) > 0 {
+		if response.Sandbox.Type != "workspaceWrite" {
+			return "", errors.New("managed checkout requires workspace-write sandbox")
+		}
+		s.policy = &sandboxPolicy{Type: "workspaceWrite", WritableRoots: task.WritableRoots, NetworkAccess: response.Sandbox.NetworkAccess, ExcludeSlashTmp: true, ExcludeTmpdirEnvVar: true}
 	}
 	return response.Thread.ID, nil
 }
@@ -195,13 +219,17 @@ func (s *session) startTurn(ctx context.Context, task Task, threadID string, pro
 			ID string `json:"id"`
 		} `json:"turn"`
 	}
-	if err := s.request(ctx, task.ReadTimeout, "turn/start", map[string]any{
+	params := map[string]any{
 		"threadId": threadID,
 		"cwd":      task.Workspace.Path,
 		"input": []map[string]any{
 			{"type": "text", "text": prompt},
 		},
-	}, &turnStart); err != nil {
+	}
+	if s.policy != nil {
+		params["sandboxPolicy"] = s.policy
+	}
+	if err := s.request(ctx, task.ReadTimeout, "turn/start", params, &turnStart); err != nil {
 		return "", err
 	}
 	if turnStart.Turn.ID == "" {
