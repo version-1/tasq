@@ -93,31 +93,25 @@ PNG, JPEG, GIF, or WebP image.
 
 | Command | Purpose |
 | --- | --- |
-| `tq project add [URL or path] [--slug KEY] [--base BRANCH]` | Register a managed repository. |
-| `tq project use KEY` | Save the fallback project for this Tasq home. |
-| `tq project status [KEY]` | Show status, operation and failure reason. |
-| `tq project check [KEY]` | Show status or check legacy workflow files. |
-| `tq project migrate [--dry-run] [--project KEY]` | Preview or migrate legacy checkouts in place. |
-| `tq project sync [KEY]` | Request a fetch without changing worktrees. |
-| `tq project retry [KEY]` | Retry failed preparation. |
-| `tq project remove [-y] KEY` | Archive a managed project. Legacy removal deletes data. |
-| `tq project restore KEY` | Prepare an archived project again. |
-| `tq project purge [-y] KEY` | Request permanent deletion of an archived project. |
-| `tq project list [--all]` | Include archived projects with `--all`. |
-| `tq project settings [--project KEY] [--patch JSON]` | Read or patch overrides. Use `--global` for global settings. |
+| `tq project add [--key KEY] [path]` | Register a local directory. The path defaults to `.`. |
+| `tq project check [KEY]` | Validate `WORKFLOW.md` in the registered directory. |
+| `tq project list` | List registered projects. |
+| `tq project remove [-y] KEY` | Delete the project. Enter its key to confirm or use `-y` to skip confirmation. |
 | `tq workflow add --project <key> (--file <path> \| --body <text>)` | Store a workflow override. |
 | `tq workflow remove --project <key>` | Remove the stored override. |
 | `tq workflow show --project <key> [--json]` | Show the resolved workflow. |
 
-Stop legacy workers first. Run `tqdev project migrate --dry-run` on the host with the old checkouts. Omit `--project` to inspect all legacy projects. Review each origin, field mapping and warning. Unpushed commit detection uses local origin refs without fetching. Neither local changes nor worktrees are transferred.
+In v0.5.0, run these commands from a local directory that you have not yet registered.
 
-Run `tqdev project migrate` to queue asynchronous clones. The tracker preserves IDs, issues, comments and history. Only stored workflow fields and body are imported. Existing overrides win and skipped fields are reported. No legacy WORKFLOW.md is loaded. Fix a missing or invalid origin and rerun migration. Already managed projects are skipped. For a failed clone use `tqdev project retry KEY`.
+```sh
+tq project add --key my-app .
+tq project check my-app
+tq project list
+```
 
-`project add` accepts an SSH or HTTPS URL or reads Git origin from a path (default `.`) without editing the checkout. The slug defaults to the repository name. Duplicate URLs produce a warning and require a distinct slug. Preparation runs asynchronously.
+`add` registers the current directory as `my-app`. If you omit `--key`, it derives the key from the directory name. It creates `WORKFLOW.md` if missing and adds `.worktrees` to `.gitignore` if needed.
 
-Issue creation and listing, status, sync, retry and settings select by `--project`, managed directory, origin, then `project use`. Multiple origin matches require explicit selection. With no selection, issue listing returns all issues.
-
-`tqdev project settings --patch '{"model":"example","base":null}'` sets the model and restores base inheritance. Confirm remove and purge by typing the slug or skip confirmation with `-y`.
+`check` reports whether `WORKFLOW.md` exists and whether its front matter and `tq` usage pass validation. You can omit the key when running `check` from the registered directory. The output of `list` includes `my-app`.
 
 `workflow show` resolves sources in this order: the registered project's
 `WORKFLOW.md`, the stored project override, then `$TQ_HOME/WORKFLOW.md`.
