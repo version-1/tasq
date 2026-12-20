@@ -2,8 +2,9 @@
 
 Tasq は `bash -lc <codex.command>` で Codex app-server をローカルサブプロセスとして起動し、プロセスの
 作業ディレクトリには課題ごとのワークスペースを使います。リポジトリのワークフローは `codex.command`
-を `codex --sandbox workspace-write app-server` に設定し、開発コンテナ内で app-server が
-workspace-write sandbox posture で起動するようにします。
+を `codex app-server` に設定し、起動時のサンドボックス選択を Codex に委ねます。管理対象の
+チェックアウトではスレッドの開始・再開時に引き続き `workspace-write` を要求します。
+[ADR-0008](../adr/0008-inherit-codex-permissions.ja.md) を参照してください。
 
 インストール済み Codex CLI schema がプロトコルの正とする情報源です。Runner のメッセージ形式は、
 次のコマンドで生成される schema に基づきます。
