@@ -1,6 +1,6 @@
 {
   "version.label": {
-    "message": "現行版",
+    "message": "v0.5.x",
     "description": "The label for version current"
   },
   "sidebar.docsSidebar.category.Getting Started": {
