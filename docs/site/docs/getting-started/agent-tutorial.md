@@ -15,12 +15,28 @@ Complete [Install](install.md) first.
 ## Prerequisites
 
 - The `tq` command is installed and available on your `PATH`.
-- `tq service start` is running. Confirm it with `tq service status`.
+- Confirm that `tq service status` shows `issue-tracker` and `web` as `running`.
 - Codex CLI is installed and authenticated for GitHub, or Claude Code is
   installed and authenticated. You can also perform the `tq` commands yourself
   when neither agent is available.
 - GitHub CLI `gh` is installed and authenticated. Confirm it with `gh auth status`.
 - Git and a GitHub account are available.
+
+### Check the orchestrator
+
+`tq service start` starts only the issue tracker and Web UI. Without the
+orchestrator, issues stay in `ready` and agent execution never starts.
+
+Run `tq orchestrator status`. If it shows `stopped`, apply any pending
+orchestrator database migrations, start the orchestrator, and check again.
+
+```sh
+tq migrate orchestrator
+tq orchestrator start
+tq orchestrator status
+```
+
+Continue once `orchestrator` shows `running`.
 
 ## 1. Register the Tutorial Project
 
