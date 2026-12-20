@@ -13,10 +13,24 @@ sidebar_position: 3
 ## 前提
 
 - `tq` コマンドがインストール済みで、`PATH` から実行できる。
-- `tq service start` が実行中である。`tq service status` で確認してください。
+- `tq service status` で `issue-tracker` と `web` がともに `running` と表示されることを確認してください。
 - Codex CLI または Claude Code がインストール済みで、GitHub に対して認証されている。どちらも使えない場合は、このチュートリアルの `tq` コマンドを自分で実行できます。
 - GitHub CLI の `gh` がインストール済みで、認証されている。`gh auth status` で確認してください。
 - Git と GitHub アカウントを利用できる。
+
+### オーケストレーターの起動を確認する
+
+`tq service start` で起動するのは Issue Tracker と Web UI だけです。オーケストレーターが停止していると、課題は `ready` のままで、エージェントの実行が始まりません。
+
+`tq orchestrator status` を実行します。`stopped` と表示された場合は、オーケストレーターのデータベースに未適用のマイグレーションを適用し、オーケストレーターを起動して状態を再確認します。
+
+```sh
+tq migrate orchestrator
+tq orchestrator start
+tq orchestrator status
+```
+
+`orchestrator` が `running` と表示されたら、次に進みます。
 
 ## 1. チュートリアル用プロジェクトを登録する
 
