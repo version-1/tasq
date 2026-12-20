@@ -84,6 +84,31 @@ Repository documentation outside this site usually keeps English and Japanese fi
 
 For Docusaurus pages, keep the English source under `docs/site/docs/` and the Japanese localized page under `docs/site/i18n/ja/docusaurus-plugin-content-docs/current/`.
 
+## Blog posts
+
+Create the English post in `blog/2026-01-01-example.md` and its Japanese translation in
+`i18n/ja/docusaurus-plugin-content-blog/2026-01-01-example.md`.
+Keep the filename and `slug` identical so the language switcher opens the same post.
+Translate the title and body.
+
+```md
+---
+title: Example
+slug: example
+---
+
+Post summary.
+
+<!-- truncate -->
+
+Post body.
+```
+
+From `docs/site/`, run `npm run build` and then `npm run serve`.
+Open **Blog** at `/tasq/blog` and **ブログ** at `/tasq/ja/blog` on the local server.
+Select the post title in each list and switch languages on the post page.
+Both lists remain accessible without posts.
+
 ## Editing Guidelines
 
 - Keep site configuration in `docusaurus.config.ts`.
