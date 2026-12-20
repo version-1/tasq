@@ -48,6 +48,7 @@ const config: Config = {
           },
           sidebarPath: './sidebars.ts',
           editUrl: 'https://github.com/version-1/tasq/tree/main/docs/site/',
+          editLocalizedFiles: true,
         },
         blog: {},
         theme: {
