@@ -33,12 +33,18 @@ tq service start
 tq service status
 ```
 
-`tq service start` は issue-tracker と Web サーバーを固定のローカル loopback ポートで起動し、検出情報を `$TQ_HOME/system/state.json` に書き込みます。
+`tq service start` は次の既定ポートでローカルサービスの起動を試みます。
 
-| サービス | ポート |
+| サービス | 既定ポート |
 | --- | ---: |
 | issue-tracker | `37651` |
 | web | `37653` |
+
+どちらかの既定ポートが使用中の場合、`tq service start` は両方のサービスに代替ポートを提案します。表示された接続先を確認し、`y` を入力して承認します。確認を省いて承認するには、起動時に `tq service start -y` を使います。
+
+起動後、`tq service status` の `PORT` 列で `issue-tracker` と `web` の実際のポートを確認します。`tq web` は `$TQ_HOME/system/state.json` に記録された接続先で Web UI を開きます。
+
+Issue Tracker の接続先が変わっても、実行中のオーケストレーターは自動で切り替わりません。`tq orchestrator stop`、`tq orchestrator start` の順に実行して、新しい接続先に切り替えてください。
 
 agent execution を有効にするには、専用 migration を適用して明示的に起動します。
 

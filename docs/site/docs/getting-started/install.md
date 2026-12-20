@@ -40,14 +40,24 @@ tq service start
 tq service status
 ```
 
-`tq service start` launches the issue-tracker and Web server on fixed local
-loopback ports and writes discovery state to
-`$TQ_HOME/system/state.json`.
+`tq service start` tries these local ports by default.
 
-| Service | Port |
+| Service | Default port |
 | --- | ---: |
 | issue-tracker | `37651` |
 | web | `37653` |
+
+If either default port is in use, `tq service start` proposes alternative ports
+for both services. Review the addresses and enter `y` to accept them.
+To accept without a prompt, run `tq service start -y`.
+
+After startup, check the `PORT` column for `issue-tracker` and `web` in
+`tq service status`. Run `tq web` to open the Web UI at the address recorded
+in `$TQ_HOME/system/state.json`.
+
+If the tracker address changes, a running orchestrator keeps using the old
+address. Run `tq orchestrator stop` followed by `tq orchestrator start` to
+connect it to the new tracker address.
 
 To enable agent execution, apply its separate migration and start it explicitly:
 
