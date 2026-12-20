@@ -94,9 +94,7 @@ func TestManagedWritableRoots(t *testing.T) {
 	}
 	project := filepath.Dir(repo.Path)
 	path := filepath.Join(project, "worktrees", "issue-1")
-	if err := repo.add(ctx, path, "task/1", repo.DefaultBranch); err != nil {
-		t.Fatal(err)
-	}
+	run(t, repo.Path, "worktree", "add", "--no-track", "-b", "task/1", path, "refs/remotes/origin/"+repo.DefaultBranch)
 	roots, err := WritableRoots(ctx, path)
 	if err != nil {
 		t.Fatal(err)
