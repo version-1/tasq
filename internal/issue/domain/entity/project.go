@@ -59,6 +59,19 @@ func ValidBase(base string) bool {
 	return true
 }
 
+// Git may echo a remote with embedded user information or query tokens.
+// Keep the diagnostic without exposing the URL to project readers.
+var diagnosticURL = regexp.MustCompile(`(?i)(https?|ssh)://[^\s]+`)
+var diagnosticSecret = regexp.MustCompile(`(?i)-----BEGIN [A-Z ]*PRIVATE KEY-----|authorization\s*:|(?:token|password)\s*[:=]`)
+
+func projectFailureReason(raw string) string {
+	reason := strings.TrimSpace(raw)
+	if diagnosticSecret.MatchString(reason) {
+		return "Project operation failed (sensitive details omitted)"
+	}
+	return diagnosticURL.ReplaceAllString(reason, "[remote]")
+}
+
 var ErrProjectTransition = errors.New("invalid or stale project operation")
 
 type ProjectAction struct {
@@ -70,7 +83,7 @@ type ProjectAction struct {
 // ApplyAction computes a new snapshot. Revision identifies the specific request,
 // including retries which revisit the same state.
 func (p Project) ApplyAction(a ProjectAction) (Project, error) {
-	reason := strings.TrimSpace(a.FailureReason)
+	reason := projectFailureReason(a.FailureReason)
 	if p.Remote == "" || p.Revision != a.Revision || (a.Action == "fail") != (reason != "") {
 		return Project{}, ErrProjectTransition
 	}

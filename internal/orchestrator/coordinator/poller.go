@@ -182,6 +182,10 @@ func (p *Poller) runPoll(ctx context.Context, reason string) {
 	}
 }
 
+func legacyDispatchAllowed(project entity.Project) bool {
+	return project.Remote == "" && project.Status == entity.ProjectReady
+}
+
 var errSkipProject = errors.New("project unavailable to legacy worker")
 
 func (p *Poller) queueIssue(ctx context.Context, issue entity.Issue) (run.Run, error) {
@@ -191,7 +195,7 @@ func (p *Poller) queueIssue(ctx context.Context, issue entity.Issue) (run.Run, e
 		return run.Run{}, fmt.Errorf("fetch project %d for %s: %w", issue.ProjectID, identifier, err)
 	}
 	// This worker still prepares worktrees from legacy checkouts.
-	if project.Remote != "" || project.Status != entity.ProjectReady {
+	if !legacyDispatchAllowed(project) {
 		return run.Run{}, errSkipProject
 	}
 	definition, err := p.workflow.Resolve(ctx, project.ID)

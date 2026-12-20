@@ -61,7 +61,7 @@ func TestManagedProjectLifecycle(t *testing.T) {
 		t.Helper()
 		body := fmt.Sprintf(`{"action":%q,"revision":%d}`, name, p.Revision)
 		if name == "fail" {
-			body = strings.TrimSuffix(body, "}") + `,"failureReason":"fetch failed"}`
+			body = strings.TrimSuffix(body, "}") + `,"failureReason":"fetch failed https://user:secret@example.org/repo"}`
 		}
 		if want == "" {
 			request("POST", path+"/operations", body, 409)
@@ -69,7 +69,7 @@ func TestManagedProjectLifecycle(t *testing.T) {
 		}
 		prev := p
 		p = request("POST", path+"/operations", body, 200)
-		if p.Status != want || p.Revision != prev.Revision+1 || (name == "fail") != (p.FailureReason == "fetch failed") {
+		if p.Status != want || p.Revision != prev.Revision+1 || (name == "fail") != (p.FailureReason == "fetch failed [remote]") {
 			t.Fatalf("%s: %+v", name, p)
 		}
 		request("POST", path+"/operations", body, 409)
