@@ -16,17 +16,25 @@ tq service start
 tq service status
 ```
 
-Open the Web UI after services are running.
+The [default ports](../getting-started/install.md) are `37651` for `issue-tracker` and `37653` for `web`.
+
+If either default port is in use, `tq service start` proposes alternative ports
+for both services. Review the addresses and enter `y` to accept them.
+To accept without a prompt, run `tq service start -y`.
+
+In `tq service status`, check that `issue-tracker` and `web` are both `running`
+and note their ports in the `PORT` column. An old bookmark may point to
+another service. Open the current Web UI with this command.
 
 ```sh
 tq web
 ```
 
-## Runtime Ports
+If the tracker address changes, a running orchestrator keeps using the old
+address. Run `tq orchestrator stop` followed by `tq orchestrator start` to
+connect it to the new tracker address.
 
-Host-only service mode uses fixed local ports. See [Installation](../getting-started/install.md) for the port table.
-
-Discovery metadata is written to `$TQ_HOME/system/state.json`, and logs are written under `$TQ_HOME/system/log/`.
+Tasq records the addresses in `$TQ_HOME/system/state.json` and writes logs under `$TQ_HOME/system/log/`.
 
 ## Troubleshooting
 
