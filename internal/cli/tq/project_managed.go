@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -17,12 +18,32 @@ import (
 	"github.com/version-1/tasq/internal/managed"
 )
 
-func origin(ctx context.Context, dir string) string {
-	out, err := exec.CommandContext(ctx, "git", "-C", dir, "config", "--local", "--get", "remote.origin.url").Output()
-	if err != nil {
-		return ""
+func projectFlag(fs *flag.FlagSet) *string {
+	var key string
+	fs.Func("project", "project slug", func(value string) error {
+		if strings.TrimSpace(value) == "" {
+			return errors.New("project slug cannot be empty")
+		}
+		key = value
+		return nil
+	})
+	return &key
+}
+
+func origin(ctx context.Context, dir string) (string, error) {
+	cmd := exec.CommandContext(ctx, "git", "-C", dir, "config", "--local", "--get", "remote.origin.url")
+	cmd.Env = append(os.Environ(), "LC_ALL=C")
+	out, err := cmd.Output()
+	if err == nil {
+		return strings.TrimSuffix(string(out), "\n"), nil
 	}
-	return strings.TrimSuffix(string(out), "\n")
+	// Only an absent key or a directory outside Git permits saved selection.
+	var exit *exec.ExitError
+	if errors.As(err, &exit) && (exit.ExitCode() == 1 && len(exit.Stderr) == 0 || strings.TrimSpace(string(exit.Stderr)) == "fatal: --local can only be used inside a git repository") {
+		return "", nil
+	}
+	// Git diagnostics may include credentials from the repository configuration.
+	return "", errors.New("cannot read Git origin; check Git and repository configuration")
 }
 
 func (a app) projectAdd(ctx context.Context, args []string, cfg config) error {
@@ -51,7 +72,10 @@ func (a app) projectAdd(ctx context.Context, args []string, cfg config) error {
 		if strings.Contains(remote, "://") {
 			return usageError("%s", err)
 		}
-		remote = origin(ctx, remote)
+		remote, err = origin(ctx, remote)
+		if err != nil {
+			return err
+		}
 		if remote == "" {
 			return usageError("cannot resolve repository origin")
 		}
@@ -134,7 +158,10 @@ func (a app) inferProject(ctx context.Context, projects []entity.Project) (strin
 		slug, _, _ := strings.Cut(rel, string(filepath.Separator))
 		return slug, nil
 	}
-	remote := origin(ctx, cwd)
+	remote, err := origin(ctx, cwd)
+	if err != nil {
+		return "", err
+	}
 	match := ""
 	for _, p := range projects {
 		if remote != "" && p.Remote == remote {
@@ -159,7 +186,7 @@ func (a app) inferProject(ctx context.Context, projects []entity.Project) (strin
 
 func (a app) managedCommand(ctx context.Context, action string, args []string, cfg config) error {
 	fs := newFlagSet("project " + action)
-	key := fs.String("project", "", "project slug")
+	key := projectFlag(fs)
 	var yes, global bool
 	var patch string
 	if action == "purge" {
@@ -176,6 +203,9 @@ func (a app) managedCommand(ctx context.Context, action string, args []string, c
 		return usageError("specify one project")
 	}
 	if fs.NArg() == 1 {
+		if fs.Arg(0) == "" {
+			return usageError("project slug cannot be empty")
+		}
 		*key = fs.Arg(0)
 	}
 	if global {

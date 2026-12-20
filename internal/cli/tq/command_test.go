@@ -1625,6 +1625,17 @@ func TestProjectAddCheckRemoveAgainstIssueTrackerAPI(t *testing.T) {
 	run("Project: demo-project", "project", "status", "--project", "demo-project")
 	t.Chdir(home)
 	run("Project: demo-project", "project", "status")
+	for _, args := range [][]string{{"project", "status", "--project", ""}, {"issue", "create", "--title", "wrong", "--project="}, {"issue", "list", "--project", ""}} {
+		_, stderr, code := runCLI(t, append([]string{"--api-url", server.URL}, args...))
+		if code != 2 || !strings.Contains(stderr, "cannot be empty") {
+			t.Fatal(args, code, stderr)
+		}
+	}
+	t.Setenv("PATH", t.TempDir())
+	_, stderr, code = runCLI(t, []string{"--api-url", server.URL, "project", "status"})
+	if code == 0 || !strings.Contains(stderr, "cannot read Git origin") {
+		t.Fatal(code, stderr)
+	}
 	p, err := issueStore.ProjectByKey(ctx, "other")
 	if err != nil {
 		t.Fatal(err)

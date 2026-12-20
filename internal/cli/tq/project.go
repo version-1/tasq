@@ -166,7 +166,7 @@ func (a app) workflowAdd(ctx context.Context, args []string, cfg config) error {
 
 func (a app) projectCheck(ctx context.Context, args []string, cfg config) error {
 	fs := newFlagSet("project check")
-	key := fs.String("project", "", "project slug")
+	key := projectFlag(fs)
 	if err := fs.Parse(args); err != nil || fs.NArg() > 1 || fs.NArg() == 1 && *key != "" {
 		return usageError("usage: tq project check [project-key]")
 	}

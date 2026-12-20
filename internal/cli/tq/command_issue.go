@@ -45,7 +45,7 @@ func (a app) routeIssue(ctx context.Context, args []string, cfg config) error {
 
 func (a app) issueList(ctx context.Context, args []string, cfg config) error {
 	fs := newFlagSet("issue list")
-	projectKey := fs.String("project", "", "project key")
+	projectKey := projectFlag(fs)
 	if err := fs.Parse(args); err != nil {
 		return usageError("%s", err)
 	}
@@ -91,7 +91,7 @@ func (a app) issueCreate(ctx context.Context, args []string, cfg config) error {
 	assignee := fs.String("assignee", "", "issue assignee")
 	attach := fs.String("attach", "", "image attachment path")
 	dependency := fs.String("dependency", "", "comma-separated dependency issue IDs")
-	projectKey := fs.String("project", "", "project key")
+	projectKey := projectFlag(fs)
 	if err := fs.Parse(args); err != nil {
 		return usageError("%s", err)
 	}
