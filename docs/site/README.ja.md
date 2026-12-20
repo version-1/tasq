@@ -84,6 +84,31 @@ Docusaurus は英語を default locale、日本語を追加 locale として設�
 
 Docusaurus page では、英語 source を `docs/site/docs/` に置き、日本語 localized page を `docs/site/i18n/ja/docusaurus-plugin-content-docs/current/` に置きます。
 
+## ブログ記事
+
+英語の原文を `blog/2026-01-01-example.md` に、日本語訳を
+`i18n/ja/docusaurus-plugin-content-blog/2026-01-01-example.md` に置きます。
+言語を切り替えても同じ記事を開けるように、ファイル名と `slug` は英日で揃えます。
+タイトルと本文は翻訳します。
+
+```md
+---
+title: 記事の例
+slug: example
+---
+
+記事の概要です。
+
+<!-- truncate -->
+
+記事の本文です。
+```
+
+`docs/site/` で `npm run build` を実行し、続けて `npm run serve` を実行します。
+ローカルサーバーで英語の **Blog**（`/tasq/blog`）と日本語の **ブログ**（`/tasq/ja/blog`）を開きます。
+各一覧でタイトルを選び、記事ページで言語を切り替えてください。
+記事がない場合も両言語の一覧を開けます。
+
 ## 編集ガイドライン
 
 - サイト設定は `docusaurus.config.ts` に置きます。
