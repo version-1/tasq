@@ -25,15 +25,25 @@ asks for confirmation.
 
 :::warning Service interruption and automatic migrations
 
-The update temporarily stops the issue-tracker, orchestrator, and Web services.
-It installs the release artifacts, verifies the newly installed `tq` binary,
-applies database migrations, and then restarts the services.
+`tq update` stops the Issue Tracker, orchestrator, and Web services. It installs
+the release artifacts, verifies the new `tq` binary, applies Issue Tracker
+migrations, and **starts only the Issue Tracker and Web**. The orchestrator
+remains stopped.
 
 Run the command only when a short interruption to the local services is
 acceptable. The `-y` option skips the confirmation for this interruption and
 the automatic migration.
 
 :::
+
+## Resume Agent Execution After Updating
+
+Apply any pending orchestrator migrations, then start the orchestrator separately.
+
+```sh
+tq migrate orchestrator
+tq orchestrator start
+```
 
 ## Skip Confirmation
 
@@ -43,8 +53,8 @@ Pass `-y` to run the same update without the confirmation prompt:
 tq update -y
 ```
 
-This option changes only the confirmation behavior. The command still stops
-and restarts the services and applies database migrations.
+`-y` only skips confirmation. To resume agent execution, start the orchestrator
+as described above.
 
 ## Install a Specific Version
 
