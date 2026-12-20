@@ -111,9 +111,22 @@ CREATE TABLE IF NOT EXISTS projects (
 	name TEXT NOT NULL,
 	description TEXT NOT NULL DEFAULT '',
 	location TEXT NOT NULL DEFAULT '',
+	remote TEXT NOT NULL DEFAULT '',
+	base TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT 'ready' CHECK(status IN ('pending','cloning','ready','failed','archived','deleting')),
+	failure_reason TEXT NOT NULL DEFAULT '',
+	operation TEXT NOT NULL DEFAULT '' CHECK(operation IN ('','clone','sync','purge')),
+	claimed INTEGER NOT NULL DEFAULT 0 CHECK(claimed IN (0,1)),
+	revision INTEGER NOT NULL DEFAULT 1,
 	created_at TEXT NOT NULL,
 	updated_at TEXT NOT NULL
 );
+
+CREATE TRIGGER projects_immutable_key
+BEFORE UPDATE OF key ON projects WHEN OLD.key <> NEW.key
+BEGIN
+    SELECT RAISE(ABORT, 'project key is immutable');
+END;
 
 CREATE INDEX IF NOT EXISTS projects_key_idx ON projects(key);
 

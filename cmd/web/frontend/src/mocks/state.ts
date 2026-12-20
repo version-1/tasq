@@ -101,10 +101,11 @@ export function listProjects(): Project[] {
 export function createProject(input: CreateProjectInput): Project | null {
   const key = input.key.trim();
   const name = input.name.trim();
-  const location = input.location.trim();
+  const location = input.location?.trim() ?? "";
+  const remote = input.remote?.trim() ?? "";
   const description = input.description?.trim() ?? "";
 
-  if (key === "" || name === "" || location === "") {
+  if (key === "" || name === "" || Boolean(location) === Boolean(remote)) {
     return null;
   }
 
@@ -119,6 +120,13 @@ export function createProject(input: CreateProjectInput): Project | null {
     name,
     description,
     location,
+    remote,
+    base: input.base ?? "",
+    status: remote ? "pending" : "ready",
+    operation: remote ? "clone" : "",
+    claimed: false,
+    revision: 1,
+    failureReason: "",
     workflowChecksum: "",
     createdAt: now,
     updatedAt: now,

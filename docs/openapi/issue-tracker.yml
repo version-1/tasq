@@ -51,6 +51,13 @@ paths:
       tags:
         - Projects
       summary: List projects.
+      parameters:
+        - name: includeArchived
+          in: query
+          description: Include archived and deleting projects.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Project list.
@@ -131,6 +138,32 @@ paths:
         "409":
           $ref: "#/components/responses/Error"
         "404":
+          $ref: "#/components/responses/Error"
+  /api/v1/projects/{id}/operations:
+    parameters:
+      - $ref: "#/components/parameters/ProjectID"
+    post:
+      tags: [Projects]
+      summary: Request or report a managed project operation.
+      description: Use the current revision. Workers claim clone, sync or purge once. Complete reports clone or sync success. Fail requires a sanitized failureReason. Purge requires an archived project and claim follows safety checks.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectAction"
+      responses:
+        "200":
+          description: Updated project.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
           $ref: "#/components/responses/Error"
   /api/v1/projects/{id}/check:
     parameters:
@@ -1105,6 +1138,13 @@ components:
         - name
         - description
         - location
+        - remote
+        - base
+        - status
+        - operation
+        - claimed
+        - revision
+        - failureReason
         - workflowChecksum
         - createdAt
         - updatedAt
@@ -1121,6 +1161,23 @@ components:
           type: string
         location:
           type: string
+        remote:
+          type: string
+        base:
+          type: string
+        status:
+          type: string
+          enum: [pending, cloning, ready, failed, archived, deleting]
+        operation:
+          type: string
+          enum: ["", clone, sync, purge]
+        claimed:
+          type: boolean
+        revision:
+          type: integer
+          format: int64
+        failureReason:
+          type: string
         workflowChecksum:
           type: string
         createdAt:
@@ -1134,8 +1191,12 @@ components:
       required:
         - key
         - name
-        - location
+      description: Supply either legacy location or a credential-free HTTPS or SSH remote. Managed projects start pending. Key is the immutable slug.
       properties:
+        remote:
+          type: string
+        base:
+          type: string
         key:
           type: string
           pattern: "^([A-Z][A-Z0-9_]{0,19}|[a-z][a-z0-9-]{0,63})$"
@@ -1146,12 +1207,25 @@ components:
           default: ""
         location:
           type: string
+    ProjectAction:
+      type: object
+      additionalProperties: false
+      required: [action, revision]
+      properties:
+        action:
+          type: string
+          enum: [claim, complete, fail, retry, sync, archive, restore, purge]
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+        failureReason:
+          type: string
     UpdateProjectInput:
       type: object
       properties:
-        key:
+        base:
           type: string
-          pattern: "^([A-Z][A-Z0-9_]{0,19}|[a-z][a-z0-9-]{0,63})$"
         name:
           type: string
         description:

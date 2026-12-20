@@ -12,16 +12,17 @@ import (
 )
 
 type IssueFilter struct {
-	States        []entity.Status
-	ProjectID     *int64
-	ProjectIDs    []int64
-	Priorities    []entity.Priority
-	Assignee      *string
-	Search        string
-	Limit         int
-	Offset        int
-	SortBy        IssueSortBy
-	SortDirection SortDirection
+	readyProjectOnly bool
+	States           []entity.Status
+	ProjectID        *int64
+	ProjectIDs       []int64
+	Priorities       []entity.Priority
+	Assignee         *string
+	Search           string
+	Limit            int
+	Offset           int
+	SortBy           IssueSortBy
+	SortDirection    SortDirection
 }
 
 type IssueList struct {
@@ -156,6 +157,9 @@ func issuePriorityOrderExpression() string {
 
 func (s *Store) issuesByFilterOrder(ctx context.Context, filter IssueFilter, orderClause string) (IssueList, error) {
 	clauses := []string{}
+	if filter.readyProjectOnly {
+		clauses = append(clauses, "projects.status = 'ready'")
+	}
 	args := []any{}
 	if len(filter.States) > 0 {
 		for _, status := range filter.States {

@@ -23,7 +23,7 @@ func changeRequestColumns() string {
 }
 
 func projectColumns() string {
-	return `id, key, name, description, location, COALESCE((SELECT checksum FROM project_workflows WHERE project_workflows.project_id = projects.id), ''), created_at, updated_at`
+	return `id, key, name, description, location, remote, base, status, failure_reason, operation, claimed, revision, COALESCE((SELECT checksum FROM project_workflows WHERE project_workflows.project_id = projects.id), ''), created_at, updated_at`
 }
 
 func projectWorkflowColumns() string {
@@ -117,7 +117,7 @@ func scanProject(row rowScanner) (entity.Project, error) {
 	var item entity.Project
 	var createdAt string
 	var updatedAt string
-	err := row.Scan(&item.ID, &item.Key, &item.Name, &item.Description, &item.Location, &item.WorkflowChecksum, &createdAt, &updatedAt)
+	err := row.Scan(&item.ID, &item.Key, &item.Name, &item.Description, &item.Location, &item.Remote, &item.Base, &item.Status, &item.FailureReason, &item.Operation, &item.Claimed, &item.Revision, &item.WorkflowChecksum, &createdAt, &updatedAt)
 	if err != nil {
 		return entity.Project{}, err
 	}
