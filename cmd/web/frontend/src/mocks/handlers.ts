@@ -1,9 +1,12 @@
+import { mockSettings } from "./settings";
 import { http, HttpResponse } from "msw";
 import type {
   CreateChangeRequestInput,
   AutoOKResultInput,
   CreateIssueInput,
   CreateProjectInput,
+  GlobalSettingsPatch,
+  ProjectAction,
   ErrorResponse as IssueTrackerErrorResponse,
   IssueStatesInput,
   IssueStatus,
@@ -32,6 +35,7 @@ import {
   listIssueStates,
   listIssues,
   listProjects,
+  mockOperation,
   updateIssue,
   updateProjectDocumentArtifact,
   resumeAutoOK,
@@ -53,8 +57,20 @@ export const handlers = [
     return jsonOk(buildSummary());
   }),
 
-  http.get(`${apiBase}/projects`, () => {
-    return jsonOk(listProjects());
+  ...["/settings", "/projects/:id/settings"].flatMap(path => [
+    http.get(apiBase + path, ({ params }) => jsonOk(mockSettings(numericParam(params.id)))),
+    http.patch(apiBase + path, async ({ params, request }) =>
+      jsonOk(mockSettings(numericParam(params.id), await request.json() as GlobalSettingsPatch))),
+  ]),
+
+  http.post(`${apiBase}/projects/:id/operations`, async ({ params, request }) => {
+    const project = mockOperation(numericParam(params.id), await request.json() as ProjectAction);
+    return project ? jsonOk(project) : jsonError("projects.conflict", "Stale project operation", 409);
+  }),
+
+  http.get(`${apiBase}/projects`, ({ request }) => {
+    const all = new URL(request.url).searchParams.get("includeArchived") === "true";
+    return jsonOk(listProjects().filter(p => all || !["archived", "deleting"].includes(p.status)));
   }),
 
   http.post(`${apiBase}/projects`, async ({ request }) => {
@@ -260,7 +276,7 @@ function jsonOk<T>(data: T, status = 200, meta: Record<string, unknown> = {}) {
   return HttpResponse.json({ data, meta }, { status });
 }
 
-function jsonError(code: string, message: string, status: 400 | 404 | 500) {
+function jsonError(code: string, message: string, status: 400 | 404 | 409 | 500) {
   const body: IssueTrackerErrorResponse = {
     error: { code, message },
     meta: {},

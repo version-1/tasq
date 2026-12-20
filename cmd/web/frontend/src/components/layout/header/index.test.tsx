@@ -50,7 +50,7 @@ function renderHeader() {
       <TabsProvider activeKey="issues">
         <Header
           activePage="issues"
-          canDeleteProject={true}
+          canManageProject={true}
           issueCount={1}
           language="en"
           projectName="Tasq"
@@ -100,20 +100,20 @@ describe("Header", () => {
     });
   });
 
-  it("opens project actions and selects project delete", async () => {
+  it("opens project actions and selects project management", async () => {
     const user = userEvent.setup();
-    const onDeleteProject = vi.fn();
+    const onManageProject = vi.fn();
     render(
       <MemoryRouter>
         <TabsProvider activeKey="issues">
           <Header
             activePage="issues"
-            canDeleteProject={true}
+            canManageProject={true}
             issueCount={1}
             language="en"
             projectName="Tasq"
             onAddTask={() => undefined}
-            onDeleteProject={onDeleteProject}
+            onManageProject={onManageProject}
             onLanguageChange={() => undefined}
           />
         </TabsProvider>
@@ -121,9 +121,9 @@ describe("Header", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "More project actions" }));
-    await user.click(screen.getByRole("menuitem", { name: "Delete project" }));
+    await user.click(screen.getByRole("menuitem", { name: "Manage project" }));
 
-    expect(onDeleteProject).toHaveBeenCalledTimes(1);
+    expect(onManageProject).toHaveBeenCalledTimes(1);
   });
 
   it("hides the conversation tab when execution is disabled", () => {
