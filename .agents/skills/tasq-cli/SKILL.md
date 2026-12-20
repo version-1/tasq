@@ -5,7 +5,7 @@ description: "Index for invoking the tq CLI: typed issue-tracker resources, allo
 
 # `tq` CLI index
 
-Use this skill to choose the smallest reference set for a `tq` task. Resource references define commands; use cases define ordered procedures. Pair with [[tq-orchestrator]] for dispatch policy: this skill covers CLI invocation only.
+Use this skill to choose the smallest reference set for a `tq` task. Resource references define commands; use cases define ordered procedures. Tasq Tools omits the optional [[tq-orchestrator]] skill. If it is unavailable, explain CLI usage only and leave dispatch to the caller.
 
 ## Shared rules
 

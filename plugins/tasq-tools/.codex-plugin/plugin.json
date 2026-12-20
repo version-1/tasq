@@ -1,0 +1,9 @@
+{
+  "name": "tasq-tools",
+  "version": "0.1.0",
+  "description": "Use the Tasq CLI, check Codex command permissions, and plan reviewable issues",
+  "skills": "./skills/",
+  "author": {
+    "name": "Tasq"
+  }
+}

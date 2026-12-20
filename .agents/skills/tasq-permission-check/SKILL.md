@@ -37,10 +37,10 @@ unknown managed or user-level policy layer.
    or remote state during a normal Tasq lifecycle.
 2. Confirm that `codex` and `jq` are available. If either is missing, report
    the missing dependency and stop.
-3. Run the bundled checker from the repository root:
+3. From the target repository root, set SKILL_DIR to the absolute directory containing this SKILL.md. Use the selected Rules file in place of the example if needed.
 
    ```sh
-   bash .agents/skills/tasq-permission-check/scripts/check-execpolicy.sh \
+   bash "$SKILL_DIR/scripts/check-execpolicy.sh" \
      --rules codex/rules/tasq-dev.rules
    ```
 

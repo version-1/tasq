@@ -4,7 +4,7 @@
 
 Queued issues are dependency-aware: the issue-tracker derives them from `GET /api/v1/queue` after excluding ready issues that still have active dependencies. Do not use `GET /api/v1/issues?states=ready` for dispatch wiring.
 
-For the full orchestration loop (hand-off rules, branch / worktree setup, status updates after dispatch), use [[tq-orchestrator]]. This file only covers the `tq` invocation.
+For the full orchestration loop (hand-off rules, branch / worktree setup, status updates after dispatch), use [[tq-orchestrator]]. That skill is distributed separately from Tasq Tools. Without it, limit guidance to the `tq` invocation and do not initiate dispatch.
 
 ## Invocation
 
