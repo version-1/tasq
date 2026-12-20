@@ -6,25 +6,25 @@ sidebar_position: 1
 
 # Workflow Configuration
 
-Managed projects resolve each field from built-in defaults, global DB settings and then project overrides. Changes apply to subsequent dispatches. Running agents keep their initial settings.
-
-```sh
-tqdev project settings --global
-tqdev project settings --project demo
-tqdev project settings --project demo --patch '{"before_run":"./scripts/prepare","hook_timeout_ms":30000}'
-```
-
-Use `null` to restore inheritance and an empty string to disable a hook. Both global and project concurrency limits apply.
+Tasq uses the project's `WORKFLOW.md` when present. If the file is absent, Tasq can use a stored project override. Changes apply to future dispatches. Running agents keep their initial settings.
 
 ## Hooks
 
-Hooks run in the issue checkout with a minimal environment. Prepare required variables in each script. Shell exports do not persist across processes. Hooks require Seatbelt on macOS or Bubblewrap on Linux.
+Add a `hooks` section to the YAML front matter of `WORKFLOW.md`. This example runs `echo` before each agent attempt and sets a 30-second limit for each hook.
 
-- `after_create` runs on creation and recreation. Failed initialization retries in the same checkout. Reusing an initialized checkout skips this hook.
-- `before_run` also runs on resume. Failure postpones launch for retry on a later poll.
-- Failures in `after_run` and in `before_remove` during retention cleanup or manual purge produce warnings. Tasq rechecks local changes before deletion.
-- Timeouts follow the same failure rules. Make scripts safe to retry.
+```yaml
+hooks:
+  before_run: echo "Preparing workspace"
+  timeout_ms: 30000
+```
 
-## Legacy settings
+Tasq runs each hook with `bash -lc` in the issue workspace. `hooks.timeout_ms` defaults to 60,000 milliseconds and must be a positive integer. Zero and negative values fail configuration validation.
 
-Tasq no longer generates, reads or synchronizes `WORKFLOW.md` automatically. Registration leaves `.gitignore` and `AGENTS.md` untouched. Agents can still follow existing `AGENTS.md` instructions. Legacy settings remain in the DB for migration and can be inspected with `tqdev workflow show --project demo`. Unmigrated projects are excluded from dispatch.
+A timeout has the same effect as a script failure.
+
+| Hook | When it runs | On failure or timeout |
+| --- | --- | --- |
+| `after_create` | Only when Tasq creates a new workspace | Tasq aborts creation and removes the partially created workspace directory. |
+| `before_run` | Before each agent attempt | Tasq aborts the current attempt before launching the agent. |
+| `after_run` | After each agent attempt | Tasq logs a warning and leaves the attempt result unchanged. |
+| `before_remove` | Before deletion if the workspace directory exists | Tasq logs a warning and continues cleanup. |
