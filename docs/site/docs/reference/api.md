@@ -32,7 +32,7 @@ Error responses use:
 | `POST` | `/api/v1/projects` | Create a project. |
 | `GET` | `/api/v1/projects/{id}` | Read a project. |
 | `PATCH` | `/api/v1/projects/{id}` | Update a project. |
-| `DELETE` | `/api/v1/projects/{id}` | Delete a project, issue-tracker descendants, and orchestrator runtime descendants unless a target run is running. |
+| `DELETE` | `/api/v1/projects/{id}` | [Permanently delete a project and its data](#project-deletion). |
 | `GET` | `/api/v1/projects/{id}/workflow` | Read stored workflow override. |
 | `PUT` | `/api/v1/projects/{id}/workflow` | Store workflow override. |
 | `DELETE` | `/api/v1/projects/{id}/workflow` | Remove workflow override. |
@@ -97,6 +97,13 @@ The orchestrator uses `POST /api/v1/issues/{id}/auto-ok-result` with the reserva
 1. Immediately before `turn/start`, set `phase` to `claim` to claim the reservation.
 2. Omit `phase` when reporting the result. An empty or omitted `error` records acceptance and increments `autoOkCount`. If still `ready`, the issue moves to `in_progress`. The fifth acceptance switches Auto OK off with `autoOkStopReason` set to `limit`.
 3. To report failure before acceptance, supply the reason in `error`. The count stays unchanged, Auto OK switches off with `autoOkStopReason` set to `error`, and the issue returns to `blocked`.
+
+## Project deletion {#project-deletion}
+
+`DELETE /api/v1/projects/{id}` returns `204` with no body on success. This permanently deletes the project, its issues, issue dependencies, comments, attachment records and files under the tracker home, and stored workflow overrides. The registered project directory and Git worktrees remain unchanged.
+
+- **Standalone tracker**: If the orchestrator database exists or the tracker cannot confirm its absence, the API returns `409` (`projects.delete.legacy_history_unavailable`). Preserve and verify the run history before cleaning up the old database and retrying.
+- **Embedded runstore**: If any run for the project is running, the API returns `409` (`projects.delete.running_runs`). Retry after the run finishes. On deletion, the tracker removes the project's runtime data before its issue-tracker records.
 
 ## Contract Sources
 

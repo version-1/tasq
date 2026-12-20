@@ -32,7 +32,7 @@ Issue Tracker は利用者向けの Tasq API です。プロジェクト、課�
 | `POST` | `/api/v1/projects` | project を作成します。 |
 | `GET` | `/api/v1/projects/{id}` | project を読みます。 |
 | `PATCH` | `/api/v1/projects/{id}` | project を更新します。 |
-| `DELETE` | `/api/v1/projects/{id}` | target run が running でない場合に、project、issue-tracker descendants、orchestrator runtime descendants を削除します。 |
+| `DELETE` | `/api/v1/projects/{id}` | [プロジェクトと関連データを完全に削除します](#project-deletion)。 |
 | `GET` | `/api/v1/projects/{id}/workflow` | stored workflow override を読みます。 |
 | `PUT` | `/api/v1/projects/{id}/workflow` | workflow override を保存します。 |
 | `DELETE` | `/api/v1/projects/{id}/workflow` | workflow override を削除します。 |
@@ -97,6 +97,13 @@ change request は、後続のエージェント実行で対応する追加作�
 1. `turn/start` の直前に `phase` を `claim` にして予約を確保します。
 2. 結果の報告では `phase` を省きます。`error` が空または未指定なら受理として記録し、`autoOkCount` を増やします。課題がまだ `ready` なら `in_progress` に移ります。5 回目で Auto OK はオフになります（`autoOkStopReason` は `limit`）。
 3. 受理前の失敗を報告する場合は `error` に理由を指定します。回数は増えず、Auto OK はオフになり（`autoOkStopReason` は `error`）、課題は `blocked` に戻ります。
+
+## プロジェクトの削除 {#project-deletion}
+
+`DELETE /api/v1/projects/{id}` はプロジェクトと、その配下の課題、課題間の依存関係、コメント、添付ファイルの記録と Issue Tracker のホーム配下にある添付ファイル本体、保存済みのワークフロー上書き設定を完全に削除します。登録先のディレクトリと Git の作業ツリーは変更しません。成功時は本文なしの `204` を返します。
+
+- **Issue Tracker を単独で起動した場合**、オーケストレーターのデータベースが存在するか、存在しないことを確認できないときは `409`（`projects.delete.legacy_history_unavailable`）を返します。実行履歴を保全して内容を確認してから、古いデータベースを整理し、再試行してください。
+- **組み込みの実行履歴ストア（runstore）を使う場合**、対象プロジェクトに実行中の処理があると `409`（`projects.delete.running_runs`）を返します。実行終了後に再試行してください。削除時は、対象の実行データを先に削除し、次に Issue Tracker の記録を削除します。
 
 ## コントラクトの参照先
 
