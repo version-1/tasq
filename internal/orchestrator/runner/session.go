@@ -192,6 +192,17 @@ func (s *session) createOrResumeThread(ctx context.Context, task Task) (string, 
 			"sandbox_workspace_write.exclude_tmpdir_env_var": true,
 		}
 	}
+	if task.Model != "" {
+		params["model"] = task.Model
+	}
+	if task.ReasoningEffort != "" {
+		config, _ := params["config"].(map[string]any)
+		if config == nil {
+			config = map[string]any{}
+			params["config"] = config
+		}
+		config["model_reasoning_effort"] = task.ReasoningEffort
+	}
 	var response struct {
 		Sandbox sandboxPolicy `json:"sandbox"`
 		Thread  struct {
@@ -241,8 +252,17 @@ func (s *session) startTurn(ctx context.Context, task Task, threadID string, pro
 func (s *session) waitTurn(ctx context.Context, timeout time.Duration, task Task, threadID string, turnID string) error {
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
+	var stalled <-chan time.Time
+	var idle *time.Timer
+	if task.StallTimeout > 0 {
+		idle = time.NewTimer(task.StallTimeout)
+		defer idle.Stop()
+		stalled = idle.C
+	}
 	for {
 		select {
+		case <-stalled:
+			return errors.New("stall_timeout")
 		case <-ctx.Done():
 			return ctx.Err()
 		case err := <-s.conn.Done():
@@ -255,6 +275,9 @@ func (s *session) waitTurn(ctx context.Context, timeout time.Duration, task Task
 			}
 			if message.Method == "" {
 				continue
+			}
+			if idle != nil {
+				idle.Reset(task.StallTimeout)
 			}
 			payload := string(message.Params)
 			emit(task, message.Method, "", payload)

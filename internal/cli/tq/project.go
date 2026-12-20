@@ -14,8 +14,6 @@ import (
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 )
 
-const workflowFileName = "WORKFLOW.md"
-
 type projectAddResult struct {
 	Project entity.Project `json:"project"`
 }
@@ -194,34 +192,7 @@ func (a app) projectCheck(ctx context.Context, args []string, cfg config) error 
 		return err
 	}
 
-	if project.Remote != "" {
-		return a.showManaged(cfg, project)
-	}
-	workflowPath := filepath.Join(project.Location, workflowFileName)
-	workflowContent, readErr := os.ReadFile(workflowPath)
-	items := []projectCheckItem{
-		checkWorkflowExists(readErr),
-	}
-	if readErr == nil {
-		items = append(items, checkWorkflowFrontMatter(workflowContent))
-		apiResult, err := a.client.checkProject(ctx, project.ID, string(workflowContent))
-		if err != nil {
-			return err
-		}
-		items = append(items, projectCheckItem{Name: "api.tq_usage", Passed: apiResult.Passed, Reason: apiResult.Reason})
-	} else {
-		items = append(items, projectCheckItem{Name: "workflow.front_matter", Passed: false, Reason: "WORKFLOW.md is missing"})
-		items = append(items, projectCheckItem{Name: "api.tq_usage", Passed: false, Reason: "WORKFLOW.md is missing"})
-	}
-	if err := writeProjectCheckItems(a.stdout, cfg.output, items); err != nil {
-		return err
-	}
-	for _, item := range items {
-		if !item.Passed {
-			return cliError{message: "project check failed", code: 1}
-		}
-	}
-	return nil
+	return a.showManaged(cfg, project)
 }
 
 func (a app) projectByKey(ctx context.Context, key string) (entity.Project, error) {

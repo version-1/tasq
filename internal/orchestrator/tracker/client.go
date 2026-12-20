@@ -293,6 +293,18 @@ func (c *Client) ProjectAction(ctx context.Context, id int64, action entity.Proj
 	return project, err
 }
 
+func (c *Client) MaxConcurrentAgents(ctx context.Context) (int, error) {
+	var view entity.SettingsView
+	if err := c.request(ctx, http.MethodGet, "/api/v1/settings", nil, &view); err != nil {
+		return 0, err
+	}
+	var limit int
+	if json.Unmarshal(view.Effective["max_concurrent_agents"], &limit) != nil || limit <= 0 {
+		return 0, fmt.Errorf("invalid concurrency")
+	}
+	return limit, nil
+}
+
 func (c *Client) ManagedRoot(ctx context.Context) (string, error) {
 	var settings struct {
 		Effective struct {

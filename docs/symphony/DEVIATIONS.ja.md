@@ -9,7 +9,7 @@ issue-tracker サービスが既にあるため、一部の実装方針は異な
 
 ## Managed Project 導入後の差分（#89）
 
-[Managed Project の設計](../design/managed-project.ja.md)は切り替え後に適用します。それまでは以下の削除とワークフローの記述が現行仕様です。
+[Managed Project の設計](../design/managed-project.ja.md) に従って実行します。旧 DB 設定は移行まで保持します。
 
 - 第5〜6章・第12章。リポジトリのワークフローファイルとその再読み込みを廃止し、設定とプロンプトを DB で管理します。割り当てごとに既定値、全体設定、プロジェクト設定の順に適用します。
 - 第7〜9章。実行の割り当てにはプロジェクトの準備状態も確認します。Orchestrator がベアクローンと作業ツリーを用意し、課題終了後も既定で7日間保持してローカル変更を保護します。プロジェクトの削除要求はアーカイブと保護条件付きの完全削除に分けます。
@@ -49,7 +49,7 @@ issue-tracker サービスに置くことで、依存関係の検証、cycle 防
 
 ## Workflow Front Matter Contract
 
-Tasq の `WORKFLOW.md` フロントマターは、Symphony のフロントマタースキーマの上に重ねた、小さな Tasq 固有の契約です。[WORKFLOW_CONTRACT.ja.md](WORKFLOW_CONTRACT.ja.md) を、サポート対象の全フィールド、検証規則、実行時の挙動の正典とします。
+旧 DB 設定の フロントマターは、Symphony のフロントマタースキーマの上に重ねた、小さな Tasq 固有の契約です。[WORKFLOW_CONTRACT.ja.md](WORKFLOW_CONTRACT.ja.md) を、サポート対象の全フィールド、検証規則、実行時の挙動の正典とします。
 
 次の表には、Symphony との差分、すなわち Tasq 拡張と Tasq がサポートしないフィールドだけを記載します。
 
@@ -62,7 +62,7 @@ Tasq の `WORKFLOW.md` フロントマターは、Symphony のフロントマタ
 
 Symphony との差分:
 
-- 有効な `WORKFLOW.md` は、課題のキュー投入または割り当て時にプロジェクトごとに解決されます。
+- 有効な DB 設定 は、課題のキュー投入または割り当て時にプロジェクトごとに解決されます。
   すでに実行中の作業に対する動的な監視と再読み込みは延期されています。
 - ワークフローパスの選択では、プロセスレベルの明示的なワークフローパスや cwd の既定値を使いません。
   Tasq はプロジェクトごとに有効なワークフローを解決します。優先順位は [ワークフロー設定](../site/i18n/ja/docusaurus-plugin-content-docs/current/guides/workflow-configuration.md) を参照してください。
@@ -233,20 +233,16 @@ Orchestrator 自体はプロジェクトを意識しません。単一の呼び�
 
 プロジェクト固有の振る舞いは、割り当て時に課題単位で解決されます。
 
-- **ワークスペースパス**: `Issue.ProjectID → Project.Location` と相対 `workspace.root` suffix
-  で解決されます（上記 "Workspace Creation Strategy" に記載）。
-- **プロンプトと hook**: 各プロジェクトが自身の `WORKFLOW.md` を所有します。Orchestrator は該当課題の
-  プロンプト構築と hook 実行時に、プロジェクトローカルのワークフローファイルを読み込みます。
+- 課題ごとに Managed の作業ツリーを用意し、DB からプロンプトとフックを取得します。
 - **ポーリング**: 単一の poll tick で全プロジェクトの候補を取得します。プロジェクトごとの
   `polling.interval_ms` はサポートされません。Orchestrator は 1 つのグローバル間隔を使います。
-- **並行数**: `agent.max_concurrent_agents` は全プロジェクト横断のグローバル上限です。プロジェクトごとの
-  並行数上限は現在サポートされていません。
+- DB の全体上限とプロジェクト上限を適用します。
 
 SPEC.md の以下のセクションと乖離します:
 
 | Section | Symphony の前提 | Tasq の振る舞い |
 | --- | --- | --- |
-| §5.1–5.2 | 1 プロセスに 1 つの `WORKFLOW.md` | プロジェクトごとに 1 つの `WORKFLOW.md`、課題単位で解決 |
+| §5.1–5.2 | 1 プロセスに 1 つの `WORKFLOW.md` | 課題単位で DB 設定を解決 |
 | §5.3.1 | `tracker.project_slug`（単数） | 使用しない。issue-tracker が全プロジェクトの課題を返す |
 | §4.1.8, §8.3 | 実行時状態と並行数は暗黙的に単一プロジェクトにスコープされる | flat なグローバル状態。プロジェクトごとの分割なし |
 | §8.1 | 1 つのワークフローからの 1 つの poll interval | 1 つのグローバルな poll interval。プロジェクトごとの interval は無視 |

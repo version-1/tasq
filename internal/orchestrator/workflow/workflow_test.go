@@ -1,6 +1,7 @@
 package workflow
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -361,4 +362,19 @@ Prompt
 	if workflow.PromptTemplate != "Prompt" {
 		t.Fatalf("prompt = %q", workflow.PromptTemplate)
 	}
+}
+
+func Load(path string) (Definition, error) {
+	if path == "" {
+		path = "WORKFLOW.md"
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return Definition{}, fmt.Errorf("missing_workflow_file: %w", err)
+	}
+	absPath, err := filepath.Abs(path)
+	if err != nil {
+		return Definition{}, fmt.Errorf("resolve workflow path: %w", err)
+	}
+	return ParseDefinition(absPath, raw, filepath.Dir(absPath))
 }

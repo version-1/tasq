@@ -45,6 +45,21 @@ func TestPurgeRechecksWorkAndPreservesRemote(t *testing.T) {
 	}
 	run(t, path, "push", "test", "refs/tags/local-only")
 	before := run(t, os.Getenv("UPSTREAM"), "show-ref")
+	if _, err := WritableRoots(ctx, path); err != nil {
+		t.Fatal(err)
+	}
+	cfg := settings(entity.DefaultSettings(os.Getenv("HOME")))
+	m.Settings = cfg
+	if hooksAvailable(t) {
+		cfg["before_remove"] = []byte(`"touch modified"`)
+		if err := m.Purge(ctx, p, trees); err == nil {
+			t.Fatal("ignored hook changes")
+		}
+		if err := os.Remove(filepath.Join(path, "modified")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg["before_remove"] = []byte(`"exit 1"`)
 	if err := m.Purge(ctx, p, trees); err != nil {
 		t.Fatal(err)
 	}

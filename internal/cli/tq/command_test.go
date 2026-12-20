@@ -2024,7 +2024,7 @@ func TestWorkflowRemoveRequiresProject(t *testing.T) {
 	}
 }
 
-func TestWorkflowShowResolvesPhysicalFile(t *testing.T) {
+func TestWorkflowShowIgnoresPhysicalFile(t *testing.T) {
 	ctx := context.Background()
 	issueStore, err := store.OpenMigrated(ctx, filepath.Join(t.TempDir(), "issue-tracker.sqlite"))
 	if err != nil {
@@ -2046,7 +2046,7 @@ func TestWorkflowShowResolvesPhysicalFile(t *testing.T) {
 	if _, err := issueStore.UpsertProjectWorkflow(ctx, entity.UpsertProjectWorkflowInput{
 		ProjectID:       project.ID,
 		FrontmatterJSON: `{}`,
-		Body:            "DB workflow should not win.",
+		Body:            "Stored workflow.",
 		Checksum:        strings.Repeat("a", 64),
 	}); err != nil {
 		t.Fatalf("upsert workflow: %v", err)
@@ -2056,11 +2056,8 @@ func TestWorkflowShowResolvesPhysicalFile(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("code=%d stderr=%s", code, stderr)
 	}
-	if !strings.Contains(stdout, "# Source: file ("+workflowPath+")") || !strings.Contains(stdout, "Run from file.") {
-		t.Fatalf("unexpected stdout: %s", stdout)
-	}
-	if strings.Contains(stdout, "DB workflow should not win.") {
-		t.Fatalf("file source did not take priority: %s", stdout)
+	if !strings.Contains(stdout, "Stored workflow.") || strings.Contains(stdout, "Run from file.") {
+		t.Fatal(stdout)
 	}
 }
 
@@ -2115,7 +2112,7 @@ func TestWorkflowShowResolvesDBWorkflow(t *testing.T) {
 	}
 }
 
-func TestWorkflowShowResolvesGlobalWorkflow(t *testing.T) {
+func TestWorkflowShowIgnoresGlobalWorkflow(t *testing.T) {
 	ctx := context.Background()
 	issueStore, err := store.OpenMigrated(ctx, filepath.Join(t.TempDir(), "issue-tracker.sqlite"))
 	if err != nil {
@@ -2130,17 +2127,14 @@ func TestWorkflowShowResolvesGlobalWorkflow(t *testing.T) {
 	}
 	home := t.TempDir()
 	t.Setenv(tqconfig.EnvHome, home)
-	globalPath := tqconfig.WorkflowPath(home)
+	globalPath := filepath.Join(home, "WORKFLOW.md")
 	if err := os.WriteFile(globalPath, []byte("# Global Workflow\n\nRun globally.\n"), 0o644); err != nil {
 		t.Fatalf("write global workflow: %v", err)
 	}
 
 	stdout, stderr, code := runCLI(t, []string{"--api-url", server.URL, "workflow", "show", "--project", "global-project"})
-	if code != 0 {
-		t.Fatalf("code=%d stderr=%s", code, stderr)
-	}
-	if !strings.Contains(stdout, "# Source: global ("+globalPath+")") || !strings.Contains(stdout, "Run globally.") {
-		t.Fatalf("unexpected stdout: %s", stdout)
+	if code == 0 || stdout != "" || !strings.Contains(stderr, "workflow not found") {
+		t.Fatal(code, stdout, stderr)
 	}
 }
 

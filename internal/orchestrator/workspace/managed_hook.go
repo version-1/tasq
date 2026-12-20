@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -13,6 +14,10 @@ import (
 // RunRemovalHook limits writes to the verified checkout. Never fall back to a
 // host shell when the platform sandbox is missing or fails to start.
 func RunRemovalHook(parent context.Context, script, path string, timeout time.Duration) error {
+	return RunManagedHook(parent, script, path, timeout, nil)
+}
+
+func RunManagedHook(parent context.Context, script, path string, timeout time.Duration, roots []string) error {
 	if strings.TrimSpace(script) == "" {
 		return nil
 	}
@@ -21,13 +26,23 @@ func RunRemovalHook(parent context.Context, script, path string, timeout time.Du
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":
-		const profile = `(version 1)
+		profile := `(version 1)
  (deny default)
  (allow process-exec process-fork file-read* sysctl-read mach-lookup)
  (allow file-write* (subpath (param "WORKTREE")) (literal "/dev/null"))`
-		cmd = exec.CommandContext(ctx, "/usr/bin/sandbox-exec", "-D", "WORKTREE="+path, "-p", profile, "/bin/bash", "--noprofile", "--norc", "-c", script)
+		args := []string{"-D", "WORKTREE=" + path}
+		for i, root := range roots {
+			key := fmt.Sprintf("ROOT%d", i)
+			args = append(args, "-D", key+"="+root)
+			profile += fmt.Sprintf("\n(allow file-write* (subpath (param %q)))", key)
+		}
+		cmd = exec.CommandContext(ctx, "/usr/bin/sandbox-exec", append(args, "-p", profile, "/bin/bash", "--noprofile", "--norc", "-c", script)...)
 	case "linux":
-		cmd = exec.CommandContext(ctx, "bwrap", "--die-with-parent", "--unshare-all", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", path, path, "--chdir", path, "/bin/bash", "--noprofile", "--norc", "-c", script)
+		args := []string{"--die-with-parent", "--unshare-all", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--bind", path, path}
+		for _, root := range roots {
+			args = append(args, "--bind", root, root)
+		}
+		cmd = exec.CommandContext(ctx, "bwrap", append(args, "--chdir", path, "/bin/bash", "--noprofile", "--norc", "-c", script)...)
 	default:
 		return errors.New("managed hook sandbox unavailable")
 	}

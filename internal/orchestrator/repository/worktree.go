@@ -15,6 +15,7 @@ import (
 
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 	"github.com/version-1/tasq/internal/orchestrator/runstore"
+	"github.com/version-1/tasq/internal/orchestrator/workflow"
 	"github.com/version-1/tasq/internal/orchestrator/workspace"
 )
 
@@ -48,6 +49,13 @@ func (w Worktrees) Prepare(ctx context.Context, p entity.Project, id int64) (wor
 		}
 		if err := verify(ctx, p, saved); err != nil {
 			return workspace.Workspace{}, err
+		}
+		if saved.CreationPending {
+			view, err := w.Settings.ProjectSettings(ctx, p.ID)
+			if err != nil {
+				return workspace.Workspace{}, err
+			}
+			return w.initialize(ctx, p, saved, view)
 		}
 		return workspace.Workspace{WorkspaceKey: filepath.Base(saved.Path), Path: saved.Path}, nil
 	}
@@ -83,14 +91,14 @@ func (w Worktrees) Prepare(ctx context.Context, p entity.Project, id int64) (wor
 	if err := repo.add(ctx, path, branch, base, false); err != nil {
 		return workspace.Workspace{}, err
 	}
-	saved = runstore.Worktree{IssueID: id, ProjectID: p.ID, Path: path, Branch: branch}
+	saved = runstore.Worktree{IssueID: id, ProjectID: p.ID, Path: path, Branch: branch, CreationPending: true}
 	// Finish recording a successful checkout even during shutdown.
 	saveCtx, finish := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer finish()
 	if err := w.Store.SaveWorktree(saveCtx, saved); err != nil {
 		return workspace.Workspace{}, fmt.Errorf("save worktree %s (%s): %w", path, branch, err)
 	}
-	return workspace.Workspace{WorkspaceKey: key, Path: path, CreatedNow: true}, nil
+	return w.initialize(ctx, p, saved, settings)
 }
 
 func (r Repository) add(ctx context.Context, path, branch, base string, restore bool) error {
@@ -152,7 +160,7 @@ func (w Worktrees) Validate(ctx context.Context, p entity.Project, id int64, pat
 	if err != nil {
 		return err
 	}
-	if saved.Path != path {
+	if saved.CreationPending || saved.Path != path {
 		return errPath
 	}
 	return verify(ctx, p, saved)
@@ -215,8 +223,39 @@ func (w Worktrees) restore(ctx context.Context, p entity.Project, s runstore.Wor
 	if base == "" {
 		base = repo.DefaultBranch
 	}
+	if err := w.Store.SetCreationPending(ctx, s.IssueID, true); err != nil {
+		return workspace.Workspace{}, err
+	}
 	if err := repo.add(ctx, s.Path, s.Branch, base, true); err != nil {
 		return workspace.Workspace{}, err
 	}
-	return workspace.Workspace{Path: s.Path, WorkspaceKey: key, CreatedNow: true}, nil
+	return w.initialize(ctx, p, s, cfg)
+}
+
+// A failed initialization remains pending across restarts. Never discard a
+// checkout (or its partial hook output) to retry creation.
+func (w Worktrees) initialize(ctx context.Context, p entity.Project, s runstore.Worktree, view entity.SettingsView) (workspace.Workspace, error) {
+	d, err := workflow.FromSettings(workflow.Definition{}, view.Effective)
+	if err != nil {
+		return workspace.Workspace{}, err
+	}
+	if script := d.Config.HookAfterCreate; script != "" {
+		if err := verify(ctx, p, s); err != nil {
+			return workspace.Workspace{}, err
+		}
+		roots, err := WritableRoots(ctx, s.Path)
+		if err != nil {
+			return workspace.Workspace{}, err
+		}
+		if err := workspace.RunManagedHook(ctx, script, s.Path, d.Config.HookTimeout, roots); err != nil {
+			return workspace.Workspace{}, fmt.Errorf("after_create: %w", err)
+		}
+		if err := verify(ctx, p, s); err != nil {
+			return workspace.Workspace{}, err
+		}
+	}
+	if err := w.Store.SetCreationPending(ctx, s.IssueID, false); err != nil {
+		return workspace.Workspace{}, err
+	}
+	return workspace.Workspace{Path: s.Path, WorkspaceKey: filepath.Base(s.Path), CreatedNow: true}, nil
 }

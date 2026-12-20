@@ -6,8 +6,8 @@ info:
     Optional loopback HTTP API exposed by the orchestrator for runtime inspection
     and manual refresh requests.
 
-    The server binds to `127.0.0.1` when enabled with `--port` or `server.port`
-    in `WORKFLOW.md`. Responses are returned as direct JSON payloads and do not
+    The server binds to `127.0.0.1` when enabled with `--port`.
+    Responses are returned as direct JSON payloads and do not
     use the issue-tracker `{ "data": ..., "meta": {} }` envelope.
 servers:
   - url: http://127.0.0.1:37652

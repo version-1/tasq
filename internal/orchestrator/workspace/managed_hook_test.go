@@ -32,6 +32,28 @@ func TestRemovalHookSandbox(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "other")); !os.IsNotExist(err) {
 		t.Fatalf("outside write: %v", err)
 	}
+	cache := filepath.Join(root, "cache")
+	if err := os.Mkdir(cache, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{"sibling", "tracker.db", "runs.db"} {
+		if err := os.WriteFile(filepath.Join(root, file), []byte("original"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	script := `touch ../cache/local || exit 1
+ for f in ../sibling ../tracker.db ../runs.db; do
+   if echo forbidden > "$f"; then exit 1; fi
+ done
+ exit 0`
+	if err := RunManagedHook(t.Context(), script, path, 5*time.Second, []string{cache}); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{"sibling", "tracker.db", "runs.db"} {
+		if data, err := os.ReadFile(filepath.Join(root, file)); err != nil || string(data) != "original" {
+			t.Fatal(file, string(data), err)
+		}
+	}
 	if err := RunRemovalHook(t.Context(), "sleep 5", path, 100*time.Millisecond); err != ErrHookTimeout {
 		t.Fatalf("timeout: %v", err)
 	}

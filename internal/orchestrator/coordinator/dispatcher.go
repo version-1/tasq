@@ -54,8 +54,9 @@ type WorkflowResolver interface {
 }
 
 type runClaim struct {
-	issueID int64
-	cancel  context.CancelFunc
+	projectID int64
+	issueID   int64
+	cancel    context.CancelFunc
 }
 
 type Dispatcher struct {
@@ -136,13 +137,24 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 		return nil
 	}
 	sort.SliceStable(queuedRuns, func(i, j int) bool {
+		// Retry failed preparation behind fresh work, oldest retry first.
+		if (queuedRuns[i].Error == "") != (queuedRuns[j].Error == "") {
+			return queuedRuns[i].Error == ""
+		}
+		if queuedRuns[i].Error != "" && !queuedRuns[i].UpdatedAt.Equal(queuedRuns[j].UpdatedAt) {
+			return queuedRuns[i].UpdatedAt.Before(queuedRuns[j].UpdatedAt)
+		}
 		if queuedRuns[i].CreatedAt.Equal(queuedRuns[j].CreatedAt) {
 			return queuedRuns[i].ID < queuedRuns[j].ID
 		}
 		return queuedRuns[i].CreatedAt.Before(queuedRuns[j].CreatedAt)
 	})
 
-	availableSlots := d.maxConcurrentRuns - runningCount - d.claimedCount()
+	limit, err := currentLimit(ctx, d.tracker, d.maxConcurrentRuns)
+	if err != nil {
+		return err
+	}
+	availableSlots := limit - runningCount - d.claimedCount()
 	if availableSlots <= 0 {
 		return nil
 	}
@@ -181,7 +193,7 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 		if err != nil {
 			log.Printf("managed sandbox validation failed run=%s: %v", queuedRun.RunID, err)
 		}
-		if project.Status != entity.ProjectReady || (project.Remote != "" && (err != nil || len(roots) == 0)) {
+		if project.Status != entity.ProjectReady || (project.Remote != "") != (d.managed != nil) || (project.Remote != "" && (err != nil || len(roots) == 0)) {
 			_, err := d.store.UpdateRunStatus(ctx, queuedRun.RunID, run.StatusCancelled, errSkipProject.Error())
 			d.release(queuedRun.RunID)
 			if err != nil {
@@ -197,6 +209,10 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 			d.release(queuedRun.RunID)
 			return fmt.Errorf("resolve workflow for project %d run %s: %w", issue.ProjectID, queuedRun.RunID, err)
 		}
+		if project.Remote != "" && d.projectAtLimit(issue.ProjectID, definition.Config.MaxConcurrentRuns) {
+			d.release(queuedRun.RunID)
+			continue
+		}
 		task, err := d.taskForRun(ctx, queuedRun, issue, definition)
 		if err != nil {
 			if issue.AutoOKPending {
@@ -209,9 +225,9 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 		d.wg.Add(1)
 		runCtx, cancel := context.WithCancel(d.runCtx)
 		d.mu.Lock()
-		d.claimed[queuedRun.RunID] = runClaim{queuedRun.IssueID, cancel}
+		d.claimed[queuedRun.RunID] = runClaim{issueID: queuedRun.IssueID, cancel: cancel, projectID: issue.ProjectID}
 		d.mu.Unlock()
-		go d.startRun(runCtx, queuedRun, task)
+		go d.startRun(runCtx, queuedRun, task, project)
 		availableSlots--
 	}
 	return nil
@@ -243,7 +259,7 @@ func (d *Dispatcher) Shutdown(ctx context.Context) error {
 	}
 }
 
-func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task runner.Task) {
+func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task runner.Task, project entity.Project) {
 	defer d.wg.Done()
 	defer d.release(storedRun.RunID)
 	autoOKDelivered := false
@@ -273,6 +289,30 @@ func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task ru
 		}
 	}()
 
+	// Leave the run queued on hook failure. The next poll re-resolves
+	// settings and retries before claiming continuation requests.
+	if err := workspace.RunManagedHook(runCtx, task.Hooks.BeforeRun, task.Workspace.Path, task.Hooks.Timeout, task.WritableRoots); err != nil {
+		log.Printf("before_run run=%s: %v", storedRun.RunID, err)
+		if _, saveErr := d.store.UpdateRunStatus(context.Background(), task.RunID, run.StatusQueued, "before_run: "+err.Error()); saveErr != nil {
+			log.Printf("record before_run failure: %v", saveErr)
+		}
+		d.recordEvent(storedRun.RunID, "before_run_failed", err.Error(), "")
+		return
+	}
+	if task.Hooks.BeforeRun != "" {
+		if err := d.refreshRoots(runCtx, project, &task); err != nil {
+			d.recordEvent(task.RunID, "before_run_failed", err.Error(), "")
+			return
+		}
+	}
+	if !task.AutoOK {
+		requests, err := d.claimContinuationChangeRequests(context.Background(), storedRun)
+		if err != nil {
+			log.Printf("claim change requests: %v", err)
+			return
+		}
+		task.ChangeRequests = requests
+	}
 	if _, err := d.store.UpdateRunStatus(context.Background(), storedRun.RunID, run.StatusRunning, ""); err != nil {
 		log.Printf("orchestrator dispatch update running failed run=%s: %v", storedRun.RunID, err)
 		if task.AutoOK {
@@ -289,7 +329,7 @@ func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task ru
 		logRunnerEvent(storedRun.RunID, event)
 		d.recordEvent(storedRun.RunID, event.EventType, event.Message, event.PayloadJSON)
 	}
-	result := d.runner.Run(runCtx, task)
+	result := d.runAgent(runCtx, task, project)
 	if task.AutoOK && !autoOKDelivered {
 		cause := result.Error
 		if cause == "" {
@@ -329,29 +369,25 @@ func (d *Dispatcher) taskForRun(ctx context.Context, storedRun run.Run, issue en
 	if issue.AutoOKPending && resumeThreadID == "" {
 		return runner.Task{}, errors.New("Auto OK requires a previous thread to resume")
 	}
-	var changeRequests []entity.ChangeRequest
-	if !issue.AutoOKPending {
-		changeRequests, err = d.claimContinuationChangeRequests(ctx, storedRun)
-	}
-	if err != nil {
-		return runner.Task{}, err
-	}
 	return runner.Task{
-		AutoOK:         issue.AutoOKPending,
-		Issue:          issue,
-		Attempt:        storedRun.Attempt,
-		RunID:          storedRun.RunID,
-		Workspace:      workspace.Workspace{Path: storedRun.Workspace, WorkspaceKey: issueIdentifier(storedRun.IssueID)},
-		PromptTemplate: definition.PromptTemplate,
-		TaskWorkPrompt: definition.Config.Tasq.TaskWorkPrompt,
-		TasqCommand:    d.tasqCommand,
-		ResumeThreadID: resumeThreadID,
-		ChangeRequests: changeRequests,
-		MaxTurns:       definition.Config.MaxTurns,
-		ContinueTurns:  definition.Config.ContinuationTurns && !issue.AutoOKPending,
-		Command:        definition.Config.CodexCommand,
-		ReadTimeout:    definition.Config.CodexReadTimeout,
-		TurnTimeout:    definition.Config.CodexTurnTimeout,
+		AutoOK:          issue.AutoOKPending,
+		Issue:           issue,
+		Attempt:         storedRun.Attempt,
+		RunID:           storedRun.RunID,
+		Workspace:       workspace.Workspace{Path: storedRun.Workspace, WorkspaceKey: issueIdentifier(storedRun.IssueID)},
+		PromptTemplate:  definition.PromptTemplate,
+		TaskWorkPrompt:  definition.Config.Tasq.TaskWorkPrompt,
+		TasqCommand:     d.tasqCommand,
+		ResumeThreadID:  resumeThreadID,
+		Hooks:           hookConfig(definition.Config),
+		Model:           definition.Config.Model,
+		ReasoningEffort: definition.Config.ReasoningEffort,
+		StallTimeout:    definition.Config.StallTimeout,
+		MaxTurns:        definition.Config.MaxTurns,
+		ContinueTurns:   definition.Config.ContinuationTurns && !issue.AutoOKPending,
+		Command:         definition.Config.CodexCommand,
+		ReadTimeout:     definition.Config.CodexReadTimeout,
+		TurnTimeout:     definition.Config.CodexTurnTimeout,
 	}, nil
 }
 
@@ -511,8 +547,54 @@ func (d *Dispatcher) release(runID string) {
 	d.mu.Unlock()
 }
 
+func (d *Dispatcher) projectAtLimit(id int64, limit int) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	count := 0
+	for _, claim := range d.claimed {
+		if claim.projectID == id {
+			count++
+		}
+	}
+	return limit > 0 && count >= limit
+}
+
 func (d *Dispatcher) claimedCount() int {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return len(d.claimed)
+}
+
+func (d *Dispatcher) refreshRoots(ctx context.Context, p entity.Project, task *runner.Task) error {
+	if p.Remote == "" {
+		return nil
+	}
+	if err := d.managed.Validate(ctx, p, task.Issue.ID, task.Workspace.Path); err != nil {
+		return err
+	}
+	roots, err := repository.WritableRoots(ctx, task.Workspace.Path)
+	if err != nil {
+		return err
+	}
+	task.WritableRoots = roots
+	return nil
+}
+
+func (d *Dispatcher) runAgent(ctx context.Context, task runner.Task, p entity.Project) runner.Result {
+	defer func() {
+		if task.Hooks.AfterRun == "" {
+			return
+		}
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), task.Hooks.Timeout)
+		defer cancel()
+		err := d.refreshRoots(cleanup, p, &task)
+		if err == nil {
+			err = workspace.RunManagedHook(cleanup, task.Hooks.AfterRun, task.Workspace.Path, task.Hooks.Timeout, task.WritableRoots)
+		}
+		if err != nil {
+			log.Printf("after_run run=%s: %v", task.RunID, err)
+			d.recordEvent(task.RunID, "after_run_failed", err.Error(), "")
+		}
+	}()
+	return d.runner.Run(ctx, task)
 }

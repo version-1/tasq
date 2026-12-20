@@ -6,51 +6,25 @@ sidebar_position: 1
 
 # Workflow Configuration
 
-Tasq はワークフロー文書を使って、エージェントがプロジェクトでどのように作業すべきかを定義します。ワークフローはプロジェクトローカルのファイル、保存済みのプロジェクト override、またはグローバル fallback から取得できます。
-
-## 解決順序
-
-```mermaid
-flowchart TD
-  Command[tq workflow show or dispatch] --> File{Project WORKFLOW.md exists?}
-  File -->|yes| FileWorkflow[Use project file]
-  File -->|no| Stored{Project workflow stored?}
-  Stored -->|yes| StoredWorkflow[Use database override]
-  Stored -->|no| Global{Global workflow exists?}
-  Global -->|yes| GlobalWorkflow[Use global fallback]
-  Global -->|no| Missing[No workflow configured]
-```
-
-利用可能な最初のソースが選ばれます。`tq workflow show` と orchestrator はどちらも、この順序でプロジェクトの有効なワークフローを解決します。
-
-## プロジェクトのワークフローファイル
-
-ワークフローをコードベースと一緒に管理したい場合は、リポジトリに `WORKFLOW.md` を置いてください。レビュー規則、検証コマンド、作業フローもプロジェクトと一緒にバージョン管理されるため、ローカル開発ではこれが最も簡単な方法です。
-
-## フロントマターとプロンプトテンプレート
-
-`WORKFLOW.md` の先頭には YAML フロントマターを置けます。その後には、エージェント向けの Markdown プロンプトテンプレートを記述します。フロントマターは機械可読なオーケストレーション設定であり、プロンプトテンプレートにはエージェントが読んで従う手順を記述します。
-
-サポートされるフィールド、検証規則、hook の挙動、プロンプトテンプレート変数は、正典である [Tasq Symphony Workflow Contract](https://github.com/version-1/tasq/blob/main/docs/symphony/WORKFLOW_CONTRACT.ja.md) で定義しています。
-
-## ワークフローが読み込まれるタイミング
-
-Tasq は、orchestrator がキューに入った作業を評価し、エージェント実行を準備するときに、プロジェクトごとの有効なワークフローを解決します。そのため、プロジェクトの `WORKFLOW.md` や保存済み override の変更は、その後に割り当てられる作業に反映されます。すでに実行中のエージェント実行には反映されません。
-
-`WORKFLOW.md` を編集したら、課題を `ready` に移動する前に `tq project check <key>` を実行し、プロジェクト設定を検証してください。
-
-## 保存済み override
-
-ローカルの `WORKFLOW.md` がなく、リポジトリを変更せずにマシンローカルなワークフローが必要な場合は、保存済み override を使います。ローカルの `WORKFLOW.md` がある場合は常にそちらが優先されるため、プロジェクトにファイルを残したまま保存済みワークフローで上書きすることはできません。
+Managed Project の実行設定は項目ごとに組み込みの既定値、DB の全体設定、プロジェクト設定の順で適用します。次の実行から変更が反映されます。実行中のエージェントは開始時の設定を使います。
 
 ```sh
-tq workflow add --project tasq --file machine-local-workflow.md
-tq workflow show --project tasq
-tq workflow remove --project tasq
+tqdev project settings --global
+tqdev project settings --project demo
+tqdev project settings --project demo --patch '{"before_run":"./scripts/prepare","hook_timeout_ms":30000}'
 ```
 
-保存済みワークフローを削除すると、解決順序における次の利用可能なソースが有効になります。
+`null` で上位の設定を継承し、空文字列で hook を無効にします。全体とプロジェクトの両方の同時実行数の上限が適用されます。
 
-## 実践的な指針
+## フック
 
-ワークフロー文書は運用に必要な内容に絞ってください。ブランチ方針、必須の検証、課題の同期、引き継ぎ条件を定義します。長い設計説明はワークフローファイルに書かず、関連ドキュメントへリンクしてください。
+フックは課題の作業ツリーで最小限の環境変数を使って実行します。必要な環境は各スクリプトで準備してください。シェルの export は後続プロセスには引き継がれません。macOS では Seatbelt、Linux では Bubblewrap が必要です。
+
+- `after_create` は新規作成・再作成時に実行します。失敗した初期化は同じ作業ツリーで再試行します。正常に初期化した作業ツリーの再利用時は実行しません。
+- `before_run` は再開時にも実行します。失敗すると起動を見送り、次のポーリングから再試行します。
+- `after_run` と自動・手動削除時の `before_remove` の失敗は警告として記録します。削除前には変更の有無を再確認します。
+- タイムアウトも失敗と同じ扱いです。再試行しても安全なスクリプトを用意してください。
+
+## 旧設定
+
+`WORKFLOW.md` は自動生成、読み込み、同期の対象外です。登録時に `.gitignore` や `AGENTS.md` を変更しません。既存の `AGENTS.md` は引き続き利用できます。移行前の DB 設定は保持され、`tqdev workflow show --project demo` で確認できます。未移行のプロジェクトには実行を割り当てません。

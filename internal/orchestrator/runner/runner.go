@@ -16,25 +16,28 @@ type Runner interface {
 }
 
 type Task struct {
-	WritableRoots     []string
-	AutoOK            bool
-	OnAutoOKStarting  func() error
-	OnAutoOKDelivered func() error
-	Issue             entity.Issue
-	Attempt           int
-	RunID             string
-	Workspace         workspace.Workspace
-	PromptTemplate    string
-	TaskWorkPrompt    *bool
-	TasqCommand       string
-	ResumeThreadID    string
-	ChangeRequests    []entity.ChangeRequest
-	MaxTurns          int
-	ContinueTurns     bool
-	Command           string
-	ReadTimeout       time.Duration
-	TurnTimeout       time.Duration
-	OnEvent           func(Event)
+	Model, ReasoningEffort string
+	StallTimeout           time.Duration
+	Hooks                  workspace.HookConfig
+	WritableRoots          []string
+	AutoOK                 bool
+	OnAutoOKStarting       func() error
+	OnAutoOKDelivered      func() error
+	Issue                  entity.Issue
+	Attempt                int
+	RunID                  string
+	Workspace              workspace.Workspace
+	PromptTemplate         string
+	TaskWorkPrompt         *bool
+	TasqCommand            string
+	ResumeThreadID         string
+	ChangeRequests         []entity.ChangeRequest
+	MaxTurns               int
+	ContinueTurns          bool
+	Command                string
+	ReadTimeout            time.Duration
+	TurnTimeout            time.Duration
+	OnEvent                func(Event)
 }
 
 type Result struct {

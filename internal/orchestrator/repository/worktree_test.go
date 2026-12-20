@@ -6,10 +6,13 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
+	"time"
 
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 	"github.com/version-1/tasq/internal/orchestrator/runstore"
+	"github.com/version-1/tasq/internal/orchestrator/workspace"
 )
 
 type settings entity.Settings
@@ -38,6 +41,17 @@ func TestWorktrees(t *testing.T) {
 		t.Fatal("started offline")
 	}
 	t.Setenv("DENY", "no")
+	if hooksAvailable(t) {
+		cfg["after_create"] = []byte(`"exit 1"`)
+		if _, err := w.Prepare(ctx, p, 1); err == nil {
+			t.Fatal("ignored failed creation")
+		}
+		pending, err := db.Worktree(ctx, 1)
+		if err != nil || !pending.CreationPending {
+			t.Fatal(pending, err)
+		}
+		cfg["after_create"] = []byte(`"test ! -e initialized && touch initialized"`)
+	}
 	first, err := w.Prepare(ctx, p, 1)
 	if err != nil || !first.CreatedNow || first.Path != filepath.Join(m.Root, "app", "worktrees", "issue-1") {
 		t.Fatal(first, err)
@@ -55,6 +69,7 @@ func TestWorktrees(t *testing.T) {
 		t.Fatal(again, err)
 	}
 	t.Setenv("DENY", "no")
+	cfg["after_create"] = json.RawMessage(`""`)
 	run(t, repo.Path, "branch", "new/2")
 	run(t, os.Getenv("UPSTREAM"), "branch", "new/3")
 	for _, id := range []int64{2, 3} {
@@ -118,4 +133,12 @@ func TestManagedWritableRoots(t *testing.T) {
 	if _, err := WritableRoots(ctx, path); !errors.Is(err, errPath) {
 		t.Fatal("accepted redirected cache", err)
 	}
+}
+
+func hooksAvailable(t *testing.T) bool {
+	if runtime.GOOS == "linux" && workspace.RunRemovalHook(t.Context(), "true", t.TempDir(), time.Second) != nil {
+		t.Log("bubblewrap unavailable; skipping integration with OS hooks")
+		return false
+	}
+	return true
 }
