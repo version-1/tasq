@@ -24,6 +24,8 @@ func (a app) routeIssue(ctx context.Context, args []string, cfg config) error {
 		return a.issueGet(ctx, args[1:], cfg)
 	case "create":
 		return a.issueCreate(ctx, args[1:], cfg)
+	case "auto-merge":
+		return a.autoMerge(ctx, args[1:], cfg)
 	case "update":
 		return a.issueUpdate(ctx, args[1:], cfg)
 	case "close":

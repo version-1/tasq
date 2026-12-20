@@ -742,3 +742,20 @@ func TestContinuationGuidanceUsesDevelopmentCommand(t *testing.T) {
 func boolPtr(value bool) *bool {
 	return &value
 }
+
+func TestAutoMergeReplacesContinuation(t *testing.T) {
+	task := Task{Issue: entity.Issue{ID: 42}, AutoMergeURL: "https://github.com/org/repo/pull/3", TasqCommand: "tqdev"}
+	prompt := continuationPrompt(task)
+	for _, want := range []string{task.AutoMergeURL, "#42", "tqdev", "merge commit", "fix CI", "resolve conflicts", "approvals", "blocked", "done"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("missing %q: %s", want, prompt)
+		}
+	}
+	if strings.Contains(prompt, "in_progress") {
+		t.Fatal(prompt)
+	}
+	task.VerifyMerge = true
+	if prompt := continuationPrompt(task); !strings.Contains(prompt, "NOT_MERGED") || strings.Contains(prompt, "fix CI") {
+		t.Fatal(prompt)
+	}
+}

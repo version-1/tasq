@@ -28,6 +28,7 @@ API URL resolution order is `--api-url`, `TQ_API_URL`, `$TQ_HOME/system/state.js
 | `tq issue list [--project <key>]` | List issues, optionally scoped to one project. |
 | `tq issue get <id>` | Show one issue. |
 | `tq issue create [--project <key>] --title <title>` | Create an issue. |
+| `tq issue auto-merge <id>` | Start Auto Merge for a review issue with a GitHub PR. Use `--status` to inspect or `--stop` to stop. Add `--orchestrator-url URL` to select the service. |
 | `tq issue update <id> [flags]` | Update issue fields. |
 | `tq issue watch [--interval <seconds>] [--seen-ttl <seconds>] [--verbose]` | Poll ready issues and emit JSON event envelopes. |
 | `tq issue close <id>` | Move an issue to `done`. |

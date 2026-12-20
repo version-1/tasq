@@ -250,6 +250,7 @@ func (p *Poller) queueIssue(ctx context.Context, issue entity.Issue) (run.Run, e
 		return run.Run{}, err
 	}
 	createdRun, err := p.store.CreateRun(ctx, runstore.CreateRunInput{
+		AutoMergeURL:   issue.AutoMergeURL,
 		IssueID:        issue.ID,
 		Workspace:      workspaceInfo.Path,
 		Attempt:        attempt,

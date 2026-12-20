@@ -68,6 +68,48 @@ paths:
                 $ref: "#/components/schemas/RefreshResponse"
         "503":
           $ref: "#/components/responses/Error"
+  /api/v1/{issue_identifier}/auto-merge:
+    parameters:
+      - $ref: "#/components/parameters/IssueIdentifier"
+    get:
+      operationId: getAutoMerge
+      responses:
+        "200":
+          description: Current availability or execution state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutoMergeResponse"
+        "409":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: changeAutoMerge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: [start, stop]
+      responses:
+        "200":
+          description: Request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AutoMergeResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
   /api/v1/{issue_identifier}:
     parameters:
       - $ref: "#/components/parameters/IssueIdentifier"
@@ -144,6 +186,13 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
   schemas:
+    AutoMergeResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: string
+          enum: [idle, pending, running, stopping, unverified, busy, invalid, no_session]
     HealthResponse:
       type: object
       required:

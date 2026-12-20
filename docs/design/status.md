@@ -123,3 +123,30 @@ follow the [app-server approval policy](../symphony/CODEX_APP_SERVER.md).
 The orchestrator reads `GET /api/v1/queue` and dispatches only issues in the endpoint's `queued` array. Dependency resolution remains in the issue-tracker so orchestrator workers do not duplicate queue eligibility logic.
 
 When runner or approval failures require human action, orchestrator flows may move a runnable issue to `blocked` and add a blocker comment. Operators can move the issue back to `ready` when the blocker is resolved.
+
+## Issue Auto Merge
+
+Use the Auto Merge switch on an In Review card or run `tq issue auto-merge <id>`.
+The orchestrator requires a resumable thread, no queued or running task, and a
+`pull_request` artifact matching `https://github.com/OWNER/REPO/pull/NUMBER`.
+The tracker stores the pending URL in `autoMergeUrl`. Only queue clients requesting
+`include_auto_merge=true` receive these review issues. The run keeps the original
+URL and checks it again before sending the instruction. Once the turn starts,
+the pending switch clears and Auto OK turns off to prevent a blocker from
+triggering an automatic reply. The card displays **Auto Merging**.
+
+The agent marks drafts ready, resolves conflicts, repairs CI, waits for required
+reviews and checks, then uses a merge commit. It confirms the merge before
+setting Done. The agent comments and sets Blocked when it cannot proceed.
+The orchestrator does the same on timeout, failure or recovery of an interrupted
+run. Existing turn and stall limits apply. There is no automatic replay.
+
+Use **Stop** or `tq issue auto-merge <id> --stop` to interrupt the run.
+A verification turn resumes the thread to check whether the merge already
+happened. It cannot retract a submitted GitHub request. Unmerged and unknown
+results stay in review. Check the PR manually before retrying an unverified
+result. Use `--status` to inspect the state. Supply `--orchestrator-url URL`
+after the ID when local service discovery is unavailable.
+
+Upgrade both databases with `tq migrate` and `tq migrate orchestrator`
+before starting the updated services.

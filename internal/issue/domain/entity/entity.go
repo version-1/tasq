@@ -130,6 +130,7 @@ type UpsertProjectWorkflowInput struct {
 
 type Issue struct {
 	StatusChangedAt  time.Time  `json:"statusChangedAt,omitzero"`
+	AutoMergeURL     string     `json:"autoMergeUrl,omitempty"`
 	AutoOK           bool       `json:"autoOk"`
 	AutoOKCount      int        `json:"autoOkCount"`
 	AutoOKPending    bool       `json:"autoOkPending"`
@@ -299,6 +300,7 @@ type CreateIssueInput struct {
 }
 
 type UpdateIssueInput struct {
+	AutoMergeURL  *string   `json:"autoMergeUrl,omitempty"`
 	AutoOK        *bool     `json:"autoOk,omitempty"`
 	Title         *string   `json:"title"`
 	Description   *string   `json:"description"`

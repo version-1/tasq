@@ -1,0 +1,1 @@
+ALTER TABLE runs ADD COLUMN auto_merge_url TEXT NOT NULL DEFAULT '';

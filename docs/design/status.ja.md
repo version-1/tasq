@@ -117,3 +117,26 @@ Auto OK が送るのは会話の入力です。コマンド実行・ファイル
 orchestrator は `GET /api/v1/queue` を読み、そのエンドポイントの `queued` 配列に含まれる課題だけを割り当てます。依存関係の解決は issue-tracker 側に残し、orchestrator worker がキュー投入可否のロジックを重複実装しないようにします。
 
 runner や承認の失敗によって人の対応が必要になった場合、orchestrator のフローは実行可能な課題を `blocked` に移し、blocker comment を追加することがあります。ブロッカーが解消されたら、運用者は課題を `ready` に戻せます。
+
+## Issue の Auto Merge
+
+In Review のカードで Auto Merge を ON にするか、`tq issue auto-merge <id>` を実行します。
+再開可能なスレッドがあり、待機中・実行中のタスクがなく、`pull_request` artifact に
+`https://github.com/OWNER/REPO/pull/NUMBER` が登録されている場合に実行できます。
+Tracker は送信待ちの URL を `autoMergeUrl` に保存し、`include_auto_merge=true` を指定した
+キューの利用者にだけ対象の review 課題を返します。Run は依頼時の URL を保持し、送信直前にも照合します。
+ターン開始時にスイッチを OFF にします。Blocked 時の自動返信を防ぐため Auto OK も OFF にし、
+カードには **Auto Merging** を表示します。
+
+Agent は Draft の解除、競合解消、CI の修正、必須レビューとチェックの完了待ちを行い、
+Merge commit でマージします。マージを確認してから Done にします。解決できない場合は
+原因をコメントし、Blocked にします。タイムアウト、異常終了、再起動時に検出した実行中断は
+Orchestrator が同様に処理します。既存のターンと無応答の時間制限を適用し、自動再送はしません。
+
+**中止** または `tq issue auto-merge <id> --stop` で実行を中断します。
+同じスレッドを再開してマージ結果だけを確認します。送信済みの GitHub のマージ要求は取り消せません。
+未マージと結果未確認の場合は In Review を維持します。結果未確認のときは、再実行前に PR を確認してください。
+状態は `--status` で確認できます。ローカルサービスを自動検出できない場合は ID の後に
+`--orchestrator-url URL` を指定します。
+
+更新後のサービスを起動する前に `tq migrate` と `tq migrate orchestrator` で両方の DB を更新してください。

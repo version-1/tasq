@@ -54,9 +54,10 @@ type WorkflowResolver interface {
 }
 
 type runClaim struct {
-	projectID int64
-	issueID   int64
-	cancel    context.CancelFunc
+	delivered, stopping bool
+	projectID           int64
+	issueID             int64
+	cancel              context.CancelFunc
 }
 
 type Dispatcher struct {
@@ -170,7 +171,12 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 			d.release(queuedRun.RunID)
 			return fmt.Errorf("fetch issue %d for run %s: %w", queuedRun.IssueID, queuedRun.RunID, err)
 		}
-		if issue.Status != entity.StatusReady && issue.Status != entity.StatusInProgress {
+		if queuedRun.AutoMergeURL != "" && (issue.ReviewPR() != queuedRun.AutoMergeURL || issue.AutoMergeURL != queuedRun.AutoMergeURL) {
+			d.failRun(queuedRun, "Auto Merge target changed")
+			d.release(queuedRun.RunID)
+			continue
+		}
+		if queuedRun.AutoMergeURL == "" && issue.Status != entity.StatusReady && issue.Status != entity.StatusInProgress {
 			_, err := d.store.UpdateRunStatus(ctx, queuedRun.RunID, run.StatusCancelled, "issue is no longer ready")
 			d.release(queuedRun.RunID)
 			if err != nil {
@@ -194,6 +200,11 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 			log.Printf("managed sandbox validation failed run=%s: %v", queuedRun.RunID, err)
 		}
 		if project.Status != entity.ProjectReady || (project.Remote != "") != (d.managed != nil) || (project.Remote != "" && (err != nil || len(roots) == 0)) {
+			if queuedRun.AutoMergeURL != "" {
+				d.failRun(queuedRun, errSkipProject.Error())
+				d.release(queuedRun.RunID)
+				continue
+			}
 			_, err := d.store.UpdateRunStatus(ctx, queuedRun.RunID, run.StatusCancelled, errSkipProject.Error())
 			d.release(queuedRun.RunID)
 			if err != nil {
@@ -203,7 +214,9 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 		}
 		definition, err := d.workflowResolver.Resolve(ctx, issue.ProjectID)
 		if err != nil {
-			if issue.AutoOKPending {
+			if queuedRun.AutoMergeURL != "" {
+				d.failRun(queuedRun, err.Error())
+			} else if issue.AutoOKPending {
 				d.failAutoOKRun(ctx, queuedRun, issue, err)
 			}
 			d.release(queuedRun.RunID)
@@ -215,7 +228,9 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 		}
 		task, err := d.taskForRun(ctx, queuedRun, issue, definition)
 		if err != nil {
-			if issue.AutoOKPending {
+			if queuedRun.AutoMergeURL != "" {
+				d.failRun(queuedRun, err.Error())
+			} else if issue.AutoOKPending {
 				d.failAutoOKRun(ctx, queuedRun, issue, err)
 			}
 			d.release(queuedRun.RunID)
@@ -263,6 +278,9 @@ func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task ru
 	defer d.wg.Done()
 	defer d.release(storedRun.RunID)
 	autoOKDelivered := false
+	if task.AutoMergeURL != "" {
+		d.mergeCallbacks(&task)
+	}
 	if task.AutoOK {
 		task.OnAutoOKStarting = func() error {
 			if err := claimAutoOK(context.Background(), d.tracker, task.Issue); err != nil {
@@ -292,6 +310,10 @@ func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task ru
 	// Leave the run queued on hook failure. The next poll re-resolves
 	// settings and retries before claiming continuation requests.
 	if err := workspace.RunManagedHook(runCtx, task.Hooks.BeforeRun, task.Workspace.Path, task.Hooks.Timeout, task.WritableRoots); err != nil {
+		if task.AutoMergeURL != "" {
+			d.failRun(storedRun, err.Error())
+			return
+		}
 		log.Printf("before_run run=%s: %v", storedRun.RunID, err)
 		if _, saveErr := d.store.UpdateRunStatus(context.Background(), task.RunID, run.StatusQueued, "before_run: "+err.Error()); saveErr != nil {
 			log.Printf("record before_run failure: %v", saveErr)
@@ -301,11 +323,15 @@ func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task ru
 	}
 	if task.Hooks.BeforeRun != "" {
 		if err := d.refreshRoots(runCtx, project, &task); err != nil {
+			if task.AutoMergeURL != "" {
+				d.failRun(storedRun, err.Error())
+				return
+			}
 			d.recordEvent(task.RunID, "before_run_failed", err.Error(), "")
 			return
 		}
 	}
-	if !task.AutoOK {
+	if !task.AutoOK && task.AutoMergeURL == "" {
 		requests, err := d.claimContinuationChangeRequests(context.Background(), storedRun)
 		if err != nil {
 			log.Printf("claim change requests: %v", err)
@@ -340,7 +366,7 @@ func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task ru
 		}
 		result = runner.Result{Status: run.StatusFailed, Error: cause}
 	}
-	if runCtx.Err() != nil && d.runCtx.Err() == nil {
+	if task.AutoMergeURL == "" && runCtx.Err() != nil && d.runCtx.Err() == nil {
 		result = runner.Result{Status: run.StatusCancelled, Error: "project archived"}
 	}
 	if result.Status == "" {
@@ -366,10 +392,14 @@ func (d *Dispatcher) taskForRun(ctx context.Context, storedRun run.Run, issue en
 	} else if err != nil {
 		return runner.Task{}, fmt.Errorf("read resume thread id for issue %d run %s: %w", storedRun.IssueID, storedRun.RunID, err)
 	}
+	if storedRun.AutoMergeURL != "" && resumeThreadID == "" {
+		return runner.Task{}, errors.New("Auto Merge requires a previous thread")
+	}
 	if issue.AutoOKPending && resumeThreadID == "" {
 		return runner.Task{}, errors.New("Auto OK requires a previous thread to resume")
 	}
 	return runner.Task{
+		AutoMergeURL:    storedRun.AutoMergeURL,
 		AutoOK:          issue.AutoOKPending,
 		Issue:           issue,
 		Attempt:         storedRun.Attempt,
@@ -384,7 +414,7 @@ func (d *Dispatcher) taskForRun(ctx context.Context, storedRun run.Run, issue en
 		ReasoningEffort: definition.Config.ReasoningEffort,
 		StallTimeout:    definition.Config.StallTimeout,
 		MaxTurns:        definition.Config.MaxTurns,
-		ContinueTurns:   definition.Config.ContinuationTurns && !issue.AutoOKPending,
+		ContinueTurns:   definition.Config.ContinuationTurns && !issue.AutoOKPending && storedRun.AutoMergeURL == "",
 		Command:         definition.Config.CodexCommand,
 		ReadTimeout:     definition.Config.CodexReadTimeout,
 		TurnTimeout:     definition.Config.CodexTurnTimeout,
@@ -448,11 +478,12 @@ func (d *Dispatcher) blockRunnableIssue(ctx context.Context, storedRun run.Run, 
 		log.Printf("orchestrator dispatch fetch issue failed run=%s issue=%d: %v", storedRun.RunID, storedRun.IssueID, err)
 		return
 	}
-	if !shouldBlockFailedRunIssue(issue.Status) {
+	merge := storedRun.AutoMergeURL != ""
+	if (merge && issue.Status != entity.StatusReview) || (!merge && !shouldBlockFailedRunIssue(issue.Status)) {
 		return
 	}
 	blocked := entity.StatusBlocked
-	if _, err := d.tracker.UpdateIssue(ctx, storedRun.IssueID, entity.UpdateIssueInput{Status: &blocked}); err != nil {
+	if _, err := d.tracker.UpdateIssue(ctx, storedRun.IssueID, failureUpdate(blocked, merge)); err != nil {
 		log.Printf("orchestrator dispatch block issue failed run=%s issue=%d: %v", storedRun.RunID, storedRun.IssueID, err)
 		return
 	}
@@ -464,6 +495,15 @@ func (d *Dispatcher) blockRunnableIssue(ctx context.Context, storedRun run.Run, 
 	}); err != nil {
 		log.Printf("orchestrator dispatch comment issue failure failed run=%s issue=%d: %v", storedRun.RunID, storedRun.IssueID, err)
 	}
+}
+
+func failureUpdate(status entity.Status, merge bool) entity.UpdateIssueInput {
+	input := entity.UpdateIssueInput{Status: &status}
+	if merge {
+		off := false
+		input.AutoOK = &off
+	}
+	return input
 }
 
 func shouldBlockFailedRunIssue(status entity.Status) bool {
@@ -596,5 +636,9 @@ func (d *Dispatcher) runAgent(ctx context.Context, task runner.Task, p entity.Pr
 			d.recordEvent(task.RunID, "after_run_failed", err.Error(), "")
 		}
 	}()
-	return d.runner.Run(ctx, task)
+	result := d.runner.Run(ctx, task)
+	if task.AutoMergeURL != "" {
+		return d.finishMerge(task, result)
+	}
+	return result
 }

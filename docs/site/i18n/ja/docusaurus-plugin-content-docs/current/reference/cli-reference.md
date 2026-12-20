@@ -28,6 +28,7 @@ API URL は `--api-url`、`TQ_API_URL`、`$TQ_HOME/system/state.json`、`http://
 | `tq issue list [--project <key>]` | 課題を一覧表示します。プロジェクトを指定して絞り込めます。 |
 | `tq issue get <id>` | 1 件の課題を表示します。 |
 | `tq issue create [--project <key>] --title <title>` | 課題を作成します。 |
+| `tq issue auto-merge <id>` | GitHub PR がある review 課題で Auto Merge を開始します。`--status` で状態確認、`--stop` で中止、`--orchestrator-url URL` で接続先を指定できます。 |
 | `tq issue update <id> [flags]` | 課題のフィールドを更新します。 |
 | `tq issue watch [--interval <seconds>] [--seen-ttl <seconds>] [--verbose]` | 実行可能な課題を定期取得し、JSON イベントを出力します。 |
 | `tq issue close <id>` | 課題を `done` に移動します。 |

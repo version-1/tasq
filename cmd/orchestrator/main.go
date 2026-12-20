@@ -65,6 +65,7 @@ func main() {
 		}
 	}
 	var refresher httpserver.Refresher
+	var merger httpserver.AutoMerger
 	var dispatcher *coordinator.Dispatcher
 	if resolvedIssueTrackerURL != "" {
 		trackerClient := tracker.NewClient(resolvedIssueTrackerURL)
@@ -107,6 +108,10 @@ func main() {
 			worker.Run(ctx, definition.Config.PollInterval)
 		}()
 		defer func() { <-done }()
+		if err := poller.RecoverAutoMerges(ctx); err != nil {
+			log.Fatalf("recover Auto Merge runs: %v", err)
+		}
+		merger = poller
 		poller.Start(ctx)
 		collector := repository.Collector{Worktrees: managed, Tracker: trackerClient, Refresh: make(chan struct{}, 1)}
 		collected := make(chan struct{})
@@ -126,7 +131,9 @@ func main() {
 	}
 	orchestratorAddr := ""
 	if port >= 0 {
-		address, err := httpserver.ListenAndServe(ctx, port, httpserver.New(store, refresher).Handler())
+		server := httpserver.New(store, refresher)
+		server.AutoMerger = merger
+		address, err := httpserver.ListenAndServe(ctx, port, server.Handler())
 		if err != nil && err != http.ErrServerClosed {
 			log.Fatalf("start orchestrator http server: %v", err)
 		}

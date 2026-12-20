@@ -162,6 +162,12 @@ const resources = {
         views: "ビュー",
       },
       issues: {
+        autoMerge: {
+          pending: "送信待ち", running: "Auto Merging", stopping: "停止中", stop: "中止",
+          invalid: "GitHub PR が必要です", busy: "Agent が実行中です",
+          no_session: "再開可能なセッションがありません", offline: "Orchestrator に接続できません",
+          unverified: "マージ結果未確認",
+        },
         autoOK: {
           label: "Auto OK",
           saveError: "設定を保存できませんでした。再試行してください。",
@@ -853,6 +859,12 @@ const resources = {
         views: "Views",
       },
       issues: {
+        autoMerge: {
+          pending: "Pending", running: "Auto Merging", stopping: "Stopping", stop: "Stop",
+          invalid: "GitHub PR required", busy: "Agent busy",
+          no_session: "No resumable session", offline: "Orchestrator unavailable",
+          unverified: "Merge result unverified",
+        },
         autoOK: {
           label: "Auto OK",
           saveError: "Could not save the setting. Please retry.",

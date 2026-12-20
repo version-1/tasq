@@ -67,7 +67,7 @@ func scanRun(row scanner) (run.Run, error) {
 	var createdAt string
 	var updatedAt string
 	var threadID sql.NullString
-	if err := row.Scan(&storedRun.ID, &storedRun.RunID, &storedRun.IssueID, &storedRun.Status, &storedRun.Workspace, &threadID, &storedRun.Attempt, &storedRun.Error, &storedRun.OrchestratorID, &createdAt, &updatedAt); err != nil {
+	if err := row.Scan(&storedRun.AutoMergeURL, &storedRun.ID, &storedRun.RunID, &storedRun.IssueID, &storedRun.Status, &storedRun.Workspace, &threadID, &storedRun.Attempt, &storedRun.Error, &storedRun.OrchestratorID, &createdAt, &updatedAt); err != nil {
 		return run.Run{}, err
 	}
 	if threadID.Valid {
