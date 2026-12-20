@@ -134,7 +134,9 @@ func (p *Poller) Poll(ctx context.Context) error {
 			if created >= availableSlots {
 				break
 			}
-			if _, err := p.queueIssue(ctx, issue); err != nil {
+			if _, err := p.queueIssue(ctx, issue); errors.Is(err, errSkipProject) {
+				continue
+			} else if err != nil {
 				if issue.AutoOKPending {
 					if resultErr := completeAutoOK(ctx, p.tracker, issue, err); resultErr != nil {
 						return errors.Join(err, resultErr)
@@ -180,11 +182,21 @@ func (p *Poller) runPoll(ctx context.Context, reason string) {
 	}
 }
 
+func legacyDispatchAllowed(project entity.Project) bool {
+	return project.Remote == "" && project.Status == entity.ProjectReady
+}
+
+var errSkipProject = errors.New("project unavailable to legacy worker")
+
 func (p *Poller) queueIssue(ctx context.Context, issue entity.Issue) (run.Run, error) {
 	identifier := issueIdentifier(issue.ID)
 	project, err := p.tracker.Project(ctx, issue.ProjectID)
 	if err != nil {
 		return run.Run{}, fmt.Errorf("fetch project %d for %s: %w", issue.ProjectID, identifier, err)
+	}
+	// This worker still prepares worktrees from legacy checkouts.
+	if !legacyDispatchAllowed(project) {
+		return run.Run{}, errSkipProject
 	}
 	definition, err := p.workflow.Resolve(ctx, project.ID)
 	if err != nil {

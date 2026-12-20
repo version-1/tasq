@@ -110,15 +110,19 @@ func TestDocumentArtifactMigrationPreservesExistingIssuesAndPullRequestArtifacts
 	if _, err := db.ExecContext(ctx, `PRAGMA foreign_keys = ON`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := migration.NewManager(db, issueTrackerMigrationsBeforeDocumentArtifacts(t), "issue-tracker").Apply(ctx); err != nil {
+	if _, err := migration.NewManager(db, issueTrackerMigrationsBefore(t, "20261104000000"), "issue-tracker").Apply(ctx); err != nil {
 		t.Fatalf("apply old migrations: %v", err)
 	}
 	oldStore := &Store{db: db}
-	project, err := oldStore.CreateProject(ctx, entity.CreateProjectInput{Key: "legacy", Name: "Legacy", Location: t.TempDir()})
+	project, err := insertLegacyProject(ctx, db, "legacy")
 	if err != nil {
 		t.Fatal(err)
 	}
 	issue, err := oldStore.CreateIssue(ctx, entity.CreateIssueInput{ProjectID: project.ID, Title: "Existing issue"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	comment, err := oldStore.CreateComment(ctx, entity.CreateCommentInput{IssueID: issue.ID, Author: "tester", Type: "progress", Body: "Keep me"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,11 +133,21 @@ func TestDocumentArtifactMigrationPreservesExistingIssuesAndPullRequestArtifacts
 	if _, err := migration.NewManager(db, migrations.Files, "issue-tracker").Apply(ctx); err != nil {
 		t.Fatalf("apply document artifact migration: %v", err)
 	}
+	got, err := oldStore.Project(ctx, project.ID)
+	if err != nil || got.Key != project.Key || got.Location != "/legacy" || got.Status != "ready" || got.Remote != "" {
+		t.Fatal(got, err)
+	}
+	if c, err := oldStore.Comment(ctx, comment.ID); err != nil || c.IssueID != issue.ID || c.Body != comment.Body {
+		t.Fatal(c, err)
+	}
+	if _, err := db.Exec("UPDATE projects SET key='changed'"); err == nil {
+		t.Fatal("slug changed")
+	}
 	read, err := oldStore.Issue(ctx, issue.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if read.ID != issue.ID || len(read.Artifacts) != 1 || read.Artifacts[0].DataValue != "https://example.com/pr/legacy" {
+	if read.ProjectID != project.ID || read.ID != issue.ID || len(read.Artifacts) != 1 || read.Artifacts[0].DataValue != "https://example.com/pr/legacy" {
 		t.Fatalf("existing data after migration = %+v", read)
 	}
 	document, err := oldStore.CreateDocumentArtifact(ctx, project.ID, entity.CreateDocumentArtifactInput{Type: entity.DocumentArtifactTypeReferenceDocument, Title: "Reference", Body: "# preserved issue"})
@@ -145,7 +159,7 @@ func TestDocumentArtifactMigrationPreservesExistingIssuesAndPullRequestArtifacts
 	}
 }
 
-func issueTrackerMigrationsBeforeDocumentArtifacts(t *testing.T) fs.FS {
+func issueTrackerMigrationsBefore(t *testing.T, version string) fs.FS {
 	t.Helper()
 	entries, err := fs.ReadDir(migrations.Files, "issue-tracker")
 	if err != nil {
@@ -157,7 +171,7 @@ func issueTrackerMigrationsBeforeDocumentArtifacts(t *testing.T) fs.FS {
 		t.Fatal(err)
 	}
 	for _, entry := range entries {
-		if entry.IsDir() || entry.Name() == "20261104000000_create_issue_document_artifacts.up.sql" || entry.Name() == "20261104000000_create_issue_document_artifacts.down.sql" || entry.Name() == "20261115000000_project_document_artifacts.up.sql" || entry.Name() == "20261115000000_project_document_artifacts.down.sql" {
+		if entry.IsDir() || entry.Name() >= version {
 			continue
 		}
 		path := "issue-tracker/" + entry.Name()
@@ -184,12 +198,12 @@ func TestProjectDocumentArtifactMigrationPreservesLegacyDocument(t *testing.T) {
 	if _, err := db.ExecContext(ctx, `PRAGMA foreign_keys = ON`); err != nil {
 		t.Fatal(err)
 	}
-	legacy := migration.NewManager(db, issueTrackerMigrationsBeforeProjectDocumentArtifacts(t), "issue-tracker")
+	legacy := migration.NewManager(db, issueTrackerMigrationsBefore(t, "20261115000000"), "issue-tracker")
 	if _, err := legacy.Apply(ctx); err != nil {
 		t.Fatal(err)
 	}
 	s := &Store{db: db}
-	project, err := s.CreateProject(ctx, entity.CreateProjectInput{Key: "owner", Name: "Owner", Location: t.TempDir()})
+	project, err := insertLegacyProject(ctx, db, "owner")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +215,7 @@ func TestProjectDocumentArtifactMigrationPreservesLegacyDocument(t *testing.T) {
 	if _, err := db.ExecContext(ctx, `INSERT INTO issue_document_artifacts (id,issue_id,type,title,body,created_at,updated_at) VALUES (?,?,?,?,?,?,?)`, id, issue.ID, "work_report", "Legacy", body, created, updated); err != nil {
 		t.Fatal(err)
 	}
-	manager := migration.NewManager(db, migrations.Files, "issue-tracker")
+	manager := migration.NewManager(db, issueTrackerMigrationsBefore(t, "20261220000000"), "issue-tracker")
 	if _, err := manager.Apply(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -233,7 +247,7 @@ func TestProjectDocumentArtifactRollbackRejectsLossyLinks(t *testing.T) {
 	other, _ := s.CreateProject(ctx, entity.CreateProjectInput{Key: "other", Name: "Other", Location: t.TempDir()})
 	issue, _ := s.CreateIssue(ctx, entity.CreateIssueInput{ProjectID: other.ID, Title: "External"})
 	item, _ := s.CreateDocumentArtifact(ctx, owner.ID, entity.CreateDocumentArtifactInput{Type: entity.DocumentArtifactTypeWorkReport, Title: "Unlinked", Body: "body"})
-	manager := migration.NewManager(s.db, migrations.Files, "issue-tracker")
+	manager := migration.NewManager(s.db, issueTrackerMigrationsBefore(t, "20261220000000"), "issue-tracker")
 	if _, err := manager.Down(ctx); err == nil {
 		t.Fatal("lossy rollback succeeded")
 	}
@@ -265,40 +279,13 @@ func TestProjectDocumentArtifactRollbackRejectsMultipleSameProjectLinks(t *testi
 	if err := s.LinkDocumentArtifactToIssue(ctx, project.ID, item.ID, second.ID); err != nil {
 		t.Fatal(err)
 	}
-	manager := migration.NewManager(s.db, migrations.Files, "issue-tracker")
+	manager := migration.NewManager(s.db, issueTrackerMigrationsBefore(t, "20261220000000"), "issue-tracker")
 	if _, err := manager.Down(ctx); err == nil {
 		t.Fatal("multiple-link rollback succeeded")
 	}
 	if _, err := s.DocumentArtifact(ctx, project.ID, item.ID); err != nil {
 		t.Fatalf("artifact lost after rejected rollback: %v", err)
 	}
-}
-
-func issueTrackerMigrationsBeforeProjectDocumentArtifacts(t *testing.T) fs.FS {
-	t.Helper()
-	entries, err := fs.ReadDir(migrations.Files, "issue-tracker")
-	if err != nil {
-		t.Fatal(err)
-	}
-	root := t.TempDir()
-	directory := filepath.Join(root, "issue-tracker")
-	if err := os.MkdirAll(directory, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for _, entry := range entries {
-		if entry.IsDir() || entry.Name() == "20261115000000_project_document_artifacts.up.sql" || entry.Name() == "20261115000000_project_document_artifacts.down.sql" {
-			continue
-		}
-		path := "issue-tracker/" + entry.Name()
-		contents, err := fs.ReadFile(migrations.Files, path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(root, path), contents, 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return os.DirFS(root)
 }
 
 func TestDeleteProjectWithCleanupRejectsExternalLinkBeforeCleanup(t *testing.T) {
@@ -393,4 +380,14 @@ func TestDeleteProjectWithCleanupBlocksConcurrentLinkUntilCommit(t *testing.T) {
 	if links != 0 {
 		t.Fatalf("orphan links=%d", links)
 	}
+}
+
+func insertLegacyProject(ctx context.Context, db *sql.DB, key string) (entity.Project, error) {
+	now := nowString()
+	result, err := db.ExecContext(ctx, "INSERT INTO projects(key,name,location,created_at,updated_at) VALUES(?,?,?,?,?)", key, key, "/legacy", now, now)
+	if err != nil {
+		return entity.Project{}, err
+	}
+	id, err := result.LastInsertId()
+	return entity.Project{ID: id, Key: key}, err
 }

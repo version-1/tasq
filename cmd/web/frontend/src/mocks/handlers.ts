@@ -62,7 +62,7 @@ export const handlers = [
     const project = createProject(input);
 
     if (!project) {
-      return jsonError("projects.create.invalid_input", "Project name, key, and location are required.", 400);
+      return jsonError("projects.create.invalid_input", "Provide a project name, a unique key, and either a location or a remote.", 400);
     }
 
     return jsonOk(project, 201);

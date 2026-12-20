@@ -617,3 +617,31 @@ func testWorkflowDefinition() workflow.Definition {
 		PromptTemplate: "Do the task",
 	}
 }
+
+func TestDispatcherRechecksProjectForPersistedRuns(t *testing.T) {
+	for _, project := range []entity.Project{
+		{ID: 1, Status: entity.ProjectPending},
+		{ID: 1, Status: entity.ProjectCloning},
+		{ID: 1, Status: entity.ProjectFailed},
+		{ID: 1, Status: entity.ProjectArchived},
+		{ID: 1, Status: entity.ProjectDeleting},
+		{ID: 1, Status: entity.ProjectReady, Remote: "https://example.org/repo"},
+	} {
+		t.Run(string(project.Status), func(t *testing.T) {
+			store := openTestStore(t)
+			queued := createQueuedRun(t, store, 42)
+			tracker := newFakeTracker([]entity.Issue{{ID: 42, ProjectID: 1, Status: entity.StatusReady}})
+			tracker.setProject(project)
+			testRunner := &recordingRunner{}
+			d := newTestDispatcherWithTracker(t, store, testRunner, tracker, 1)
+			if err := d.Dispatch(t.Context(), []run.Run{queued}); err != nil {
+				t.Fatal(err)
+			}
+			shutdownDispatcher(t, d)
+			got, err := store.RunByRunID(t.Context(), queued.RunID)
+			if err != nil || got.Status != run.StatusCancelled || testRunner.runCount() != 0 {
+				t.Fatal(got, err)
+			}
+		})
+	}
+}

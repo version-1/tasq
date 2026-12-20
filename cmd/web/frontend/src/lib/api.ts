@@ -177,7 +177,7 @@ export function attachmentContentURL(id: string): string {
 }
 
 export function fetchProjects(options?: ApiRequestOptions): Promise<Project[]> {
-  return unwrapResponse(getApiV1Projects(noStore), options);
+  return unwrapResponse(getApiV1Projects(undefined, noStore), options);
 }
 
 export function fetchProjectWorkflow(

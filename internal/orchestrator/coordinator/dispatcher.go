@@ -35,6 +35,7 @@ type IssueUpdater interface {
 }
 
 type IssueTracker interface {
+	Project(ctx context.Context, id int64) (entity.Project, error)
 	IssueReader
 	IssueUpdater
 }
@@ -150,6 +151,20 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 		}
 		if issue.Status != entity.StatusReady && issue.Status != entity.StatusInProgress {
 			_, err := d.store.UpdateRunStatus(ctx, queuedRun.RunID, run.StatusCancelled, "issue is no longer ready")
+			d.release(queuedRun.RunID)
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		// Persisted runs may predate migration or a change in project readiness.
+		project, err := d.tracker.Project(ctx, issue.ProjectID)
+		if err != nil {
+			d.release(queuedRun.RunID)
+			return fmt.Errorf("fetch project %d for run %s: %w", issue.ProjectID, queuedRun.RunID, err)
+		}
+		if !legacyDispatchAllowed(project) {
+			_, err := d.store.UpdateRunStatus(ctx, queuedRun.RunID, run.StatusCancelled, errSkipProject.Error())
 			d.release(queuedRun.RunID)
 			if err != nil {
 				return err

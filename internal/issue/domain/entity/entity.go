@@ -78,14 +78,21 @@ const (
 )
 
 type Project struct {
-	ID               int64     `json:"id"`
-	Key              string    `json:"key"`
-	Name             string    `json:"name"`
-	Description      string    `json:"description"`
-	Location         string    `json:"location"`
-	WorkflowChecksum string    `json:"workflowChecksum"`
-	CreatedAt        time.Time `json:"createdAt"`
-	UpdatedAt        time.Time `json:"updatedAt"`
+	Remote           string           `json:"remote"`
+	Base             string           `json:"base"`
+	Status           ProjectStatus    `json:"status"`
+	FailureReason    string           `json:"failureReason"`
+	Operation        ProjectOperation `json:"operation"`
+	Claimed          bool             `json:"claimed"`
+	Revision         int64            `json:"revision"`
+	ID               int64            `json:"id"`
+	Key              string           `json:"key"`
+	Name             string           `json:"name"`
+	Description      string           `json:"description"`
+	Location         string           `json:"location"`
+	WorkflowChecksum string           `json:"workflowChecksum"`
+	CreatedAt        time.Time        `json:"createdAt"`
+	UpdatedAt        time.Time        `json:"updatedAt"`
 }
 
 type ProjectWorkflow struct {
@@ -98,6 +105,8 @@ type ProjectWorkflow struct {
 }
 
 type CreateProjectInput struct {
+	Remote      string `json:"remote,omitempty"`
+	Base        string `json:"base,omitempty"`
 	Key         string `json:"key"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
@@ -105,6 +114,7 @@ type CreateProjectInput struct {
 }
 
 type UpdateProjectInput struct {
+	Base        *string `json:"base,omitempty"`
 	Key         *string `json:"key"`
 	Name        *string `json:"name"`
 	Description *string `json:"description"`
@@ -423,6 +433,15 @@ func NormalizeCreateProject(input CreateProjectInput) (CreateProjectInput, error
 	}
 	if runeCount(input.Description) > maxDescriptionLength {
 		return input, errors.New("description must be 10000 characters or fewer")
+	}
+	if input.Remote != "" {
+		if input.Location != "" || !validRemote(input.Remote) || !ValidBase(input.Base) {
+			return input, errors.New("invalid managed remote, location or base")
+		}
+		return input, nil
+	}
+	if input.Base != "" {
+		return input, errors.New("base requires remote")
 	}
 	if err := validateAbsolutePath("location", input.Location); err != nil {
 		return input, err

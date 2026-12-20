@@ -12,7 +12,11 @@ API を変更するときは、[development.ja.md](../development.ja.md)の手�
 
 すべての課題は、必ず1つのプロジェクトに所属します。プロジェクトのレスポンスには数値 ID とキーの両方が含まれますが、コマンドでは通常、プロジェクトキーを指定します。
 
-`DELETE /api/v1/projects/{id}` は、プロジェクトと、そのプロジェクトが所有する次の Issue Tracker データを削除します。
+Managed 登録は SSH または HTTPS の `remote` と任意の `base` を受け取り、`pending` と `operation=clone` を返します。配信キューには `ready` のプロジェクトだけが入り、旧ワーカーは Managed 登録を処理しません。`includeArchived=true` を一覧取得に付けると archived と deleting も取得できます。
+
+`POST /api/v1/projects/{id}/operations` に `action` と現在の `revision` を送ります。不正な遷移と古い revision は 409 です。ワーカーは `claim` で要求を取得し、clone は cloning に進みます。`complete` で ready、`fail` で failed となり、機密情報を除いた `failureReason` が必要です。`retry` は pending に戻します。ready からの `sync` は成否にかかわらず ready を維持します。未取得の pending、ready、failed は `archive` でき、`restore` は pending に戻します。archived からの `purge` は安全確認後の claim で deleting に進み、失敗時は archived に戻ります。実際の削除は後続実装です。Managed 登録の直接 DELETE は 409 です。
+
+旧形式では、`DELETE /api/v1/projects/{id}` は、プロジェクトと、そのプロジェクトが所有する次の Issue Tracker データを削除します。
 
 - 課題と、その課題を参照する依存関係
 - コメントと変更依頼

@@ -145,17 +145,19 @@ change request は、後続の agent run が対応すべきユーザーまたは
 
 ### Project
 
+既存行は ID・関連データ・location を維持し、remote が空の ready として旧ワーカーが処理します。Managed 登録では location の代わりに remote を指定します。base が空ならリモートの既定ブランチを使います。key はアーカイブ後も一意で、同じ remote を別の key で登録できます。Managed 登録が残る場合はロールバックを拒否します。
+
 | Field       | Go Type    | Required (Create) | Required (Update) | Default     | Constraints                                                        |
 |-------------|------------|--------------------|--------------------|-------------|--------------------------------------------------------------------|
 | ID          | `int64`    | auto               | path param         | autoincrement | `> 0`                                                            |
-| Key         | `string`   | yes                | optional (`*string`) | —          | regex: `^([A-Z][A-Z0-9_]{0,19}\|[a-z][a-z0-9-]{0,63})$` — 大文字始まりの legacy key（`A-Z`, `0-9`, `_`、1-20 文字）または小文字の kebab-case key（1-64 文字） |
+| Key         | `string`   | yes                | immutable (`*string`) | —          | regex: `^([A-Z][A-Z0-9_]{0,19}\|[a-z][a-z0-9-]{0,63})$` — 大文字始まりの legacy key（`A-Z`, `0-9`, `_`、1-20 文字）または小文字の kebab-case key（1-64 文字） |
 | Name        | `string`   | yes                | optional (`*string`) | —          | min 1, max 200 chars                                              |
 | Description | `string`   | no                 | optional (`*string`) | `""`       | max 10,000 chars                                                  |
-| Location    | `string`   | yes                | optional (`*string`) | —          | absolute path (`/` prefix), max 1,000 chars、set 時に `os.Stat` で directory existence check |
+| Location    | `string`   | legacy only                | optional (`*string`) | —          | absolute path (`/` prefix), max 1,000 chars、set 時に `os.Stat` で directory existence check |
 | CreatedAt   | `time.Time`| auto               | —                  | `now()`     | —                                                                  |
 | UpdatedAt   | `time.Time`| auto               | auto               | `now()`     | —                                                                  |
 
-project を削除すると、issue-tracker が所有する子孫データも cascade 削除されます。対象は issues、その issues を参照する issue dependency edges、comments、change requests、attachment records と `$TQ_HOME/system/data/attachments` 配下の attachment files、保存済み project workflow overrides です。所有する issues に紐づく orchestrator runtime の子孫データである runs、runner events、workspace metadata、workspace setup failures も削除します。所有 issue に `running` の orchestrator run が 1 件でもある場合、project 削除は拒否されます。project 削除はディスク上の `Location` や worktrees を削除・変更しません。
+旧形式の project を削除すると、issue-tracker が所有する子孫データも cascade 削除されます。対象は issues、その issues を参照する issue dependency edges、comments、change requests、attachment records と `$TQ_HOME/system/data/attachments` 配下の attachment files、保存済み project workflow overrides です。所有する issues に紐づく orchestrator runtime の子孫データである runs、runner events、workspace metadata、workspace setup failures も削除します。所有 issue に `running` の orchestrator run が 1 件でもある場合、project 削除は拒否されます。project 削除はディスク上の `Location` や worktrees を削除・変更しません。
 
 ### ProjectWorkflow
 
