@@ -4,11 +4,47 @@ English counterpart: [README.md](README.md).
 
 TQ Factory は、Tasq の `tq` CLI で作業を管理するプロジェクト向けに、コーディングエージェントの進め方を提供するプラグインです。外部エージェントまたは人間が実作業を担い、課題とコメントを使って範囲を限定した作業を管理します。Tasq の従来の orchestrator は起動せず、エージェントを常駐実行したり、内蔵モデルでドキュメントを生成したりもしません。
 
-## ローカル開発での導入
+## Codex に TQ Factory を導入する
 
-このパッケージには、移植可能なルートの `plugin.json`、Codex 互換の manifest、Claude 用 manifest が含まれます。ローカルの Codex クライアントで試す場合は、このパッケージをローカルまたはリポジトリの marketplace に登録し、その配布元からインストールします。Codex では、`$REPO_ROOT/.agents/plugins/marketplace.json` をリポジトリ用 marketplace として利用できます。インストール後、複数の課題にまたがるコーディング目標に `tq-factory` を使います。このパッケージ自体が marketplace catalog を追加したり、公開したりすることはありません。
+Git と Codex CLI（0.179.0 で検証）を用意し、シェルで次の 1 行を実行します。公開リポジトリから取得し、マーケットプレイスへの登録とプラグインのインストール・有効化を行います。
 
-marketplace の形式とローカルクライアントで利用できるかどうかは、[公式の plugin packaging guide](https://developers.openai.com/plugins/build/plugins)を参照してください。
+```sh
+codex plugin marketplace add https://github.com/version-1/tasq.git --ref main && codex plugin add tq-factory@tasq
+```
+
+必要な承認はクライアントで行ってください。導入後は CLI で新しいセッションを開始します。デスクトップアプリを使う場合は再起動してください。
+
+起動中の課題トラッカーと登録済みのプロジェクトに `tq` で接続できることを確認し、「tq-factory で my-project の未完了課題を読み取り専用で整理して」と依頼します。`my-project` は自分のプロジェクトキーに置き換えてください。
+
+従来の orchestrator は起動せず、実行権限やマージ権限も付与しません。組織のポリシーは引き続き適用されます。
+
+### 更新と復旧
+
+新版を取得するには次の 1 行を実行し、導入時と同様に新しいセッションを開始します。
+
+```sh
+codex plugin marketplace upgrade tasq && codex plugin add tq-factory@tasq
+```
+
+失敗時は非ゼロで終了します。コマンドが見つからない場合は Git と Codex CLI をインストールまたは更新し、取得に失敗した場合は GitHub への接続を確認してください。`codex plugin marketplace list` で同名の別の配布元が見つかった場合は削除せず、管理者に確認してください。途中で止まった場合は原因を解消し、同じ行を再実行します。`codex plugin list --json` で `tq-factory@tasq` の `installed` と `enabled` がともに `true` か確認できます。
+
+### Claude Code での導入
+
+```sh
+claude plugin marketplace add https://github.com/version-1/tasq.git && claude plugin install tq-factory@tasq
+```
+
+更新には次の行を使います。導入・更新後は Claude Code を再起動してください。
+
+```sh
+claude plugin marketplace update tasq && claude plugin update tq-factory@tasq
+```
+
+### 検証範囲
+
+Codex CLI 0.179.0 と Claude Code 2.1.311 は共通の `.claude-plugin/marketplace.json` を読み込めます。両方で設定を隔離し、公開 URL をローカルのテスト用 Git リポジトリに向けて、初回導入、有効化、0.1.0 からテスト版 0.1.1 への更新を確認しました。Codex では再実行後も登録は 1 件で、他のプラグイン設定も維持されました。新しいセッションで `tq-factory:tq-factory` が有効と表示されました。承認の表示はありませんでした。デスクトップアプリは未検証です。
+
+### 利用条件
 
 対象プロジェクトには次が必要です。
 

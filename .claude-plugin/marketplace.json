@@ -1,0 +1,11 @@
+{
+  "name": "tasq",
+  "owner": { "name": "Tasq" },
+  "plugins": [
+    {
+      "name": "tq-factory",
+      "source": "./plugins/tq-factory",
+      "description": "Run bounded coding work from Tasq issues with external agents"
+    }
+  ]
+}

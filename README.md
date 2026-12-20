@@ -43,6 +43,18 @@ sh install.sh
 
 For installation directories, `TQ_HOME`, service startup, and updates, see [Installation](https://version-1.github.io/tasq/getting-started/install).
 
+## Install TQ Factory for Codex
+
+With Git and Codex CLI (tested with 0.179.0), run this line in a shell to fetch the public repository, register its marketplace, and install and enable the plugin.
+
+```sh
+codex plugin marketplace add https://github.com/version-1/tasq.git --ref main && codex plugin add tq-factory@tasq
+```
+
+Complete any approvals requested by your client. Start a new CLI session after installation. Restart the desktop app if you use it.
+
+Make sure `tq` can reach a running tracker with a registered project. Ask “Use tq-factory to summarize open issues in my-project without making changes.” Replace my-project with your project key. [Updates and troubleshooting](plugins/tq-factory/README.md)
+
 ## Documentation
 
 Visit the [Tasq documentation site](https://version-1.github.io/tasq/) for the tutorial, guides, concepts, and reference.
