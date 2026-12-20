@@ -347,8 +347,13 @@ while IFS= read -r line; do :; done
 	if err := os.WriteFile(script, []byte(server), 0o755); err != nil {
 		t.Fatalf("write fake app-server: %v", err)
 	}
-	closed := make(chan Event, 1)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	const timeout = 5 * time.Second
+	type closure struct {
+		message string
+		at      time.Time
+	}
+	closed := make(chan closure, 1)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*timeout)
 	defer cancel()
 	result := CodexRunner{}.Run(ctx, Task{
 		Attempt: 1,
@@ -361,14 +366,15 @@ while IFS= read -r line; do :; done
 		Workspace:      workspace.Workspace{Path: dir, WorkspaceKey: "ISSUE-123"},
 		PromptTemplate: "Work on {{ issue.id }}: {{ issue.title }}",
 		Command:        "exec sh " + strconv.Quote(script),
-		ReadTimeout:    5 * time.Second,
-		TurnTimeout:    5 * time.Second,
+		ReadTimeout:    timeout,
+		TurnTimeout:    timeout,
 		OnEvent: func(event Event) {
 			if event.EventType == "stdout_closed" {
-				closed <- event
+				closed <- closure{message: event.Message, at: time.Now()}
 			}
 		},
 	})
+	returnedAt := time.Now()
 	if result.Status != run.StatusFailed {
 		t.Fatalf("status = %q error = %q", result.Status, result.Error)
 	}
@@ -377,8 +383,11 @@ while IFS= read -r line; do :; done
 	}
 	select {
 	case event := <-closed:
-		if event.Message != "EOF" {
-			t.Fatalf("stdout closed message = %q", event.Message)
+		if event.message != "EOF" {
+			t.Fatalf("stdout closed message = %q", event.message)
+		}
+		if elapsed := returnedAt.Sub(event.at); elapsed >= timeout {
+			t.Fatalf("runner returned %s after stdout closed, want less than %s", elapsed, timeout)
 		}
 	default:
 		t.Fatal("missing stdout_closed event")
