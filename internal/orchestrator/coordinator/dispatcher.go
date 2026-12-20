@@ -17,6 +17,7 @@ import (
 	"github.com/version-1/tasq/internal/orchestrator/runner"
 	"github.com/version-1/tasq/internal/orchestrator/workflow"
 	"github.com/version-1/tasq/internal/orchestrator/workspace"
+	"github.com/version-1/tasq/internal/projectlock"
 )
 
 const dispatcherShutdownTimeout = 30 * time.Second
@@ -54,6 +55,7 @@ type WorkflowResolver interface {
 }
 
 type runClaim struct {
+	unlock              func()
 	delivered, stopping bool
 	projectID           int64
 	issueID             int64
@@ -61,6 +63,7 @@ type runClaim struct {
 }
 
 type Dispatcher struct {
+	locks             projectlock.Directory
 	managed           ManagedWorkspaces
 	tracker           IssueTracker
 	store             DispatchStore
@@ -77,6 +80,7 @@ type Dispatcher struct {
 }
 
 type DispatcherConfig struct {
+	ProjectLockDir    string
 	Managed           ManagedWorkspaces
 	Tracker           IssueTracker
 	Store             DispatchStore
@@ -107,6 +111,7 @@ func NewDispatcher(config DispatcherConfig) (*Dispatcher, error) {
 	}
 	runCtx, cancel := context.WithCancel(context.Background())
 	return &Dispatcher{
+		locks:             projectlock.Directory(config.ProjectLockDir),
 		managed:           config.Managed,
 		tracker:           config.Tracker,
 		store:             config.Store,
@@ -184,6 +189,17 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 			}
 			continue
 		}
+		// Hold the project through the final readiness check and execution.
+		if d.locks != "" {
+			lock, err := d.locks.Use(issue.ProjectID)
+			if err != nil {
+				d.release(queuedRun.RunID)
+				return fmt.Errorf("lock project %d: %w", issue.ProjectID, err)
+			}
+			d.mu.Lock()
+			d.claimed[queuedRun.RunID] = runClaim{unlock: func() { lock.Close() }}
+			d.mu.Unlock()
+		}
 		// Persisted runs may predate migration or a change in project readiness.
 		project, err := d.tracker.Project(ctx, issue.ProjectID)
 		if err != nil {
@@ -240,7 +256,7 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 		d.wg.Add(1)
 		runCtx, cancel := context.WithCancel(d.runCtx)
 		d.mu.Lock()
-		d.claimed[queuedRun.RunID] = runClaim{issueID: queuedRun.IssueID, cancel: cancel, projectID: issue.ProjectID}
+		d.claimed[queuedRun.RunID] = runClaim{unlock: d.claimed[queuedRun.RunID].unlock, issueID: queuedRun.IssueID, cancel: cancel, projectID: issue.ProjectID}
 		d.mu.Unlock()
 		go d.startRun(runCtx, queuedRun, task, project)
 		availableSlots--
@@ -582,6 +598,9 @@ func (d *Dispatcher) release(runID string) {
 	d.mu.Lock()
 	if cancel := d.claimed[runID].cancel; cancel != nil {
 		cancel()
+	}
+	if unlock := d.claimed[runID].unlock; unlock != nil {
+		unlock()
 	}
 	delete(d.claimed, runID)
 	d.mu.Unlock()

@@ -882,6 +882,11 @@ export interface IssueStateListResponse {
   meta: ApiMeta;
 }
 
+export interface DeletedIssueListResponse {
+  data: number[];
+  meta: ApiMeta;
+}
+
 export type CommentListMetaDirection = typeof CommentListMetaDirection[keyof typeof CommentListMetaDirection];
 
 
@@ -1581,7 +1586,7 @@ export const patchApiV1ProjectsId = async (id: number,
 
 
 /**
- * Deletes the project and its issue-tracker descendants, including issues, issue dependencies, comments, attachment records and files under the tracker home, and stored project workflow overrides. A standalone tracker returns 409 with `projects.delete.legacy_history_unavailable` when an orchestrator database exists or its absence cannot be confirmed; preserve and verify that history before cleanup and retrying. When an optional embedded runstore is supplied, its runtime descendants are deleted before issue-tracker records and a running run returns 409 with `projects.delete.running_runs`. The project location directory and worktrees are not modified.
+ * Deletes the project and its issue-tracker descendants, including issues, issue dependencies, comments, attachment records and files under the tracker home, and stored project workflow overrides. Returns 409 with `projects.delete.running_runs` while the project is locked for execution. The tracker records deleted issue IDs in the same transaction. The orchestrator removes runtime data on a subsequent poll. The project location directory and worktrees are not modified.
  * @summary Delete a project.
  */
 export type deleteApiV1ProjectsIdResponse204 = {
@@ -2523,6 +2528,61 @@ export const postApiV1IssuesStates = async (issueStatesInput: IssueStatesInput, 
 
   const data: postApiV1IssuesStatesResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as postApiV1IssuesStatesResponse
+}
+
+
+
+/**
+ * @summary Find requested issue IDs deleted by project deletion.
+ */
+export type postApiV1IssuesDeletedResponse200 = {
+  data: DeletedIssueListResponse
+  status: 200
+}
+
+export type postApiV1IssuesDeletedResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type postApiV1IssuesDeletedResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type postApiV1IssuesDeletedResponseSuccess = (postApiV1IssuesDeletedResponse200) & {
+  headers: Headers;
+};
+export type postApiV1IssuesDeletedResponseError = (postApiV1IssuesDeletedResponse400 | postApiV1IssuesDeletedResponse500) & {
+  headers: Headers;
+};
+
+export type postApiV1IssuesDeletedResponse = (postApiV1IssuesDeletedResponseSuccess | postApiV1IssuesDeletedResponseError)
+
+export const getPostApiV1IssuesDeletedUrl = () => {
+
+
+
+
+  return `/tracker/api/v1/issues/deleted`
+}
+
+export const postApiV1IssuesDeleted = async (issueStatesInput: IssueStatesInput, options?: RequestInit): Promise<postApiV1IssuesDeletedResponse> => {
+
+  const res = await fetch(getPostApiV1IssuesDeletedUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      issueStatesInput,)
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiV1IssuesDeletedResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as postApiV1IssuesDeletedResponse
 }
 
 

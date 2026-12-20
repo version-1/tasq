@@ -20,8 +20,7 @@ import (
 
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 	"github.com/version-1/tasq/internal/issue/store"
-	"github.com/version-1/tasq/internal/orchestrator/run"
-	"github.com/version-1/tasq/internal/orchestrator/runstore"
+	"github.com/version-1/tasq/internal/projectlock"
 )
 
 func TestSuccessResponseEnvelope(t *testing.T) {
@@ -1761,70 +1760,6 @@ func TestDeleteProjectCascadesIssueCommentsAttachmentsAndWorkflow(t *testing.T) 
 	assertAttachmentFileMissing(t, server, commentAttachment.Path)
 }
 
-func TestDeleteProjectRejectsRunningOrchestratorRuns(t *testing.T) {
-	t.Parallel()
-
-	server, orchestratorStore := newTestServerWithRunstore(t)
-	project := createProject(t, server, "RUNNING")
-	issue := createIssueInProject(t, server, project.ID, "Running issue", entity.StatusInProgress)
-	storedRun, err := orchestratorStore.CreateRun(context.Background(), runstore.CreateRunInput{
-		IssueID:        issue.ID,
-		Workspace:      "/tmp/workspaces/issue-running",
-		Attempt:        1,
-		OrchestratorID: "orchestrator",
-	})
-	if err != nil {
-		t.Fatalf("create run: %v", err)
-	}
-	if _, err := orchestratorStore.UpdateRunStatus(context.Background(), storedRun.RunID, run.StatusRunning, ""); err != nil {
-		t.Fatalf("mark running: %v", err)
-	}
-
-	req := httptest.NewRequest(http.MethodDelete, "/api/v1/projects/"+stringID(project.ID), nil)
-	rec := httptest.NewRecorder()
-	server.Handler().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusConflict {
-		t.Fatalf("delete status = %d, body = %s", rec.Code, rec.Body.String())
-	}
-	assertErrorCode(t, rec, "projects.delete.running_runs")
-	if _, err := server.store.Project(context.Background(), project.ID); err != nil {
-		t.Fatalf("project was deleted: %v", err)
-	}
-	if _, err := server.store.Issue(context.Background(), issue.ID); err != nil {
-		t.Fatalf("issue was deleted: %v", err)
-	}
-	if _, err := orchestratorStore.RunByRunID(context.Background(), storedRun.RunID); err != nil {
-		t.Fatalf("run was deleted: %v", err)
-	}
-}
-
-func TestDeleteProjectRejectsWhenLegacyHistoryCannotBeInspected(t *testing.T) {
-	t.Parallel()
-
-	server := newTestServer(t)
-	server.SetProjectDeletionGuard(func(context.Context) error {
-		return errors.New("legacy orchestrator history may exist; re-enable orchestrator execution and complete verified legacy cleanup first")
-	})
-	project := createProject(t, server, "LEGACY")
-	issue := createIssueInProject(t, server, project.ID, "Preserve history", entity.StatusDone)
-
-	req := httptest.NewRequest(http.MethodDelete, "/api/v1/projects/"+stringID(project.ID), nil)
-	rec := httptest.NewRecorder()
-	server.Handler().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusConflict {
-		t.Fatalf("delete status = %d, body = %s", rec.Code, rec.Body.String())
-	}
-	assertErrorCode(t, rec, "projects.delete.legacy_history_unavailable")
-	if _, err := server.store.Project(context.Background(), project.ID); err != nil {
-		t.Fatalf("project was deleted: %v", err)
-	}
-	if _, err := server.store.Issue(context.Background(), issue.ID); err != nil {
-		t.Fatalf("issue was deleted: %v", err)
-	}
-}
-
 func TestTrackerOperationsRetainAutoOKAndIssueOperations(t *testing.T) {
 	t.Parallel()
 
@@ -1853,69 +1788,6 @@ func TestTrackerOperationsRetainAutoOKAndIssueOperations(t *testing.T) {
 	server.Handler().ServeHTTP(commentRec, commentReq)
 	if commentRec.Code != http.StatusCreated {
 		t.Fatalf("comment=%d %s", commentRec.Code, commentRec.Body.String())
-	}
-}
-
-func TestDeleteProjectCleansOrchestratorDataBeforeIssueTrackerData(t *testing.T) {
-	t.Parallel()
-
-	server, orchestratorStore := newTestServerWithRunstore(t)
-	project := createProject(t, server, "ORCHDEL")
-	issue := createIssueInProject(t, server, project.ID, "Completed issue", entity.StatusDone)
-	storedRun, err := orchestratorStore.CreateRun(context.Background(), runstore.CreateRunInput{
-		IssueID:        issue.ID,
-		Workspace:      "/tmp/workspaces/issue-complete",
-		Attempt:        1,
-		OrchestratorID: "orchestrator",
-	})
-	if err != nil {
-		t.Fatalf("create run: %v", err)
-	}
-	if _, err := orchestratorStore.UpdateRunStatus(context.Background(), storedRun.RunID, run.StatusSucceeded, ""); err != nil {
-		t.Fatalf("mark succeeded: %v", err)
-	}
-	if err := orchestratorStore.RecordRunnerEvent(context.Background(), storedRun.RunID, "succeeded", "done", ""); err != nil {
-		t.Fatalf("record runner event: %v", err)
-	}
-	if err := orchestratorStore.UpsertWorkspaceMetadata(context.Background(), runstore.WorkspaceMetadataInput{
-		WorkspaceKey: "issue-complete",
-		IssueID:      issue.ID,
-		Path:         "/tmp/workspaces/issue-complete",
-		CreatedNow:   true,
-		SourcePath:   "/tmp/repo",
-	}); err != nil {
-		t.Fatalf("upsert workspace metadata: %v", err)
-	}
-	if err := orchestratorStore.RecordWorkspaceSetupFailure(context.Background(), issue.ID, "issue-complete", "/tmp/workspaces/issue-complete", "failed"); err != nil {
-		t.Fatalf("record workspace setup failure: %v", err)
-	}
-
-	req := httptest.NewRequest(http.MethodDelete, "/api/v1/projects/"+stringID(project.ID), nil)
-	rec := httptest.NewRecorder()
-	server.Handler().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusNoContent {
-		t.Fatalf("delete status = %d, body = %s", rec.Code, rec.Body.String())
-	}
-	if _, err := orchestratorStore.RunByRunID(context.Background(), storedRun.RunID); !errors.Is(err, sql.ErrNoRows) {
-		t.Fatalf("run error = %v, want sql.ErrNoRows", err)
-	}
-	events, err := orchestratorStore.RunnerEvents(context.Background(), storedRun.RunID, 10)
-	if err != nil {
-		t.Fatalf("runner events: %v", err)
-	}
-	if len(events) != 0 {
-		t.Fatalf("runner events = %+v, want empty", events)
-	}
-	count, err := orchestratorStore.WorkspaceSetupFailureCount(context.Background())
-	if err != nil {
-		t.Fatalf("workspace setup failure count: %v", err)
-	}
-	if count != 0 {
-		t.Fatalf("workspace setup failure count = %d, want 0", count)
-	}
-	if _, err := server.store.Issue(context.Background(), issue.ID); !errors.Is(err, sql.ErrNoRows) {
-		t.Fatalf("issue err = %v, want sql.ErrNoRows", err)
 	}
 }
 
@@ -1968,30 +1840,6 @@ func newTestServer(t *testing.T) *Server {
 		}
 	})
 	return NewServerWithAttachmentStorage(issueStore, store.NewAttachmentStorage(t.TempDir()))
-}
-
-func newTestServerWithRunstore(t *testing.T) (*Server, *runstore.Store) {
-	t.Helper()
-
-	issueStore, err := store.OpenMigrated(context.Background(), filepath.Join(t.TempDir(), "issue-tracker.sqlite"))
-	if err != nil {
-		t.Fatalf("open issue store: %v", err)
-	}
-	t.Cleanup(func() {
-		if err := issueStore.Close(); err != nil {
-			t.Fatalf("close issue store: %v", err)
-		}
-	})
-	orchestratorStore, err := runstore.OpenMigrated(context.Background(), filepath.Join(t.TempDir(), "orchestrator.sqlite"))
-	if err != nil {
-		t.Fatalf("open orchestrator store: %v", err)
-	}
-	t.Cleanup(func() {
-		if err := orchestratorStore.Close(); err != nil {
-			t.Fatalf("close orchestrator store: %v", err)
-		}
-	})
-	return NewServerWithStores(issueStore, store.NewAttachmentStorage(t.TempDir()), orchestratorStore), orchestratorStore
 }
 
 func stringID(id int64) string {
@@ -2245,4 +2093,44 @@ func assertIssueStates(t *testing.T, got []entity.IssueState, want []entity.Issu
 			t.Fatalf("states[%d] = %+v, want %+v; states = %+v", i, got[i], want[i], got)
 		}
 	}
+}
+
+func TestProjectDeletionWaitsForAllUsersAndRecordsOnlyDeletedIDs(t *testing.T) {
+	dir := projectlock.Directory(t.TempDir())
+	server := newTestServer(t).WithProjectLocks(string(dir))
+	project := createProject(t, server, "BUSY")
+	issue := createIssueInProject(t, server, project.ID, "busy", entity.StatusInProgress)
+	remove := func(want int) {
+		rec := httptest.NewRecorder()
+		server.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodDelete, "/api/v1/projects/"+stringID(project.ID), nil))
+		if rec.Code != want {
+			t.Fatalf("delete: %d %s", rec.Code, rec.Body.String())
+		}
+		if want == http.StatusConflict {
+			assertErrorCode(t, rec, "projects.delete.running_runs")
+		}
+	}
+	check := func(want int) {
+		rec := httptest.NewRecorder()
+		server.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/issues/deleted", strings.NewReader(`{"ids":[`+stringID(issue.ID)+`,999999]}`)))
+		ids := decodeData[[]int64](t, rec)
+		if len(ids) != want || want == 1 && ids[0] != issue.ID {
+			t.Fatalf("deleted IDs: %v", ids)
+		}
+	}
+	a, err := dir.Use(project.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := dir.Use(project.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	remove(409)
+	a.Close()
+	remove(409)
+	check(0)
+	b.Close()
+	remove(204)
+	check(1)
 }

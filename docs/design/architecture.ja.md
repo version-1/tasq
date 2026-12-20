@@ -79,7 +79,7 @@ Responsibilities:
 
 issue-tracker は課題の状態、優先度、タイトル、説明、担当者、コメント、添付ファイル、プロジェクトの source of truth です。
 issue dependency edge と queue eligibility も issue-tracker が所有します。orchestrator は `GET /api/v1/queue` を読み、返された `queued` issue だけを dispatch します。依存解決は orchestrator 側で重複実装しません。
-関連する課題が存在するプロジェクトは削除できません。
+Issue Tracker はプロジェクト削除と同じトランザクションで削除済みの課題 ID を記録します。オーケストレーターは起動時と各ポーリング時に削除済み ID を確認し、対応する実行データを削除します。両プロセスは同じ `$TQ_HOME/system` 内のプロジェクト別ロックで実行中の削除を防ぎます。
 
 ### orchestrator
 

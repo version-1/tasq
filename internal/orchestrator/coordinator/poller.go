@@ -49,6 +49,7 @@ type WorkspaceManager interface {
 }
 
 type Poller struct {
+	reconcile      func(context.Context) error
 	pollMu         sync.Mutex
 	managed        ManagedWorkspaces
 	tracker        Tracker
@@ -67,6 +68,7 @@ type PollDispatcher interface {
 }
 
 type PollerConfig struct {
+	Reconcile      func(context.Context) error
 	Managed        ManagedWorkspaces
 	Tracker        Tracker
 	Store          Store
@@ -101,6 +103,7 @@ func NewPoller(config PollerConfig) (*Poller, error) {
 		config.OrchestratorID = "tasq-orchestrator"
 	}
 	return &Poller{
+		reconcile:      config.Reconcile,
 		managed:        config.Managed,
 		tracker:        config.Tracker,
 		store:          config.Store,
@@ -128,6 +131,11 @@ func (p *Poller) RequestRefresh() {
 func (p *Poller) Poll(ctx context.Context) error {
 	p.pollMu.Lock()
 	defer p.pollMu.Unlock()
+	if p.reconcile != nil {
+		if err := p.reconcile(ctx); err != nil {
+			return fmt.Errorf("reconcile deleted issues: %w", err)
+		}
+	}
 	queue, err := p.tracker.Queue(ctx)
 	if err != nil {
 		return fmt.Errorf("poll issue tracker: %w", err)

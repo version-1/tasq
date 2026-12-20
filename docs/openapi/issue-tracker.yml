@@ -199,7 +199,7 @@ paths:
       tags:
         - Projects
       summary: Delete a project.
-      description: Deletes the project and its issue-tracker descendants, including issues, issue dependencies, comments, attachment records and files under the tracker home, and stored project workflow overrides. A standalone tracker returns 409 with `projects.delete.legacy_history_unavailable` when an orchestrator database exists or its absence cannot be confirmed; preserve and verify that history before cleanup and retrying. When an optional embedded runstore is supplied, its runtime descendants are deleted before issue-tracker records and a running run returns 409 with `projects.delete.running_runs`. The project location directory and worktrees are not modified.
+      description: Deletes the project and its issue-tracker descendants, including issues, issue dependencies, comments, attachment records and files under the tracker home, and stored project workflow overrides. Returns 409 with `projects.delete.running_runs` while the project is locked for execution. The tracker records deleted issue IDs in the same transaction. The orchestrator removes runtime data on a subsequent poll. The project location directory and worktrees are not modified.
       responses:
         "204":
           description: Project deleted.
@@ -544,6 +544,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IssueStateListResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "500":
+          $ref: "#/components/responses/Error"
+  /api/v1/issues/deleted:
+    post:
+      tags:
+        - Issues
+      summary: Find requested issue IDs deleted by project deletion.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssueStatesInput"
+      responses:
+        "200":
+          description: Only explicitly deleted IDs are returned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletedIssueListResponse"
         "400":
           $ref: "#/components/responses/Error"
         "500":
@@ -2167,6 +2189,19 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/IssueState"
+        meta:
+          $ref: "#/components/schemas/ApiMeta"
+    DeletedIssueListResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            type: integer
+            format: int64
         meta:
           $ref: "#/components/schemas/ApiMeta"
     CommentListMeta:

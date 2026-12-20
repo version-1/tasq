@@ -13,6 +13,16 @@ import (
 )
 
 func (s *Store) DeleteProjectIssueData(ctx context.Context, issueIDs []int64) error {
+	return s.deleteIssueData(ctx, issueIDs, false)
+}
+
+// DeleteConfirmedIssueData applies committed legacy deletions. The exclusive
+// project lock excludes live workers, including when a crash left stale rows.
+func (s *Store) DeleteConfirmedIssueData(ctx context.Context, issueIDs []int64) error {
+	return s.deleteIssueData(ctx, issueIDs, true)
+}
+
+func (s *Store) deleteIssueData(ctx context.Context, issueIDs []int64, confirmed bool) error {
 	if len(issueIDs) == 0 {
 		return nil
 	}
@@ -25,16 +35,18 @@ func (s *Store) DeleteProjectIssueData(ctx context.Context, issueIDs []int64) er
 	}
 	defer tx.Rollback()
 
-	var runningCount int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM runs
+	if !confirmed {
+		var runningCount int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM runs
 		WHERE issue_id IN (`+placeholders+`)
 			AND status = ?`, append(args, string(run.StatusRunning))...).Scan(&runningCount); err != nil {
-		return fmt.Errorf("count running project runs: %w", err)
-	}
-	if runningCount > 0 {
-		return fmt.Errorf("%w: %d running run(s)", ErrProjectHasRunningRuns, runningCount)
-	}
+			return fmt.Errorf("count running project runs: %w", err)
+		}
+		if runningCount > 0 {
+			return fmt.Errorf("%w: %d running run(s)", ErrProjectHasRunningRuns, runningCount)
+		}
 
+	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM runner_events
 		WHERE run_id IN (
 			SELECT run_id FROM runs WHERE issue_id IN (`+placeholders+`)
@@ -134,4 +146,23 @@ func parseTime(value string) (time.Time, error) {
 		return time.Time{}, fmt.Errorf("parse time: %w", err)
 	}
 	return parsed, nil
+}
+
+func (s *Store) RuntimeIssueIDs(ctx context.Context) ([]int64, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT issue_id FROM runs
+ UNION SELECT issue_id FROM workspace_metadata
+ UNION SELECT issue_id FROM workspace_setup_failures ORDER BY issue_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
 }

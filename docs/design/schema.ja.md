@@ -82,6 +82,10 @@ Artifact の作成・更新時刻は内部で保持しますが、公開フィ�
 
 `dependency_ids` は issue creation と同じ transaction で適用されます。dependency validation が失敗した場合、issue は作成されません。
 
+### DeletedIssue
+
+プロジェクト削除で消えた課題 ID を `deleted_issues` に保存します。列は `issue_id INTEGER PRIMARY KEY` のみです。停止していたサービスが復帰後に削除を確認できるよう、課題の削除後も ID を無期限に保持します。
+
 ### IssueDependency
 
 `issue_dependencies` table は、issue 間の directed dependency edge を保存します。`parent_issue_id` が `dependency_issue_id` に依存します。
@@ -157,7 +161,7 @@ change request は、後続の agent run が対応すべきユーザーまたは
 | CreatedAt   | `time.Time`| auto               | —                  | `now()`     | —                                                                  |
 | UpdatedAt   | `time.Time`| auto               | auto               | `now()`     | —                                                                  |
 
-旧形式の project を削除すると、issue-tracker が所有する子孫データも cascade 削除されます。対象は issues、その issues を参照する issue dependency edges、comments、change requests、attachment records と `$TQ_HOME/system/data/attachments` 配下の attachment files、保存済み project workflow overrides です。所有する issues に紐づく orchestrator runtime の子孫データである runs、runner events、workspace metadata、workspace setup failures も削除します。所有 issue に `running` の orchestrator run が 1 件でもある場合、project 削除は拒否されます。project 削除はディスク上の `Location` や worktrees を削除・変更しません。
+旧形式の project を削除すると、issue-tracker が所有する子孫データも cascade 削除されます。対象は issues、その issues を参照する issue dependency edges、comments、change requests、attachment records と `$TQ_HOME/system/data/attachments` 配下の attachment files、保存済み project workflow overrides です。Issue Tracker はプロジェクト削除と同じトランザクションで削除済みの課題 ID を記録します。オーケストレーターは起動時と各ポーリング時に削除済み ID を確認し、対応する実行データを削除します。両プロセスは同じ `$TQ_HOME/system` 内のプロジェクト別ロックで実行中の削除を防ぎます。 project 削除はディスク上の `Location` や worktrees を削除・変更しません。
 
 ### ProjectWorkflow
 
