@@ -19,6 +19,8 @@ type Repository struct {
 	DefaultBranch string
 }
 
+const trackingRefs = "+refs/heads/*:refs/remotes/origin/*"
+
 var slugPattern = regexp.MustCompile("^(?:[A-Z][A-Z0-9_]{0,19}|[a-z][a-z0-9-]{0,63})$")
 var errPath = errors.New("invalid managed repository path")
 
@@ -39,6 +41,9 @@ func (m Manager) Sync(ctx context.Context, slug, remote string) (Repository, err
 		return clone(ctx, dir, repo, remote)
 	case err != nil || !info.IsDir():
 		return Repository{}, errPath
+	}
+	if err := checkLayout(repo); err != nil {
+		return Repository{}, err
 	}
 	bare, err := git(ctx, repo, "rev-parse", "--is-bare-repository")
 	if err != nil || bare != "true" {
@@ -81,7 +86,7 @@ func clone(ctx context.Context, dir, repo, remote string) (Repository, error) {
 	if _, err := git(ctx, dir, "clone", "--bare", "--origin", "origin", "--", remote, tmp); err != nil {
 		return Repository{}, err
 	}
-	if _, err := git(ctx, tmp, "config", "remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*"); err != nil {
+	if _, err := git(ctx, tmp, "config", "remote.origin.fetch", trackingRefs); err != nil {
 		return Repository{}, err
 	}
 	result, err := refresh(ctx, tmp)
@@ -96,7 +101,7 @@ func clone(ctx context.Context, dir, repo, remote string) (Repository, error) {
 }
 
 func refresh(ctx context.Context, repo string) (Repository, error) {
-	if _, err := git(ctx, repo, "fetch", "--prune", "--no-recurse-submodules", "origin"); err != nil {
+	if _, err := git(ctx, repo, "fetch", "--prune", "--no-recurse-submodules", "--refmap=", "origin", trackingRefs); err != nil {
 		return Repository{}, err
 	}
 	if _, err := git(ctx, repo, "remote", "set-head", "origin", "--auto"); err != nil {
@@ -108,4 +113,21 @@ func refresh(ctx context.Context, repo string) (Repository, error) {
 		return Repository{}, errors.New("cannot resolve remote default branch")
 	}
 	return Repository{Path: repo, DefaultBranch: branch}, nil
+}
+
+// A managed bare clone never redirects Git to another common directory.
+func checkLayout(repo string) error {
+	if _, err := os.Lstat(filepath.Join(repo, "commondir")); !errors.Is(err, os.ErrNotExist) {
+		return errPath
+	}
+	for _, name := range []string{"objects", "objects/pack", "objects/info", "refs", "refs/remotes", "refs/remotes/origin", "logs", "logs/refs", "logs/refs/remotes", "logs/refs/remotes/origin", "config", "HEAD", "packed-refs", "FETCH_HEAD"} {
+		info, err := os.Lstat(filepath.Join(repo, name))
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil || info.Mode()&os.ModeSymlink != 0 {
+			return errPath
+		}
+	}
+	return nil
 }

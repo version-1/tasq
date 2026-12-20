@@ -79,6 +79,7 @@ exec git upload-pack "$UPSTREAM"
 	}
 	run(t, path, "show-ref", "--verify", "refs/remotes/origin/old")
 	run(t, path, "branch", "local-only", "HEAD")
+	run(t, path, "config", "remote.origin.fetch", "+refs/heads/*:refs/heads/*")
 	upstream := os.Getenv("UPSTREAM")
 	run(t, upstream, "branch", "-m", "trunk", "release/v1")
 	run(t, upstream, "branch", "-D", "old")
@@ -113,6 +114,22 @@ func TestContainment(t *testing.T) {
 		}
 		if _, err := m.Sync(t.Context(), strings.Split(name, "/")[0], remote); !errors.Is(err, errPath) {
 			t.Fatalf("%q: %v", name, err)
+		}
+	}
+}
+
+func TestRedirectedGitDirectory(t *testing.T) {
+	for _, name := range []string{"commondir", "objects", "refs", "refs/remotes/origin"} {
+		repo := t.TempDir()
+		target := filepath.Join(repo, name)
+		if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(t.TempDir(), target); err != nil {
+			t.Fatal(err)
+		}
+		if !errors.Is(checkLayout(repo), errPath) {
+			t.Errorf("accepted %s", name)
 		}
 	}
 }
