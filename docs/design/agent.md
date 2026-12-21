@@ -57,6 +57,24 @@ Reject the literal `now`. Only the service writes `scheduled_at`.
   `active_run_id`. Otherwise a consumed one-shot is `completed`, all others
   are `idle`. A completed Task can run manually or become recurring.
 
+### Calculating occurrences
+
+`internal/agent/schedule` takes the current instant and service time zone as
+inputs. A one-shot preserves fractional seconds. Cron matches at second zero.
+A step such as `5/15` in the minute field selects 5, 20, 35 and 50. When both
+day of month and weekday are restricted, either can match. An unrestricted
+`*` or `*/1` leaves the other field in control.
+
+Skip nonexistent local times. When the clock moves back, both occurrences of
+the same local minute are eligible in chronological order. After processing,
+skip all occurrences through the current instant. For example, if processing
+ends between two occurrences of 01:30, the second one is still eligible.
+
+Search up to eight years ahead, including the endpoint, to cover the gap
+between leap days in 2096 and 2104. If no match exists in that window
+(for example, February 31), return a calculation error. Only a consumed
+one-shot returns an empty next occurrence without an error.
+
 ## Transitions
 
 Serialize operations per Agent. Atomically advance the schedule and insert a
