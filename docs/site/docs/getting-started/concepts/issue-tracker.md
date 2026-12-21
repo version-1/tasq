@@ -22,6 +22,10 @@ See [Architecture: issue-tracker](https://github.com/version-1/tasq/blob/main/do
 
 ## Issue Workflow
 
+The diagram shows the standard workflow. `PATCH /api/v1/issues/{id}` validates
+the status value but allows any defined status, even when no arrow connects
+it to the current status.
+
 ```mermaid
 stateDiagram-v2
   [*] --> backlog
@@ -30,10 +34,46 @@ stateDiagram-v2
   in_progress --> review
   review --> done
   in_progress --> blocked
+  ready --> blocked
+  blocked --> ready
   blocked --> in_progress
   in_progress --> failed
   failed --> backlog
+  ready --> cancelled
+  in_progress --> cancelled
+  backlog --> cancelled
+  ready --> duplicate
+  backlog --> duplicate
 ```
+
+Once you resolve the blocker, run `tq issue ready <issue-id>` to return
+the issue from `blocked` to `ready`.
+
+`GET /api/v1/queue` groups `ready` issues by dependency status. Only `done`,
+`cancelled`, and `duplicate` satisfy a dependency. Issues with no dependencies
+or with all dependencies satisfied appear in `queued`. Any other dependency
+status, including `blocked` or `failed`, keeps the dependent issue in `pending`.
+
+## Automatic recovery with Auto OK
+
+Auto OK is off by default for each issue. Turn it on in the issue card's actions
+menu to queue a reply whenever the issue becomes `blocked`, regardless of the
+reason. The tracker moves the issue to `ready` as it queues the reply. If the
+issue is already `blocked`, this happens immediately.
+
+Once dependencies are satisfied, the current run has ended, and a slot is free,
+Tasq resumes the latest saved thread for one turn containing only `ok`. This
+chat reply does not approve commands or file changes.
+
+When Codex accepts `turn/start`, the tracker increments the reply count and
+moves the issue to `in_progress` if it is still `ready`. The fifth accepted
+turn runs, but Auto OK switches off and the next blocker leaves the issue
+`blocked`. The setting and count survive service restarts. Switching from off
+to on resets the count.
+
+If delivery fails before acceptance, Auto OK switches off and the issue returns
+to `blocked`. Check the [recovery guide](../../guides/recover-blocked-session.md)
+before resuming manually.
 
 ## Data Shape
 

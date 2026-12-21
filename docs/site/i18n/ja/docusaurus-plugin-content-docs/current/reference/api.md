@@ -32,7 +32,7 @@ Issue Tracker は利用者向けの Tasq API です。プロジェクト、課�
 | `POST` | `/api/v1/projects` | project を作成します。 |
 | `GET` | `/api/v1/projects/{id}` | project を読みます。 |
 | `PATCH` | `/api/v1/projects/{id}` | project を更新します。 |
-| `DELETE` | `/api/v1/projects/{id}` | target run が running でない場合に、project、issue-tracker descendants、orchestrator runtime descendants を削除します。 |
+| `DELETE` | `/api/v1/projects/{id}` | [プロジェクトと関連データを完全に削除します](#project-deletion)。 |
 | `GET` | `/api/v1/projects/{id}/workflow` | stored workflow override を読みます。 |
 | `PUT` | `/api/v1/projects/{id}/workflow` | workflow override を保存します。 |
 | `DELETE` | `/api/v1/projects/{id}/workflow` | workflow override を削除します。 |
@@ -50,6 +50,7 @@ Issue Tracker は利用者向けの Tasq API です。プロジェクト、課�
 | `GET` | `/api/v1/queue` | エージェントが実行できる issue を、依存関係から算出した queue status と一緒に list します。 |
 | `GET` | `/api/v1/issues/{id}` | issue を読みます。 |
 | `PATCH` | `/api/v1/issues/{id}` | issue を更新します。 |
+| `POST` | `/api/v1/issues/{id}/auto-ok-result` | オーケストレーターが Auto OK の送信予約を確保し、受理または失敗を報告します。 |
 | `PUT` | `/api/v1/issues/{issueId}/artifacts/{type}` | Artifact を作成または更新します。 |
 | `DELETE` | `/api/v1/issues/{issueId}/artifacts/{type}` | Artifact を削除します。 |
 | `GET` | `/api/v1/issues/{issueId}/artifacts/documents` | Document Artifact のメタデータを一覧表示します。 |
@@ -86,6 +87,25 @@ change request の一覧取得では、任意の `status` フィルターと `1`
 現在のサービスには認証・認可 middleware がありません。プロジェクト所有は将来のポリシー層のデータ境界であり、別プロジェクトの課題との関連はアクセス権を与えません。
 
 change request は、後続のエージェント実行で対応する追加作業を記録します。作成時の状態は `open` です。許可される状態遷移は `open` から `in_progress` または `canceled`、`in_progress` から `resolved` または `canceled` です。`resolved` と `canceled` は変更できません。取り消しは状態遷移として扱われ、物理削除のエンドポイントはありません。
+
+### Auto OK の設定と送信結果
+
+`PATCH /api/v1/issues/{id}` の `autoOk`（既定値は `false`）で[自動再開](../getting-started/concepts/issue-tracker.md)を切り替えます。`blocked` の課題で有効にすると、返信が予約されて `ready` に移ります。
+
+`POST /api/v1/issues/{id}/auto-ok-result` はオーケストレーターが使います。各リクエストに予約の `generation` を指定します。重複した報告や古い世代の報告は課題を変更しません。
+
+1. `turn/start` の直前に `phase` を `claim` にして予約を確保します。
+2. 結果の報告では `phase` を省きます。`error` が空または未指定なら受理として記録し、`autoOkCount` を増やします。課題がまだ `ready` なら `in_progress` に移ります。5 回目で Auto OK はオフになります（`autoOkStopReason` は `limit`）。
+3. 受理前の失敗を報告する場合は `error` に理由を指定します。回数は増えず、Auto OK はオフになり（`autoOkStopReason` は `error`）、課題は `blocked` に戻ります。
+
+## プロジェクトの削除 {#project-deletion}
+
+`DELETE /api/v1/projects/{id}` はプロジェクトと、その配下の課題、課題間の依存関係、コメント、添付ファイルの記録と Issue Tracker のホーム配下にある添付ファイル本体、保存済みのワークフロー上書き設定を完全に削除します。登録先のディレクトリと Git の作業ツリーは変更しません。成功時は本文なしの `204` を返します。
+
+この API は旧形式のプロジェクトが対象です。管理対象のプロジェクトはアーカイブしてから `tq project purge` を実行します。Issue Tracker とオーケストレーターを同時に更新してください。両サービスでファイルロックが使える同じ `$TQ_HOME/system` を共有します。
+両サービスのデータベースは組み合わせを維持してください。別の Issue Tracker に切り替えると、同じ課題 ID の無関係な実行履歴が削除されるおそれがあります。
+
+プロジェクトの使用中は `409`（`projects.delete.running_runs`）を返します。実行終了後に再試行してください。Issue Tracker は削除と同じトランザクションで削除済みの課題 ID を記録します。オーケストレーターは再起動後も含め、次にポーリングが成功したときに該当する実行データを削除します。
 
 ## コントラクトの参照先
 

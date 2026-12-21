@@ -32,7 +32,7 @@ Error responses use:
 | `POST` | `/api/v1/projects` | Create a project. |
 | `GET` | `/api/v1/projects/{id}` | Read a project. |
 | `PATCH` | `/api/v1/projects/{id}` | Update a project. |
-| `DELETE` | `/api/v1/projects/{id}` | Delete a project, issue-tracker descendants, and orchestrator runtime descendants unless a target run is running. |
+| `DELETE` | `/api/v1/projects/{id}` | [Permanently delete a project and its data](#project-deletion). |
 | `GET` | `/api/v1/projects/{id}/workflow` | Read stored workflow override. |
 | `PUT` | `/api/v1/projects/{id}/workflow` | Store workflow override. |
 | `DELETE` | `/api/v1/projects/{id}/workflow` | Remove workflow override. |
@@ -50,6 +50,7 @@ Error responses use:
 | `GET` | `/api/v1/queue` | List issues that are eligible for agent execution, including dependency-derived queue status. |
 | `GET` | `/api/v1/issues/{id}` | Read an issue. |
 | `PATCH` | `/api/v1/issues/{id}` | Update an issue. |
+| `POST` | `/api/v1/issues/{id}/auto-ok-result` | The orchestrator claims a pending Auto OK reply and reports acceptance or failure. |
 | `PUT` | `/api/v1/issues/{issueId}/artifacts/{type}` | Create or update an artifact. |
 | `DELETE` | `/api/v1/issues/{issueId}/artifacts/{type}` | Delete an artifact. |
 | `GET` | `/api/v1/issues/{issueId}/artifacts/documents` | List document artifact metadata. |
@@ -86,6 +87,25 @@ Document artifacts store Markdown separately from URL artifacts and are owned by
 The current service has no authentication or authorization middleware. Project ownership is a data boundary for a future policy layer; a cross-project issue link does not grant access.
 
 Change requests capture additional work for a later agent run. Creation sets the status to `open`. Allowed transitions are `open` to `in_progress` or `canceled`, and `in_progress` to `resolved` or `canceled`. Resolved and canceled requests are immutable. Cancellation is a state transition; there is no physical delete endpoint.
+
+### Auto OK settings and delivery results
+
+Set `autoOk` (default `false`) with `PATCH /api/v1/issues/{id}` to control [automatic recovery](../getting-started/concepts/issue-tracker.md). Enabling it on a `blocked` issue queues a reply and moves the issue to `ready`.
+
+The orchestrator uses `POST /api/v1/issues/{id}/auto-ok-result` with the reservation's `generation` in each request. Duplicate or stale reports leave the issue unchanged.
+
+1. Immediately before `turn/start`, set `phase` to `claim` to claim the reservation.
+2. Omit `phase` when reporting the result. An empty or omitted `error` records acceptance and increments `autoOkCount`. If still `ready`, the issue moves to `in_progress`. The fifth acceptance switches Auto OK off with `autoOkStopReason` set to `limit`.
+3. To report failure before acceptance, supply the reason in `error`. The count stays unchanged, Auto OK switches off with `autoOkStopReason` set to `error`, and the issue returns to `blocked`.
+
+## Project deletion {#project-deletion}
+
+`DELETE /api/v1/projects/{id}` returns `204` with no body on success. This permanently deletes the project, its issues, issue dependencies, comments, attachment records and files under the tracker home, and stored workflow overrides. The registered project directory and Git worktrees remain unchanged.
+
+This endpoint applies to legacy projects. For managed projects, archive the project before using `tq project purge`. Upgrade the tracker and orchestrator together. Both services must share the same `$TQ_HOME/system` with file locking enabled.
+Keep the tracker and orchestrator databases paired. Switching trackers can cause unrelated run history with the same issue IDs to be deleted.
+
+The tracker returns `409` (`projects.delete.running_runs`) while the project is in use. Retry after execution finishes. The tracker records deleted issue IDs in the deletion transaction. The orchestrator removes their runtime data on its next successful poll, including after a restart.
 
 ## Contract Sources
 

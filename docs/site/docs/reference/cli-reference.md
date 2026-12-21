@@ -68,6 +68,11 @@ Deletion removes the session and all runs.
 | `tq issue watch [--interval <seconds>] [--seen-ttl <seconds>] [--verbose]` | Poll ready issues and emit JSON event envelopes. |
 | `tq issue close <id>` | Move an issue to `done`. |
 | `tq issue cancel <id>` | Move an issue to `cancelled`. |
+| `tq issue start <id>` | Start a ready or blocked issue. |
+| `tq issue submit-review <id>` | Submit work in progress for review. |
+| `tq issue approve <id>` | Mark a reviewed issue as done. |
+| `tq issue reopen <id>` | Return a blocked, failed, cancelled, completed or review issue to ready. |
+| `tq issue report-failure <id> <operation-id> <reason>` | Report a failure once per operation ID. Reuse the ID when retrying the same report. |
 | `tq issue ready <id>` | Move an issue to `ready`. |
 | `tq issue draft <id>` | Move an issue to `backlog`. |
 | `tq issue rename <id> <title>` | Update the title. |
