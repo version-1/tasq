@@ -32,16 +32,20 @@ type process struct {
 	initErr             error
 	timeout             time.Duration
 	stopOnce            sync.Once
+	lifetime            context.Context
+	cancel              context.CancelFunc
 
 	mu      sync.Mutex
 	next    int64
 	pending map[string]chan message
-	loaded  map[string]int64
+	loaded  map[string]owner
 	streams map[string]*stream
 }
 
-func launch(command []string, timeout time.Duration) (*process, error) {
-	cmd := exec.Command(command[0], command[1:]...)
+func launch(cmd *exec.Cmd, timeout time.Duration) (*process, error) {
+	if cmd == nil {
+		return nil, ErrIsolation
+	}
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -61,9 +65,10 @@ func launch(command []string, timeout time.Duration) (*process, error) {
 		reaped:  make(chan struct{}),
 		ready:   make(chan struct{}),
 		pending: make(map[string]chan message),
-		loaded:  make(map[string]int64),
+		loaded:  make(map[string]owner),
 		streams: make(map[string]*stream),
 	}
+	p.lifetime, p.cancel = context.WithCancel(context.Background())
 	go p.read(out)
 	go p.write(in)
 	go p.initialize()
@@ -72,6 +77,7 @@ func launch(command []string, timeout time.Duration) (*process, error) {
 
 func (p *process) stop() {
 	p.stopOnce.Do(func() {
+		p.cancel()
 		close(p.done)
 		_ = p.cmd.Process.Kill()
 		_ = p.stdout.Close()
@@ -83,7 +89,8 @@ func (p *process) initialize() {
 	ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
 	defer cancel()
 	p.initErr = p.call(ctx, "initialize", map[string]any{
-		"clientInfo": map[string]string{"name": "tasq-agent", "version": "0.1.0"},
+		"capabilities": map[string]bool{"experimentalApi": true},
+		"clientInfo":   map[string]string{"name": "tasq-agent", "version": "0.1.0"},
 	}, nil)
 	if p.initErr == nil {
 		p.initErr = p.send(ctx, map[string]any{"method": "initialized", "params": struct{}{}})
@@ -132,12 +139,8 @@ func (p *process) read(out io.Reader) {
 				ch <- m
 			}
 		case len(m.ID) > 0:
-			// This adapter does not grant approvals or execute server requests.
-			ctx, cancel := context.WithTimeout(context.Background(), p.timeout)
-			err := p.send(ctx, map[string]any{"id": m.ID, "error": map[string]any{"code": -32601, "message": "unsupported request"}})
-			cancel()
-			if err != nil {
-				return
+			if !p.routeTool(m) {
+				p.reject(m.ID)
 			}
 		default:
 			p.notify(m)

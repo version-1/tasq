@@ -198,3 +198,6 @@ func (e *Executor) comments(ctx context.Context, r request) (json.RawMessage, er
 	}
 	return json.Marshal(comments)
 }
+
+// ProjectID identifies the trusted owner bound at construction.
+func (e *Executor) ProjectID() int64 { return e.projectID }
