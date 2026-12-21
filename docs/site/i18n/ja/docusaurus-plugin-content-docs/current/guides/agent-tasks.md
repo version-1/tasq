@@ -45,7 +45,7 @@ tqdev agent task list --project demo
 ```
 
 1. Web の `/projects/demo/tasks` を開き、「Agent タスク」で「Report」を選びます。「指示」を変更して「保存」を押し、下の最初のコマンドで保存内容を確認します。
-2. 「保存済みの内容で実行」を押します。実行待ちまたは実行中なら「実行を取り消す」で停止できます。「実行履歴」の「更新」を押し、実行 ID、実行時の指示、最終回答またはエラーを照合します。
+2. 一覧に戻ったら「Report」を開き直し、「保存済みの内容で実行」を押します。実行待ちまたは実行中なら「実行を取り消す」で停止できます。「実行履歴」の「更新」を押し、実行 ID、実行時の指示、最終回答またはエラーを照合します。
 3. 終了後に「セッションをリセット」を押して確定します。次回から新しい会話が始まり、以前の指示と回答は履歴に残ります。
 
 ```sh
@@ -67,7 +67,11 @@ tqdev --output json agent task get-run 7 10 --project demo
 tqdev agent task create --project demo --name Daily --instruction 'List open issues' --repeat --cron-formula '0 9 * * *'
 ```
 
-Cron は分・時・日・月・曜日の順です。更新時に `--enabled=false` を指定すると、予定に沿った実行と手動実行の両方が無効になります。
+Cron は分・時・日・月・曜日の順です。検証後は `8` を「Daily」の作成時に返された ID に置き換え、定期実行と手動実行の両方を無効にします。
+
+```sh
+tqdev agent task update 8 --project demo --enabled=false
+```
 
 Agent は Codex の一時スレッドを使います。サンドボックスは読み取り専用でネットワーク接続は無効、承認ポリシーは `never` です。
 専用ツールでは対象プロジェクトの参照、Issue の一覧取得・参照・作成・更新、コメントの一覧取得・追加ができます。

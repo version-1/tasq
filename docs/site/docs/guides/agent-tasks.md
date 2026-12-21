@@ -51,7 +51,8 @@ tqdev agent task list --project demo
 
 1. Open `/projects/demo/tasks` on the Web origin. Select **Report** under **Agent tasks**.
    Change **Instructions** and choose **Save**. Verify the saved text with the first command below.
-2. Choose **Run saved task**. **Cancel run** stops a queued or running request.
+2. Back in the list, reopen **Report** and choose **Run saved task**.
+   **Cancel run** stops a queued or running request.
    Under **Run history**, choose **Refresh** and compare the run ID, instructions and final answer or error.
 3. After the run ends, choose **Reset session** and confirm. The next run starts a fresh
    conversation. Earlier instructions and answers remain in history.
@@ -77,8 +78,13 @@ The first match at or after the start is eligible. Check **Next run** after savi
 tqdev agent task create --project demo --name Daily --instruction 'List open issues' --repeat --cron-formula '0 9 * * *'
 ```
 
-Cron fields are minute, hour, day of month, month and weekday. Disable a task with
-`--enabled=false` on update to suspend scheduling and manual runs.
+Cron fields are minute, hour, day of month, month and weekday. After testing,
+replace `8` with the ID returned for **Daily** and disable it to suspend both
+scheduled and manual runs.
+
+```sh
+tqdev agent task update 8 --project demo --enabled=false
+```
 
 Agent uses an ephemeral Codex thread with read-only sandboxing, no sandbox network
 access and approval policy `never`. Its dedicated tool can read the project, list,
