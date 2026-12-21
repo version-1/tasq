@@ -1,0 +1,1 @@
+ALTER TABLE comments ADD COLUMN details TEXT NOT NULL DEFAULT '';

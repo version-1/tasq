@@ -111,6 +111,7 @@ queue state はこの table と issue status から導出されます。`queued`
 | Author      | `string`      | yes                | —                  | —           | min 1                                                              |
 | Type        | `CommentType` | no                 | —                  | `general`   | enum、[Enum fields](#enum-fields) を参照                           |
 | Body        | `string`      | yes                | optional (`*string`) | —         | min 1, max 10,000 chars、Markdown attachment refs を含められること |
+| Details | `string` | no | — | `""` | 改行やコードフェンスを含む Markdown をそのまま保存。本文の更新時も保持。 |
 | CreatedAt   | `time.Time`   | auto               | —                  | `now()`     | —                                                                  |
 
 ### ChangeRequest

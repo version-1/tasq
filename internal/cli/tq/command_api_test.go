@@ -23,7 +23,7 @@ func TestAllowedAPIRoutes(t *testing.T) {
 		{"GET", "/api/v1/issues"}, {"POST", "/api/v1/issues"}, {"POST", "/api/v1/issues/states"}, {"GET", "/api/v1/queue"}, {"GET", "/api/v1/issues/{id}"}, {"PATCH", "/api/v1/issues/{id}"},
 		{"PUT", "/api/v1/issues/{issueId}/artifacts/{type}"}, {"DELETE", "/api/v1/issues/{issueId}/artifacts/{type}"},
 		{"GET", "/api/v1/issues/{issueId}/artifacts/documents"}, {"POST", "/api/v1/issues/{issueId}/artifacts/documents"}, {"GET", "/api/v1/issues/{issueId}/artifacts/documents/{documentId}"}, {"PATCH", "/api/v1/issues/{issueId}/artifacts/documents/{documentId}"},
-		{"GET", "/api/v1/issues/{issueId}/comments"}, {"POST", "/api/v1/issues/{issueId}/comments"}, {"PATCH", "/api/v1/comments/{id}"},
+		{"GET", "/api/v1/issues/{issueId}/comments"}, {"POST", "/api/v1/issues/{issueId}/comments"}, {"GET", "/api/v1/comments/{id}"}, {"PATCH", "/api/v1/comments/{id}"},
 		{"GET", "/api/v1/issues/{issueId}/change-requests"}, {"POST", "/api/v1/issues/{issueId}/change-requests"}, {"GET", "/api/v1/change-requests/{id}"}, {"PATCH", "/api/v1/change-requests/{id}"}, {"POST", "/api/v1/change-requests/{id}/cancel"},
 		{"GET", "/api/v1/attachments"}, {"GET", "/api/v1/attachments/{attachmentId}/content"}, {"DELETE", "/api/v1/attachments/{attachmentId}"},
 	}
@@ -57,7 +57,7 @@ func TestAllowedAPIRoutes(t *testing.T) {
 		{"GET", "/api/v1/issues"}, {"POST", "/api/v1/issues"}, {"POST", "/api/v1/issues/states"}, {"GET", "/api/v1/queue"}, {"GET", "/api/v1/issues/1"}, {"PATCH", "/api/v1/issues/1"},
 		{"PUT", "/api/v1/issues/1/artifacts/pull_request"}, {"DELETE", "/api/v1/issues/1/artifacts/pull_request"},
 		{"GET", "/api/v1/issues/1/artifacts/documents"}, {"POST", "/api/v1/issues/1/artifacts/documents"}, {"GET", "/api/v1/issues/1/artifacts/documents/doc-1"}, {"PATCH", "/api/v1/issues/1/artifacts/documents/doc-1"},
-		{"GET", "/api/v1/issues/1/comments"}, {"POST", "/api/v1/issues/1/comments"}, {"PATCH", "/api/v1/comments/1"},
+		{"GET", "/api/v1/issues/1/comments"}, {"POST", "/api/v1/issues/1/comments"}, {"GET", "/api/v1/comments/1"}, {"PATCH", "/api/v1/comments/1"},
 		{"GET", "/api/v1/issues/1/change-requests"}, {"POST", "/api/v1/issues/1/change-requests"}, {"GET", "/api/v1/change-requests/1"}, {"PATCH", "/api/v1/change-requests/1"}, {"POST", "/api/v1/change-requests/1/cancel"},
 		{"GET", "/api/v1/attachments"}, {"GET", "/api/v1/attachments/att_1/content"}, {"DELETE", "/api/v1/attachments/att_1"},
 	}

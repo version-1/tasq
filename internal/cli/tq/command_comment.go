@@ -17,6 +17,10 @@ func (a app) routeComment(ctx context.Context, args []string, cfg config) error 
 	action := args[0]
 	switch action {
 	case "add":
+		if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
+			printCommentHelp(a.stdout)
+			return nil
+		}
 		return a.commentAdd(ctx, args[1:], cfg)
 	case "list":
 		return a.commentList(ctx, args[1:], cfg)
@@ -37,6 +41,7 @@ func (a app) commentAdd(ctx context.Context, args []string, cfg config) error {
 	author := fs.String("author", defaultCommentAuthor(), "comment author")
 	commentType := fs.String("type", string(entity.CommentGeneral), "comment type")
 	body := fs.String("body", "", "comment body")
+	details := fs.String("details", "", "optional Markdown details")
 	attach := fs.String("attach", "", "image attachment path")
 	if err := fs.Parse(args[1:]); err != nil {
 		return usageError("%s", err)
@@ -51,9 +56,10 @@ func (a app) commentAdd(ctx context.Context, args []string, cfg config) error {
 		return usageError("body is required")
 	}
 	input := entity.CreateCommentInput{
-		Author: *author,
-		Type:   entity.CommentType(*commentType),
-		Body:   *body,
+		Author:  *author,
+		Type:    entity.CommentType(*commentType),
+		Body:    *body,
+		Details: *details,
 	}
 	comment, err := a.client.createComment(ctx, issueID, input)
 	if err != nil {

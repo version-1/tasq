@@ -326,6 +326,7 @@ type Comment struct {
 	Author    string      `json:"author"`
 	Type      CommentType `json:"type"`
 	Body      string      `json:"body"`
+	Details   string      `json:"details,omitempty"`
 	CreatedAt time.Time   `json:"createdAt"`
 }
 
@@ -334,6 +335,7 @@ type CreateCommentInput struct {
 	Author  string      `json:"author"`
 	Type    CommentType `json:"type"`
 	Body    string      `json:"body"`
+	Details string      `json:"details,omitempty"`
 }
 
 type UpdateCommentInput struct {

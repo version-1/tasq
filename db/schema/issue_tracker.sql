@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS comments (
 	author TEXT NOT NULL,
 	type TEXT NOT NULL,
 	body TEXT NOT NULL,
+	details TEXT NOT NULL DEFAULT '',
 	created_at TEXT NOT NULL,
 	FOREIGN KEY(issue_id) REFERENCES issues(id)
 );
