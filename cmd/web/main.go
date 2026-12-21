@@ -30,10 +30,9 @@ func main() {
 	addr := flag.String("addr", fmt.Sprintf(":%d", config.DefaultWebPort), "web server listen address")
 	trackerURL := flag.String("tracker-url", fmt.Sprintf("http://127.0.0.1:%d", config.DefaultIssueTrackerPort), "issue-tracker base URL")
 	orchestratorURL := flag.String("orchestrator-url", "", "orchestrator base URL")
-	agentURL := flag.String("agent-url", "", "agent management service origin")
 	flag.Parse()
 
-	mux, err := newMux(*trackerURL, *orchestratorURL, *agentURL)
+	mux, err := newMux(*trackerURL, *orchestratorURL)
 	if err != nil {
 		log.Fatalf("initialize web server: %v", err)
 	}
@@ -89,7 +88,7 @@ func main() {
 	}
 }
 
-func newMux(trackerURL, orchestratorURL, agentURL string) (http.Handler, error) {
+func newMux(trackerURL string, orchestratorURL string) (http.Handler, error) {
 	dist, err := fs.Sub(embeddedAssets, "frontend/dist")
 	if err != nil {
 		return nil, fmt.Errorf("open embedded frontend assets: %w", err)
@@ -101,19 +100,6 @@ func newMux(trackerURL, orchestratorURL, agentURL string) (http.Handler, error) 
 	})
 	mux.Handle("/tracker/", reverseProxy("/tracker", trackerURL))
 	mux.Handle("/orchestrator/", orchestratorProxy("/orchestrator", trackerURL, orchestratorURL))
-	agentURL = strings.TrimSpace(agentURL)
-	if agentURL == "" {
-		mux.HandleFunc("/agent/", func(w http.ResponseWriter, _ *http.Request) {
-			http.Error(w, "agent is unavailable", http.StatusServiceUnavailable)
-		})
-	} else {
-		target, err := url.Parse(agentURL)
-		if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Hostname() == "" ||
-			target.User != nil || strings.Trim(target.Path, "/") != "" || target.RawQuery != "" || target.Fragment != "" {
-			return nil, errors.New("invalid agent origin")
-		}
-		mux.Handle("/agent/", reverseProxy("/agent", strings.TrimRight(agentURL, "/")))
-	}
 	mux.Handle("/", spaHandler{assets: dist})
 	return mux, nil
 }

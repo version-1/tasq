@@ -21,36 +21,6 @@ tq [--api-url URL] [--output text|json] <resource> <action> [flags]
 
 API URL は `--api-url`、`TQ_API_URL`、`$TQ_HOME/system/state.json`、`http://localhost:37651` の順で解決します。
 
-## Agent のタスク {#agent-tasks}
-
-Agent 管理 API のベース URL を `TQ_AGENT_URL` に設定します。操作名と ID の後に
-`--agent-url URL` を指定すると、環境変数より優先されます。各コマンドは
-Issue Tracker（`--api-url`）で `--project` のキーを ID に変換します。
-これらは利用者向けの操作で、AI ツールの許可対象には含まれません。
-
-```sh
-tq agent task create --project demo --name Report --instruction - < report.txt
-tq agent task list --project demo
-tq agent task get 7 --project demo
-tq agent task run 7 --project demo
-tq agent task update 7 --project demo --repeat --cron-formula '0 9 * * *'
-tq agent task cancel 7 10 --project demo
-tq agent task reset-session 7 --project demo
-tq agent task runs 7 --project demo
-tq --output json agent task get-run 7 10 --project demo
-tq agent task delete 7 --project demo
-```
-
-作成時の既定は、サービスの現在日時に始まる有効な単発タスクです。日時を指定するには
-`--started-at 2026-12-21T09:00:00+09:00` を使います。`--instruction` に指示を直接渡すか、
-`-` で標準入力から読み取ります。末尾の改行も保持します。
-
-更新時に省略した項目は維持されます。`--enabled=false` で無効にし、`--enabled=true` で再開できます。
-完了済みの単発タスクは、予定を変えずに手動で再実行できます。定期実行に切り替えるには、
-`--repeat` とサービスの現地時刻に基づく数値形式の 5 項目の cron 式を指定します。
-`--repeat=false` で式を解除できます。次回の予定は `get`、回答やエラーは `get-run` で確認します。
-競合した場合は最新の状態を確認してから再試行してください。削除するとセッションと全実行履歴も消えます。
-
 ## 課題コマンド
 
 | コマンド | 用途 |
@@ -157,7 +127,6 @@ tq project list
 | `tq logs <service> [-n <lines>] [-f]` | service logs を読みます。 |
 | `tq migrate` | issue-tracker migrations を適用します。 |
 | `tq migrate orchestrator` | orchestrator migrations を適用します。 |
-| `tq migrate agent [down\|status]` | Agent DB のみを対象に、移行の適用、直近 1 件の取り消し、状態確認を行います。 |
 | `tq migrate down` | migrations を rollback します。 |
 | `tq migrate status` | migration status を表示します。 |
 | `tq web` | 実行中の Web UI を開きます。 |

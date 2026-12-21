@@ -1,4 +1,0 @@
-.view { display: grid; gap: var(--space-4); min-width: 0; grid-template-columns: minmax(0, 1fr); }
-.view header { display: flex; align-items: center; justify-content: space-between; }
-.view h2 { font-size: 18px; margin: 0; }
-.view a { color: var(--text); font-weight: 600; text-decoration: underline; }

@@ -180,7 +180,7 @@ func (r defaultUpdateRunner) installedVersion(ctx context.Context) (string, erro
 }
 
 func (r defaultUpdateRunner) migrate(ctx context.Context) error {
-	return r.app.migrateUp(ctx, r.cfg, false)
+	return r.app.migrateUp(ctx, r.cfg)
 }
 
 func (r defaultUpdateRunner) startServices(ctx context.Context) error {

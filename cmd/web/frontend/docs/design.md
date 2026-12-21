@@ -329,37 +329,3 @@ requests, explicit status updates, and Auto OK remain tracker data contracts and
 do not change with orchestrator health. Execution UI controls (including Auto
 OK and thread copy, runs, and conversations) appear only while health is
 available and disappear again when it is lost.
-
-## Project Agent tasks
-
-Open **Agent tasks** at `/projects/:projectKey/tasks`. Use `/new` to create a
-task or `/:taskId` to edit one. The route resolves the key to a numeric project
-ID and resets the editor when the project or task changes.
-
-Start the Web server with `-agent-url http://127.0.0.1:<port>` using the Agent
-service port. Web strips `/agent` before forwarding API requests. Without this
-option the proxy returns 503. Vite forwards the same prefix to Web.
-
-Start now submits the current instant when saved. Other start times use the
-browser’s local time. Repeat uses five numeric Cron fields in Agent local time.
-The service supplies the read-only next run. To repeat a completed task, select
-Repeat, enter Cron, enable the task and save. Deletion removes all run history
-and is unavailable during execution.
-
-In `npm run dev:mock`, changes last until reload. The mock uses a sample next
-run one day after start for repeats. It does not evaluate Cron or execute tasks.
-
-### Run controls and history
-
-On a saved task, **Run saved task** queues the saved instructions. Save any
-edits first. Only enabled tasks without an active run can start manually.
-Cancel targets the active run, even when a newer scheduled run was skipped.
-A queued run permits a confirmed session reset. A running one blocks reset.
-Reset starts a fresh conversation on the next run and keeps previous runs.
-
-Expand a run to read its local start and finish times, original instructions,
-final answer and error. A dash marks a missing value. Skipped runs show the
-reason and have no instruction snapshot. The list response includes these
-details. While work is active, the view refreshes every three seconds.
-Refresh also reloads the task and history after an error. Conflicts trigger
-the same reload automatically. In mock mode manual runs stay queued until cancelled.

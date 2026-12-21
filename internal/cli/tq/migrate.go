@@ -37,12 +37,8 @@ type migrateStatus struct {
 }
 
 func (a app) routeMigrate(ctx context.Context, args []string, cfg config) error {
-	agent := len(args) > 0 && args[0] == "agent"
-	if agent {
-		args = args[1:]
-	}
-	if len(args) > 1 || (agent && len(args) == 1 && args[0] == "orchestrator") {
-		return usageError("usage: tq migrate [down|status|orchestrator|agent [down|status]]")
+	if len(args) > 1 {
+		return usageError("usage: tq migrate [down|status|orchestrator]")
 	}
 	action := "up"
 	if len(args) == 1 {
@@ -50,11 +46,11 @@ func (a app) routeMigrate(ctx context.Context, args []string, cfg config) error 
 	}
 	switch action {
 	case "up":
-		return a.migrateUp(ctx, cfg, agent)
+		return a.migrateUp(ctx, cfg)
 	case "down":
-		return a.migrateDown(ctx, cfg, agent)
+		return a.migrateDown(ctx, cfg)
 	case "status":
-		return a.migrateStatus(ctx, cfg, agent)
+		return a.migrateStatus(ctx, cfg)
 	case "orchestrator":
 		return a.migrateOrchestrator(ctx, cfg)
 	case "help", "-help", "--help":
@@ -91,8 +87,8 @@ func (a app) migrateOrchestrator(ctx context.Context, cfg config) error {
 	return writeMigrateResults(a.stdout, cfg.output, "Applied migrations", []migrateResult{result})
 }
 
-func (a app) migrateUp(ctx context.Context, cfg config, agent bool) error {
-	results, err := withMigrationTargets(ctx, agent, func(ctx context.Context, target migrateTarget, manager migration.Manager) (migrateResult, error) {
+func (a app) migrateUp(ctx context.Context, cfg config) error {
+	results, err := withMigrationTargets(ctx, func(ctx context.Context, target migrateTarget, manager migration.Manager) (migrateResult, error) {
 		applied, err := manager.Apply(ctx)
 		if err != nil {
 			return migrateResult{}, err
@@ -109,8 +105,8 @@ func (a app) migrateUp(ctx context.Context, cfg config, agent bool) error {
 	return writeMigrateResults(a.stdout, cfg.output, "Applied migrations", results)
 }
 
-func (a app) migrateDown(ctx context.Context, cfg config, agent bool) error {
-	results, err := withMigrationTargets(ctx, agent, func(ctx context.Context, target migrateTarget, manager migration.Manager) (migrateResult, error) {
+func (a app) migrateDown(ctx context.Context, cfg config) error {
+	results, err := withMigrationTargets(ctx, func(ctx context.Context, target migrateTarget, manager migration.Manager) (migrateResult, error) {
 		rolledBack, err := manager.Down(ctx)
 		if err != nil {
 			return migrateResult{}, err
@@ -127,8 +123,8 @@ func (a app) migrateDown(ctx context.Context, cfg config, agent bool) error {
 	return writeMigrateResults(a.stdout, cfg.output, "Rolled back migrations", results)
 }
 
-func (a app) migrateStatus(ctx context.Context, cfg config, agent bool) error {
-	results, err := withMigrationTargets(ctx, agent, func(ctx context.Context, target migrateTarget, manager migration.Manager) (migrateResult, error) {
+func (a app) migrateStatus(ctx context.Context, cfg config) error {
+	results, err := withMigrationTargets(ctx, func(ctx context.Context, target migrateTarget, manager migration.Manager) (migrateResult, error) {
 		statuses, err := manager.Status(ctx)
 		if err != nil {
 			return migrateResult{}, err
@@ -149,16 +145,13 @@ func (a app) migrateStatus(ctx context.Context, cfg config, agent bool) error {
 	return writeMigrateResults(a.stdout, cfg.output, "Migration status", results)
 }
 
-func withMigrationTargets(ctx context.Context, agent bool, fn func(context.Context, migrateTarget, migration.Manager) (migrateResult, error)) ([]migrateResult, error) {
+func withMigrationTargets(ctx context.Context, fn func(context.Context, migrateTarget, migration.Manager) (migrateResult, error)) ([]migrateResult, error) {
 	home, err := tqconfig.EnsureHome()
 	if err != nil {
 		return nil, err
 	}
 	targets := []migrateTarget{
 		{Name: "issue-tracker", Path: tqconfig.IssueTrackerDBPath(home), Dir: "issue-tracker"},
-	}
-	if agent {
-		targets = []migrateTarget{{Name: "agent", Path: tqconfig.AgentDBPath(home), Dir: "agent"}}
 	}
 	results := make([]migrateResult, 0, len(targets))
 	for _, target := range targets {
@@ -185,7 +178,7 @@ func withMigrationTargets(ctx context.Context, agent bool, fn func(context.Conte
 
 func checkMigrationTargetsNoPending(ctx context.Context) error {
 	var pending []string
-	_, err := withMigrationTargets(ctx, false, func(ctx context.Context, target migrateTarget, manager migration.Manager) (migrateResult, error) {
+	_, err := withMigrationTargets(ctx, func(ctx context.Context, target migrateTarget, manager migration.Manager) (migrateResult, error) {
 		migrations, err := manager.Pending(ctx)
 		if err != nil {
 			return migrateResult{}, err
@@ -234,12 +227,11 @@ func migrationLabel(version string, name string) string {
 }
 
 func printMigrateHelp(w io.Writer) {
-	fmt.Fprintln(w, "Usage: tq migrate [down|status|orchestrator|agent [down|status]]")
+	fmt.Fprintln(w, "Usage: tq migrate [down|status|orchestrator]")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Actions:")
 	fmt.Fprintln(w, "  tq migrate         Apply pending issue-tracker migrations")
 	fmt.Fprintln(w, "  tq migrate orchestrator  Apply pending orchestrator migrations")
-	fmt.Fprintln(w, "  tq migrate agent [down|status]  Apply, roll back or inspect agent migrations")
-	fmt.Fprintln(w, "  tq migrate down    Roll back one issue-tracker migration")
+	fmt.Fprintln(w, "  tq migrate down    Roll back one migration per local database")
 	fmt.Fprintln(w, "  tq migrate status  List applied and pending migrations")
 }
