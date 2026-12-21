@@ -89,6 +89,7 @@ func main() {
 			log.Fatalf("create orchestrator dispatcher: %v", err)
 		}
 		poller, err := coordinator.NewPoller(coordinator.PollerConfig{
+			ProjectLockDir: tqconfig.SystemDir(home),
 			Reconcile:      coordinator.DeletionReconciler(trackerClient, store),
 			Managed:        managed,
 			Tracker:        trackerClient,

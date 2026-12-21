@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"syscall"
 	"testing"
 	"time"
 
@@ -16,6 +17,8 @@ import (
 	"github.com/version-1/tasq/internal/issue/store"
 	"github.com/version-1/tasq/internal/orchestrator/run"
 	"github.com/version-1/tasq/internal/orchestrator/tracker"
+	"github.com/version-1/tasq/internal/orchestrator/workflow"
+	"github.com/version-1/tasq/internal/projectlock"
 )
 
 func TestProjectDeletionDuringAndAfterDispatch(t *testing.T) {
@@ -92,4 +95,30 @@ func TestProjectDeletionDuringAndAfterDispatch(t *testing.T) {
 	if _, err := runs.RunByRunID(ctx, other.RunID); err != nil {
 		t.Fatalf("unconfirmed run: %v", err)
 	}
+}
+
+func TestQueueIssueLocksProjectDuringSetup(t *testing.T) {
+	manager := newTestWorkspaceManager(t)
+	tracker := newFakeTracker(nil)
+	tracker.setProject(entity.Project{ID: 1, Status: entity.ProjectReady, Location: manager.RepoRoot()})
+	poller := newTestPollerWithTracker(t, openTestStore(t), manager, tracker)
+	poller.locks = projectlock.Directory(t.TempDir())
+	setupFailed := errors.New("setup failed")
+	poller.workflow = workflowResolverFunc(func(_ context.Context, id int64) (workflow.Definition, error) {
+		if lock, err := poller.locks.TryDelete(id); !errors.Is(err, syscall.EWOULDBLOCK) {
+			if lock != nil {
+				lock.Close()
+			}
+			t.Fatalf("expected deletion to be locked, got %v", err)
+		}
+		return workflow.Definition{}, setupFailed
+	})
+	if _, err := poller.queueIssue(t.Context(), entity.Issue{ID: 42, ProjectID: 1}); !errors.Is(err, setupFailed) {
+		t.Fatalf("setup error: %v", err)
+	}
+	lock, err := poller.locks.TryDelete(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lock.Close()
 }
