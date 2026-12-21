@@ -14,6 +14,48 @@ vi.mock("@/lib/api", () => ({
 describe("ResolveIssueDialog", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("toggles blocker details by keyboard without changing or submitting the draft", async () => {
+    const user = userEvent.setup();
+    vi.mocked(createChangeRequest).mockResolvedValue({} as never);
+    render(
+      <ResolveIssueDialog
+        issueID={42}
+        issueTitle="Deployment blocked"
+        loadLatestBlocker={async () => ({
+          id: 7,
+          issueId: 42,
+          author: "runner",
+          type: "blocker",
+          body: "**Approval needed**",
+          details: "- Check CI",
+          createdAt: "2026-08-14T00:00:00.000Z",
+        })}
+        onCancel={vi.fn()}
+        onMoveIssueReady={vi.fn()}
+        onSuccess={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText("Approval needed")).toBeVisible();
+    expect(screen.queryByText("Check CI")).toBeNull();
+    const input = screen.getByRole("textbox", { name: "Change request" });
+    await user.type(input, "Approved");
+    const toggle = screen.getByRole("button", { name: "Show details", expanded: false });
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("listitem")).toHaveTextContent("Check CI");
+    expect(toggle).toHaveAccessibleName("Hide details");
+    await user.keyboard(" ");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(input).toHaveValue("Approved");
+    expect(createChangeRequest).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Continue with comment" }));
+    expect(createChangeRequest).toHaveBeenCalledWith(42, {
+      author: "reviewer",
+      body: "Approved",
+    }, { silent: true });
+  });
+
+
   it("copies the original blocker Markdown without submitting the form", async () => {
     const user = userEvent.setup();
     const body = "**Approval required**\n\n- Check CI";

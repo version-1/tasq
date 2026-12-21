@@ -15,6 +15,39 @@ const comment: Comment = {
 };
 
 describe("CommentCard", () => {
+  it.each([undefined, "", "   \n "])("keeps the full legacy body without details (%j)", (details) => {
+    const body = "Long legacy comment ".repeat(100) + "end";
+    const legacy = { ...comment, body, details };
+    render(<CommentCard comment={legacy} />);
+    expect(screen.getByText(body)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Show details" })).toBeNull();
+  });
+
+  it("keeps disclosure state separate and resets it for a replacement comment", async () => {
+    const user = userEvent.setup();
+    const first = { ...comment, details: "- First step\n\n```\nlog output\n```" };
+    const second = { ...comment, id: 2, type: "handoff", details: "Second report" } as const;
+    const cards = (id: number) => (
+      <>
+        <CommentCard comment={{ ...first, id }} />
+        <CommentCard comment={second} />
+      </>
+    );
+    const { rerender } = render(cards(1));
+    const [a, b] = screen.getAllByRole("button", { name: "Show details", expanded: false });
+    expect(screen.queryByRole("listitem")).toBeNull();
+    await user.click(a);
+    expect(a).toHaveAttribute("aria-expanded", "true");
+    const panel = document.getElementById(a.getAttribute("aria-controls")!)!;
+    expect(within(panel).getByRole("listitem")).toHaveTextContent("First step");
+    expect(panel.querySelector("pre code")).toHaveTextContent("log output");
+    expect(b).toHaveAttribute("aria-expanded", "false");
+    await user.click(b);
+    rerender(cards(3));
+    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(screen.getByText("Second report")).toBeVisible();
+  });
+
   it("renders an icon for the continue action", async () => {
     const user = userEvent.setup();
     const onContinueWithComment = vi.fn();

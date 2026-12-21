@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { IconProxy } from "@/components/ui/icon-proxy";
 import { toast } from "@/lib/toast";
-import { Markdown } from "@/components/ui/markdown";
+import { CommentContent } from "@/features/issues/components/comment-content";
 import type { Comment } from "@/lib/types";
 import { builtInChangeRequestShortcuts } from "@/features/issues/change-request-shortcuts";
 import { fetchLatestBlockerComment } from "@/features/issues/latest-blocker-comment";
@@ -102,9 +102,10 @@ export function ResolveIssueDialog({
         </div>
       ) : null}
       {blockerState.kind === "ready" ? (
-        <Markdown
+        <CommentContent
+          key={blockerState.comment.id}
           className={styles.blockerBody}
-          content={blockerBody}
+          comment={blockerState.comment}
           emptyText={t("issues.resolve.emptyBlocker")}
         />
       ) : null}
