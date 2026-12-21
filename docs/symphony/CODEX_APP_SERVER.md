@@ -111,6 +111,15 @@ clone, fetch and worktree and branch creation and removal. Shared objects, refs
 and reflogs allow cross-branch changes. This division of responsibilities cannot
 isolate mutually untrusted agents or prevent every branch operation.
 
+Before each Managed start or resume, the runner checks that it can write to
+three directories under the issue cache. It sets `TMPDIR` to `tmp`, `GOTMPDIR`
+to `go-tmp` and `GOCACHE` to `go-build` using absolute paths in the app-server
+environment. Child shells inherit these settings. `GOENV_DISABLE_GOCACHE=1`
+keeps goenv from replacing the build cache. The runner leaves `GOMODCACHE`
+unchanged so Go can read previously downloaded dependencies.
+A preparation failure stops launch and reports the path and cause. There is
+no shared fallback or change to approval rules, the parent or unmanaged runs.
+
 Run `go test ./internal/orchestrator/runner -run TestManagedSandbox -v -args -codex-sandbox`
 on a sandbox-capable host. On macOS with Codex CLI 0.179.0, app-server
 `command/exec` using the turn policy allowed add and commit and denied writes to
