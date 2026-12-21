@@ -90,6 +90,13 @@ in-progress の課題を `blocked` にし、運用者が将来の retry で requ
 判断できるように blocker comment に詳細を書き込みます。Approval、sandbox、user-input の振る舞いは、
 より広い本番利用を有効にする前に見直すべきです。
 
+Dispatcher は `report-failure` で実行 ID とエラーを送ります。Tracker は課題のタイトルか説明に
+ひらがな・カタカナ・漢字があれば日本語、それ以外は英語で停止理由を本文に書きます。
+安全に取り出せるコマンド名・ファイル名や判明したタイムアウト時間を添えます。
+引数や生の payload は本文に含めません。実行 ID とエラー原文（承認 method と payload を含む）は
+既存の長さ制限内で `details` のコードブロックに保存します。Auto OK の送信失敗も同様に
+要約と原文を分けます。
+
 課題ごとの [Auto OK](../design/status.ja.md#課題ごとの-auto-ok) は、`blocked` の後に
 本文を `ok` だけとする 1 ターンの再開を予約できます。`turn/start` が受理された時点で
 Issue Tracker に送信成功を通知します。上記の JSON-RPC 承認拒否方針は変更しません。
