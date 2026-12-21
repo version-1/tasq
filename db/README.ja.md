@@ -26,13 +26,31 @@ Version は timestamp-like string で、lexical order で適用されます。�
 
 ## Commands
 
-Local database の pending migration をすべて適用します。
+### Agent
+
+`tq migrate agent` で `db/migrations/agent/` の移行を
+`$TQ_HOME/system/data/agent.sqlite` に適用します。`tq migrate agent status` で
+適用状況を確認し、`tq migrate agent down` で直近の移行を取り消せます。
+初回の移行を取り消すと Agent の全データが消えます。いずれの操作も他の 2 つの
+DB には影響しません。スキーマは `db/schema/agent.sql` を参照してください。
+
+他サービスから保持するのは Project の数値 ID だけです。Task、Agent、Session は
+主キーを共有し、遅延外部キー制約によりコミット時に 3 件が揃っていることを保証します。
+接続ごとに外部キーを有効にしてください。Session の初期スレッド ID は NULL です。
+Task を削除すると Agent、Session、Run も削除され、同じトランザクションで
+紐づいていたスレッド ID を破棄待ちとして記録します。部分一意インデックスにより、
+待機中または実行中の Run は Task ごとに 1 件までです。実行開始時に指示を保存するため、
+その後の編集は過去の結果に影響しません。
+
+### Issue tracker
+
+issue-tracker の未適用の移行を適用します。
 
 ```sh
 tq migrate
 ```
 
-Local database ごとに migration を 1 つ rollback します。
+issue-tracker の直近の移行を 1 つ取り消します。
 
 ```sh
 tq migrate down
