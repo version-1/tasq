@@ -135,6 +135,7 @@ Enter the exact project key at the prompt. A mismatch cancels deletion. The `-y`
 | `tq logs <service> [-n <lines>] [-f]` | Read service logs. |
 | `tq migrate` | Apply issue-tracker migrations. |
 | `tq migrate orchestrator` | Apply orchestrator migrations. |
+| `tq migrate agent [down\|status]` | Apply, roll back one migration or inspect the Agent database only. |
 | `tq migrate down` | Roll back migrations. |
 | `tq migrate status` | Show migration status. |
 | `tq web` | Open the running Web UI. |

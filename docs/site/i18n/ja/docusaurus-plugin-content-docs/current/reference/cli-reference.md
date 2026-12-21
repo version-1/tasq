@@ -127,6 +127,7 @@ tq project list
 | `tq logs <service> [-n <lines>] [-f]` | service logs を読みます。 |
 | `tq migrate` | issue-tracker migrations を適用します。 |
 | `tq migrate orchestrator` | orchestrator migrations を適用します。 |
+| `tq migrate agent [down\|status]` | Agent DB のみを対象に、移行の適用、直近 1 件の取り消し、状態確認を行います。 |
 | `tq migrate down` | migrations を rollback します。 |
 | `tq migrate status` | migration status を表示します。 |
 | `tq web` | 実行中の Web UI を開きます。 |
