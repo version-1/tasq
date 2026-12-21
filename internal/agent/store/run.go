@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 )
 
@@ -15,10 +14,36 @@ type Run struct {
 
 const runFields = `id,task_id,trigger,status,created_at,scheduled_at,started_at,finished_at,instruction,final_answer,error,reason`
 
-func scanRun(row *sql.Row) (Run, error) {
+func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	var r Run
 	err := row.Scan(&r.ID, &r.TaskID, &r.Trigger, &r.Status, &r.CreatedAt, &r.ScheduledAt, &r.StartedAt, &r.FinishedAt, &r.Instruction, &r.FinalAnswer, &r.Error, &r.Reason)
 	return r, err
+}
+
+// Runs distinguishes an empty history from a missing or out-of-scope task.
+func (s *Store) Runs(ctx context.Context, project, task int64) ([]Run, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	if _, err := readTask(ctx, tx, project, task); err != nil {
+		return nil, err
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT `+runFields+` FROM runs WHERE task_id=? ORDER BY id DESC`, task)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var runs []Run
+	for rows.Next() {
+		r, err := scanRun(rows)
+		if err != nil {
+			return nil, err
+		}
+		runs = append(runs, r)
+	}
+	return runs, rows.Err()
 }
 
 func (s *Store) Run(ctx context.Context, project, task, id int64) (Run, error) {
