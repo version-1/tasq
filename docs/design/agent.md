@@ -1,0 +1,94 @@
+# Agent management and execution
+
+The planned fourth service, `agent`, owns its SQLite database, scheduler, local
+management HTTP listener and shared Codex app-server. Issue Tracker owns Projects
+and issues. Orchestrator retains its separate Symphony lifecycle and run history.
+Web and the operator CLI resolve Project keys to numeric IDs and use the
+[Agent OpenAPI contract](../openapi/agent.yml). No other service reads Agent tables.
+
+AI tools can only invoke structured, allowlisted operations through a fixed
+`tq` executable (`tqdev` in development). Inject the owning Project and check
+all target and related IDs before allowing Project reads, issue reads, creation
+and edits, and comment reads and posts. Fail closed if ownership cannot be
+verified. Do not expose management HTTP, Agent commands, raw API, arbitrary
+arguments, files, endpoint overrides, deletion or configuration changes.
+
+## Ownership and requests
+
+A Project can have many Tasks. A single transaction creates one Task, one
+dedicated Agent and one persistent Session with a null `thread_id`. Project ID
+is fixed by the path. Every Run belongs to that Task. Scope lookups by all
+ancestors, returning 404 for missing or mismatched IDs. Reject invalid bodies
+and IDs with 400 before any mutation. Refresh after 409.
+
+Examples relative to `/api/v1/projects/1/tasks` use Task 7 and Run 10.
+Responses are direct JSON. See schema examples for complete bodies.
+
+| Request | Effect and response |
+| --- | --- |
+| POST collection | `{"name":"Report","instruction":"Summarize issues","repeat":false}` → 201 Task |
+| GET collection / GET `/7` | 200 Task array / Task |
+| PUT `/7` | Replace all writable fields using the ReplaceTask example → 200 Task |
+| POST `/7/runs` | 202 queued Run, including its ID |
+| POST `/7/runs/10/cancel` | 200 cancelled Run or 409 `run_finished` |
+| POST `/7/session/reset` | 200 Task with null thread ID |
+| GET `/7/runs` / GET `/7/runs/10` | 200 Run array newest ID first / Run with saved output |
+| DELETE `/7` | 204 empty body, remove Agent, Session and all Runs atomically |
+
+## Scheduling
+
+Preserve multiline instructions. Creation defaults `enabled` to true and
+`started_at` to the current instant. Use RFC 3339 timestamps with offsets.
+Reject the literal `now`. Only the service writes `scheduled_at`.
+
+- With `repeat=false`, omit `cron_formula`. The first due instant equals
+  `started_at`. Consume it at scheduled admission or skip, even on failure.
+- With `repeat=true`, require numeric five-field cron in service local time
+  (minute 0–59, hour 0–23, day 1–31, month 1–12, weekday 0–6, Sunday 0).
+  Validate lists, ascending ranges, wildcards and positive steps. Reject invalid
+  ranges before saving. Use the first match at or after start. At 14:30,
+  `0 9 * * *` first fires tomorrow at 09:00. After processing, advance past
+  now. Compare actual instants across daylight saving changes.
+- Disabled Tasks have no next date and reject manual runs with 409
+  `task_disabled`. Re-enabling resumes an unconsumed single date or the
+  next cron match. Changing start or recurrence rebuilds the schedule.
+  Other edits preserve consumption. Manual runs leave the schedule intact.
+- An active Run sets Task state to `queued` or `running` and supplies
+  `active_run_id`. Otherwise a consumed one-shot is `completed`, all others
+  are `idle`. A completed Task can run manually or become recurring.
+
+## Transitions
+
+Serialize operations per Agent. Atomically advance the schedule and insert a
+Run. A due occurrence during active work records `skipped` with reason `busy`.
+Dispatch FIFO into configurable slots (default 10). Claim once, snapshot the
+latest instruction and start or resume the Session using the returned
+[thread ID](../symphony/CODEX_APP_SERVER.md).
+
+| Operation | queued | running |
+| --- | --- | --- |
+| Read Task or history | Allowed | Allowed |
+| Edit | Applies at claim | Next Run only |
+| Disable | Cancel queued Run | Current Run continues |
+| Manual Run | 409 `agent_busy` | 409 `agent_busy` |
+| Cancel | Remove from queue | Stop the target turn |
+| Reset Session | Allowed before claim | 409 `agent_running` |
+| Delete | Remove queued work too | 409 `agent_running` |
+
+Idle and completed Tasks allow edits, reset and deletion. Reset detaches the
+thread while preserving history and the Session record. Reset and deletion
+durably enqueue old thread disposal. Edits retain conversation context.
+
+Queued cancellation has no start or instruction. Running ends as `succeeded`
+with a final answer, `failed` with an error, `cancelled`, `timed_out` or
+`interrupted`. Timeout (default 30 minutes, configurable) stops the turn.
+Cancellation and timeout keep the Session. Commit the first terminal outcome
+and release its slot once. Ignore late events. No automatic retry.
+
+## Recovery before accepting requests
+
+Capture a startup cutoff. Mark running work `interrupted`, restore queued work
+in order and retain Session bindings. Record missed enabled dates through the
+cutoff as `skipped` with reason `downtime` and the original due instant.
+Never replay them. Consume one-shots and advance recurring schedules beyond
+the cutoff atomically with history. New immediate Tasks bypass this sweep.
