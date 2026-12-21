@@ -167,6 +167,7 @@ This section is the single index of repository documentation. Do not duplicate t
 Read [Agent tasks across CLI and Web](site/docs/guides/agent-tasks.md).
 From a user shell at the repository root, use Python 3.10+ and a matching
 four-service development installation with `tqdev` on PATH.
+Git must also be on PATH. An SSH stub serves a local Git repository for both managed projects, so the test needs no remote credentials.
 
 ```sh
 python3 scripts/agent-smoke.py ~/.tasq-dev/system/bin

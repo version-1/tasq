@@ -166,6 +166,7 @@ Documentation を更新するときは、英語版の `.md` と日本語版の `
 [CLI と Web で Agent タスクを操作する](site/i18n/ja/docusaurus-plugin-content-docs/current/guides/agent-tasks.md)を参照してください。
 Python 3.10 以上と、同じ開発版の4サービスと `tqdev` が必要です。`tqdev` に PATH を通し、
 利用者のシェルでリポジトリのルートから実行します。
+Git にも PATH を通してください。SSH スタブが両プロジェクトにローカル Git リポジトリを提供するため、リモートの認証情報は不要です。
 
 ```sh
 python3 scripts/agent-smoke.py ~/.tasq-dev/system/bin
