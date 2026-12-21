@@ -289,6 +289,9 @@ func TestUpdateYesSkipsConfirmation(t *testing.T) {
 		"migrate",
 		"start",
 	}
+	if !runner.startYes {
+		t.Fatal("update -y did not forward -y to service start")
+	}
 	assertStringSlice(t, runner.calls, wantCalls)
 }
 
@@ -2354,6 +2357,7 @@ func runCLIWithUpdateRunner(t *testing.T, args []string, stdin string, runner *f
 }
 
 type fakeUpdateRunner struct {
+	startYes     bool
 	calls        []string
 	current      string
 	target       string
@@ -2400,7 +2404,8 @@ func (r *fakeUpdateRunner) migrate(context.Context) error {
 	return r.migrateErr
 }
 
-func (r *fakeUpdateRunner) startServices(context.Context) error {
+func (r *fakeUpdateRunner) startServices(_ context.Context, yes bool) error {
+	r.startYes = yes
 	r.calls = append(r.calls, "start")
 	return r.startErr
 }

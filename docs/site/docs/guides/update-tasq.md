@@ -115,6 +115,12 @@ Run the command only when a short interruption to the local services is
 acceptable. The `-y` option skips the confirmation for this interruption and
 the automatic migration.
 
+When the **starting version is v0.5.3 or later**, the newly installed CLI runs `tq migrate` and `tq service start` using the same `TQ_HOME`. If migration fails, services stay stopped. Resolve the error, then retry those two commands in order.
+
+An update started from v0.5.2 or earlier still uses the old updater. If startup reports pending migrations after installation, check `~/.local/bin/tq version`, then run `~/.local/bin/tq migrate` and `~/.local/bin/tq service start`.
+
+If v0.5.2 installs the new CLI but cannot confirm alternative ports in a non-interactive shell, verify the installed version and run `~/.local/bin/tq service start -y` to accept alternative ports. Starting with v0.5.3, `tq update -y` passes that choice to service startup.
+
 :::
 
 ## Resume Agent Execution After Updating

@@ -22,6 +22,7 @@ type config struct {
 
 type app struct {
 	stdout io.Writer
+	stderr io.Writer
 	stdin  io.Reader
 	client *apiClient
 }
@@ -43,6 +44,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 
 	application := app{
 		stdout: stdout,
+		stderr: stderr,
 		stdin:  stdin,
 		client: client,
 	}
