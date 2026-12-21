@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { Link, MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
-import type { AgentTask } from "@/lib/types";
+import type { AgentRun, AgentTask } from "@/lib/types";
 import { taskHandlers } from "@/mocks/agent";
 import { validCron } from "../../schedule";
 import { TaskView } from "./index";
@@ -29,8 +29,8 @@ function View() {
   return <TaskView key={project + "/" + taskId} base={"/" + project} projectID={Number(project)} taskId={taskId} />;
 }
 
-function open(url = "/1", seed: AgentTask[] = []) {
-  server.use(...taskHandlers(seed));
+function open(url = "/1", seed: AgentTask[] = [], runs: AgentRun[] = []) {
+  server.use(...taskHandlers(seed, runs));
   render(<QueryClientProvider client={new QueryClient()}>
     <MemoryRouter initialEntries={[url]}>
       <Link to="/2">Other project</Link>
@@ -151,4 +151,118 @@ it("checks lists, bounds, ranges and steps", () => {
   for (const cron of ["* * *", "*/0 * * * *", "0 24 * * *", "0 1 0 * *", "0 1 * 13 *", "0 1 * * 7", "0 2-1 * * *"]) {
     expect(validCron(cron)).toBe(false);
   }
+});
+
+const queued = {
+  id: 5, task_id: 7, trigger: "manual", status: "queued", created_at: task.started_at,
+} as const;
+const running = {
+  ...queued, status: "running", started_at: task.started_at, instruction: "Original prompt",
+} as const;
+const succeeded = {
+  ...running, status: "succeeded", finished_at: task.started_at, final_answer: "Saved answer",
+} as const;
+
+it("queues a completed task, resets before claim and cancels without inventing a snapshot", async () => {
+  open("/1/7", [task]);
+  await screen.findByText("No runs yet");
+  expect(screen.getByText("Cancel run")).toBeDisabled();
+  click("Run saved task");
+  await screen.findByText(/#1 · Queued/);
+  expect(screen.getByText("Run saved task")).toBeDisabled();
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+  const spy = vi.spyOn(globalThis, "fetch");
+  click("Reset session");
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("history will be kept"));
+  expect(spy).not.toHaveBeenCalled();
+  click("Reset session");
+  await screen.findByText("Session reset.");
+  click("Cancel run");
+  const summary = await screen.findByText(/#1 · Cancelled/);
+  fireEvent.click(summary);
+  expect(screen.getByText("Run instructions").nextElementSibling).toHaveTextContent("—");
+  expect(screen.getByText("Started").nextElementSibling).toHaveTextContent("—");
+  expect(screen.getByText("Run saved task")).toBeEnabled();
+});
+
+it("cancels the active running turn even when a skipped run is newer", async () => {
+  open("/1/7", [{ ...task, state: "running", active_run_id: 5, enabled: false }], [
+    { ...queued, id: 6, trigger: "scheduled", status: "skipped", reason: "busy", finished_at: task.started_at },
+    running,
+  ]);
+  fireEvent.click(await screen.findByText(/Skipped.*Another run was active/));
+  expect(screen.getAllByText("Run instructions")[0].nextElementSibling).toHaveTextContent("—");
+  expect(screen.getByText("Reset session")).toBeDisabled();
+  expect(screen.getByText("Run saved task")).toBeDisabled();
+  click("Cancel run");
+  fireEvent.click(await screen.findByText(/#5 · Cancelled/));
+  expect(screen.getByText("Original prompt")).toBeVisible();
+  expect(screen.getByText("Run saved task")).toBeDisabled();
+  expect(screen.getByText("Reset session")).toBeEnabled();
+});
+
+it("keeps historical instructions and answers after saving edits and resetting", async () => {
+  open("/1/7", [task], [succeeded]);
+  await screen.findByText(/#5 · Succeeded/);
+  fill("Instructions", "Updated prompt");
+  click("Save");
+  fireEvent.click(await screen.findByRole("link", { name: "Report" }));
+  fireEvent.click(await screen.findByText(/#5 · Succeeded/));
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  click("Reset session");
+  await screen.findByText("Session reset.");
+  expect(screen.getByLabelText("Instructions")).toHaveValue("Updated prompt");
+  expect(screen.getByText("Original prompt")).toBeVisible();
+  expect(screen.getByText("Saved answer")).toBeVisible();
+});
+
+it.each(["failed", "interrupted", "timed_out"] as const)("shows the %s error", async status => {
+  open("/1/7", [task], [{ ...running, status, error: "Worker stopped", finished_at: task.started_at }]);
+  fireEvent.click(await screen.findByText(/#5 ·/));
+  expect(screen.getByText("Worker stopped")).toBeVisible();
+  expect(screen.getByText("Final answer").nextElementSibling).toHaveTextContent("—");
+});
+
+it("refetches the task and history on conflict without losing unsaved changes", async () => {
+  open("/1/7", [task]);
+  await screen.findByText("No runs yet");
+  fill("Instructions", "Unsaved");
+  server.use(
+    http.post(path + "/7/runs", () => HttpResponse.json({ code: "agent_busy" }, { status: 409 })),
+    http.get(path + "/7", () => HttpResponse.json({ ...task, state: "running", active_run_id: 5 })),
+    http.get(path + "/7/runs", () => HttpResponse.json([running])),
+  );
+  click("Run saved task");
+  expect(await screen.findByRole("alert")).toHaveTextContent("task changed");
+  await screen.findByText(/#5 · Running/);
+  expect(screen.getByText("Cancel run")).toBeEnabled();
+  expect(screen.getByText("Reset session")).toBeDisabled();
+  expect(screen.getByLabelText("Instructions")).toHaveValue("Unsaved");
+});
+
+it("refreshes an active snapshot even if the task response already shows completion", async () => {
+  open("/1/7", [task], [running]);
+  await screen.findByText(/#5 · Running/);
+  expect(screen.getByText("Run saved task")).toBeDisabled();
+  server.use(http.get(path + "/7/runs", () => HttpResponse.json([succeeded])));
+  await screen.findByText(/#5 · Succeeded/, {}, { timeout: 4500 });
+  expect(screen.getByText("Run saved task")).toBeEnabled();
+});
+
+it("recovers from a history failure and a failed action", async () => {
+  open("/1/7", [task]);
+  await screen.findByText("No runs yet");
+  const unavailable = () => new HttpResponse(null, { status: 503 });
+  server.use(
+    http.get(path + "/7/runs", unavailable, { once: true }),
+    http.post(path + "/7/runs", unavailable, { once: true }),
+  );
+  click("Refresh");
+  await screen.findByText("Could not load run history.");
+  click("Refresh");
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  click("Run saved task");
+  expect(await screen.findByRole("alert")).toHaveTextContent("request failed");
+  click("Run saved task");
+  await screen.findByText(/#1 · Queued/);
 });

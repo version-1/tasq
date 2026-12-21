@@ -83,4 +83,4 @@ export type {
 };
 
 export type { GlobalSettingsPatch, SettingsResponseData, ResolvedSettings } from "@/lib/generated/issue-tracker";
-export type { Task as AgentTask, ReplaceTask } from "./generated/agent";
+export type { Task as AgentTask, Run as AgentRun, ReplaceTask } from "./generated/agent";
