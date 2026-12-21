@@ -138,9 +138,10 @@ func TestService(t *testing.T) {
 	})
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		conn, err := net.DialTimeout("tcp", cfg.Addr, 100*time.Millisecond)
-		if err == nil {
-			conn.Close()
+		// The listener is reserved before recovery and state publication.
+		state, err := config.ReadState()
+		check(t, err)
+		if state.Agent != nil {
 			break
 		}
 		select {
