@@ -19,11 +19,11 @@ API を変更するときは、[development.ja.md](../development.ja.md)の手�
 - 添付ファイルのレコードと `$TQ_HOME/system/data/attachments` 以下のファイル
 - 保存済みのプロジェクト別ワークフロー上書き
 
-この操作は、対象課題が所有するオーケストレーターの実行時データも削除します。対象は、実行、ランナーイベント、ワークスペースのメタデータ、ワークスペース準備の失敗記録です。途中で失敗しても課題 ID が残っている状態から再試行できるように、オーケストレーターのデータを Issue Tracker のレコードより先に削除します。
+他プロジェクトの課題から文書へのリンクがある場合、削除は同じトランザクション内で拒否され、削除済み ID も残りません。
 
-プロジェクト所有の文書 artifact は、別プロジェクトの課題にも関連できます。このような外部関連がある場合、削除は orchestrator の実行データを削除する前に `409 Conflict` で拒否されます。Tracker はリンクを確認し、orchestrator のデータをクリーンアップしてプロジェクトを削除するまで、データベースの書き込み境界を保持します。そのため、並行した関連追加によってクリーンアップだけが成功し、その後に削除が失敗することはありません。
+プロジェクト削除と同じトランザクションで、Issue Tracker は削除済みの課題 ID を記録します。オーケストレーターは起動時と各ポーリング時にローカルの課題 ID を分割して `POST /api/v1/issues/deleted` に渡します。削除を確認できた課題の実行、ランナーイベント、ワークスペースのメタデータ、準備の失敗記録を削除します。停止中や処理失敗時の分は次回以降に再試行します。再照会できるように削除済み ID は保持します。
 
-対象課題に `running` 状態のオーケストレーター実行がある場合、削除は `projects.delete.running_runs` を伴う `409 Conflict` を返し、何も変更しません。`project.location` に記録されたディレクトリや、そのワークツリーを削除または変更することはありません。
+両サービスはファイルロックが使える同じ `$TQ_HOME/system` を共有する必要があります。ディスパッチャーは実行前の再確認から実行完了までプロジェクトの共有ロックを保持します。削除には排他ロックが必要で、使用中は `projects.delete.running_runs` を伴う `409 Conflict` を返します。`project.location` のディレクトリやワークツリーは変更しません。
 
 ## 課題と依存関係
 
@@ -131,3 +131,23 @@ Markdown の文書 artifact は課題ではなくプロジェクトが所有し�
 ## オーケストレーター調査 API
 
 オーケストレーターは、`--port` または `server.port` で有効にした場合に、実行時の調査に使う別のループバック HTTP API を公開できます。この API は Issue Tracker API には含まれません。課題の実行時詳細には過去の実行サマリーが含まれ、Codex app-server のスレッドを永続化した後は、各実行に `thread_id` が含まれる場合があります。
+
+## 課題のアクション
+
+`POST /api/v1/issues/{id}/actions/{action}` または `tq issue <action> <id>` を使います。
+次のアクションは本文を受け付けません。現在の状態から遷移できない場合は 409 を返します。
+PATCH による直接編集と既存のステータス変更コマンドも引き続き使えます。
+
+| アクション | 遷移元 | 遷移先 |
+| --- | --- | --- |
+| `start` | ready, blocked | in_progress |
+| `submit-review` | in_progress | review |
+| `approve` | review | done |
+| `reopen` | blocked, failed, cancelled, done, review | ready |
+
+`report-failure` には `{"operation_id":"attempt-1","reason":"timeout"}` を送信します。
+CLI では `tq issue report-failure <id> <operation-id> <reason>` を使います。
+通常は ready と in_progress を blocked にし、Auto OK の設定を適用します。
+ステータス、ブロッカーコメント、操作 ID は
+同一トランザクションで保存します。状態が対象外でも操作 ID を記録します。
+同じ課題に同じ ID を再送すると、再適用せず現在の課題を返します。試行ごとに新しい ID を使ってください。

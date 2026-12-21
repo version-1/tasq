@@ -102,8 +102,10 @@ The orchestrator uses `POST /api/v1/issues/{id}/auto-ok-result` with the reserva
 
 `DELETE /api/v1/projects/{id}` returns `204` with no body on success. This permanently deletes the project, its issues, issue dependencies, comments, attachment records and files under the tracker home, and stored workflow overrides. The registered project directory and Git worktrees remain unchanged.
 
-- **Standalone tracker**: If the orchestrator database exists or the tracker cannot confirm its absence, the API returns `409` (`projects.delete.legacy_history_unavailable`). Preserve and verify the run history before cleaning up the old database and retrying.
-- **Embedded runstore**: If any run for the project is running, the API returns `409` (`projects.delete.running_runs`). Retry after the run finishes. On deletion, the tracker removes the project's runtime data before its issue-tracker records.
+In v0.5.2, upgrade the tracker and orchestrator together and run `tq migrate` before startup. Both services must share the same `$TQ_HOME/system` with file locking enabled.
+Keep the tracker and orchestrator databases paired. Switching trackers can cause unrelated run history with the same issue IDs to be deleted.
+
+The tracker returns `409` (`projects.delete.running_runs`) while the project is in use. Retry after execution finishes. The tracker records deleted issue IDs in the deletion transaction. The orchestrator removes their runtime data on its next successful poll, including after a restart.
 
 ## Contract Sources
 

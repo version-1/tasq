@@ -171,14 +171,17 @@ func (s *Store) DeleteProjectWithCleanup(ctx context.Context, id int64, cleanup 
 	if hasExternalLinks {
 		return ErrProjectHasExternalDocumentArtifactLinks
 	}
-	issueIDs, err := projectIssueIDsTx(ctx, tx, id)
-	if err != nil {
-		return err
-	}
 	if cleanup != nil {
+		issueIDs, err := projectIssueIDsTx(ctx, tx, id)
+		if err != nil {
+			return err
+		}
 		if err := cleanup(ctx, issueIDs); err != nil {
 			return err
 		}
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO deleted_issues(issue_id) SELECT id FROM issues WHERE project_id=?`, id); err != nil {
+		return fmt.Errorf("record deleted issues: %w", err)
 	}
 	if err := s.deleteProjectTx(ctx, tx, id); err != nil {
 		return err
@@ -263,22 +266,28 @@ func (s *Store) deleteProjectTx(ctx context.Context, tx *sql.Tx, id int64) error
 	return nil
 }
 
-func (s *Store) ProjectIssueIDs(ctx context.Context, projectID int64) ([]int64, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id FROM issues WHERE project_id = ? ORDER BY id ASC`, projectID)
+func (s *Store) DeletedIssueIDs(ctx context.Context, ids []int64) ([]int64, error) {
+	result := []int64{}
+	if len(ids) == 0 {
+		return result, nil
+	}
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		args[i] = id
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT issue_id FROM deleted_issues WHERE issue_id IN (`+placeholders(len(ids))+`) ORDER BY issue_id`, args...)
 	if err != nil {
-		return nil, fmt.Errorf("list project issue ids: %w", err)
+		return nil, err
 	}
 	defer rows.Close()
-
-	var issueIDs []int64
 	for rows.Next() {
-		var issueID int64
-		if err := rows.Scan(&issueID); err != nil {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
 			return nil, err
 		}
-		issueIDs = append(issueIDs, issueID)
+		result = append(result, id)
 	}
-	return issueIDs, rows.Err()
+	return result, rows.Err()
 }
 
 func projectIssueIDsTx(ctx context.Context, tx *sql.Tx, projectID int64) ([]int64, error) {

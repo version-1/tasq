@@ -80,6 +80,7 @@ func main() {
 		log.Printf("orchestrator workflow sync complete projects=%d updated=%d skipped=%d missing=%d", syncResult.Projects, syncResult.Updated, syncResult.Skipped, syncResult.Missing)
 		workflowResolver := workflow.NewResolver(trackerClient, definition)
 		dispatcher, err = coordinator.NewDispatcher(coordinator.DispatcherConfig{
+			ProjectLockDir:    tqconfig.SystemDir(home),
 			Tracker:           trackerClient,
 			Store:             store,
 			Runner:            runner.CodexRunner{},
@@ -91,6 +92,8 @@ func main() {
 			log.Fatalf("create orchestrator dispatcher: %v", err)
 		}
 		poller, err := coordinator.NewPoller(coordinator.PollerConfig{
+			ProjectLockDir: tqconfig.SystemDir(home),
+			Reconcile:      coordinator.DeletionReconciler(trackerClient, store),
 			Tracker:        trackerClient,
 			Store:          store,
 			Workspaces:     workspace.ProjectManager{},

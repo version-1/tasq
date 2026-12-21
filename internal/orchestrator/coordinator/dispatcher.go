@@ -16,6 +16,7 @@ import (
 	"github.com/version-1/tasq/internal/orchestrator/runner"
 	"github.com/version-1/tasq/internal/orchestrator/workflow"
 	"github.com/version-1/tasq/internal/orchestrator/workspace"
+	"github.com/version-1/tasq/internal/projectlock"
 )
 
 const dispatcherShutdownTimeout = 30 * time.Second
@@ -29,7 +30,7 @@ type IssueReader interface {
 
 type IssueUpdater interface {
 	UpdateIssue(ctx context.Context, id int64, input entity.UpdateIssueInput) (entity.Issue, error)
-	CreateComment(ctx context.Context, issueID int64, input entity.CreateCommentInput) (entity.Comment, error)
+	ReportFailure(ctx context.Context, id int64, report entity.FailureReport) error
 	ChangeRequestsByIssueID(ctx context.Context, issueID int64, status entity.ChangeRequestStatus, limit int) ([]entity.ChangeRequest, error)
 	UpdateChangeRequest(ctx context.Context, id int64, input entity.UpdateChangeRequestInput) (entity.ChangeRequest, error)
 }
@@ -52,6 +53,7 @@ type WorkflowResolver interface {
 }
 
 type Dispatcher struct {
+	locks             projectlock.Directory
 	tracker           IssueTracker
 	store             DispatchStore
 	runner            runner.Runner
@@ -60,13 +62,14 @@ type Dispatcher struct {
 	maxConcurrentRuns int
 
 	mu      sync.Mutex
-	claimed map[string]struct{}
+	claimed map[string]func()
 	runCtx  context.Context
 	cancel  context.CancelFunc
 	wg      sync.WaitGroup
 }
 
 type DispatcherConfig struct {
+	ProjectLockDir    string
 	Tracker           IssueTracker
 	Store             DispatchStore
 	Runner            runner.Runner
@@ -96,13 +99,14 @@ func NewDispatcher(config DispatcherConfig) (*Dispatcher, error) {
 	}
 	runCtx, cancel := context.WithCancel(context.Background())
 	return &Dispatcher{
+		locks:             projectlock.Directory(config.ProjectLockDir),
 		tracker:           config.Tracker,
 		store:             config.Store,
 		runner:            config.Runner,
 		workflowResolver:  config.WorkflowResolver,
 		tasqCommand:       config.TasqCommand,
 		maxConcurrentRuns: config.MaxConcurrentRuns,
-		claimed:           make(map[string]struct{}),
+		claimed:           make(map[string]func()),
 		runCtx:            runCtx,
 		cancel:            cancel,
 	}, nil
@@ -155,6 +159,17 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 				return err
 			}
 			continue
+		}
+		// Hold the project through the final readiness check and execution.
+		if d.locks != "" {
+			lock, err := d.locks.Use(issue.ProjectID)
+			if err != nil {
+				d.release(queuedRun.RunID)
+				return fmt.Errorf("lock project %d: %w", issue.ProjectID, err)
+			}
+			d.mu.Lock()
+			d.claimed[queuedRun.RunID] = func() { lock.Close() }
+			d.mu.Unlock()
 		}
 		definition, err := d.workflowResolver.Resolve(ctx, issue.ProjectID)
 		if err != nil {
@@ -274,7 +289,7 @@ func (d *Dispatcher) startRun(storedRun run.Run, task runner.Task) {
 	}
 	d.recordEvent(storedRun.RunID, string(result.Status), result.Error, "")
 	if result.Status == run.StatusFailed {
-		d.blockRunnableIssue(context.Background(), storedRun, result.Error)
+		d.reportFailure(context.Background(), storedRun, result.Error)
 	}
 }
 
@@ -362,46 +377,17 @@ func (d *Dispatcher) failRun(storedRun run.Run, message string) {
 		return
 	}
 	d.recordEvent(storedRun.RunID, string(run.StatusFailed), message, "")
-	d.blockRunnableIssue(context.Background(), storedRun, message)
+	d.reportFailure(context.Background(), storedRun, message)
 }
 
-func (d *Dispatcher) blockRunnableIssue(ctx context.Context, storedRun run.Run, errText string) {
-	issue, err := d.tracker.Issue(ctx, storedRun.IssueID)
-	if err != nil {
-		log.Printf("orchestrator dispatch fetch issue failed run=%s issue=%d: %v", storedRun.RunID, storedRun.IssueID, err)
-		return
-	}
-	if !shouldBlockFailedRunIssue(issue.Status) {
-		return
-	}
-	blocked := entity.StatusBlocked
-	if _, err := d.tracker.UpdateIssue(ctx, storedRun.IssueID, entity.UpdateIssueInput{Status: &blocked}); err != nil {
-		log.Printf("orchestrator dispatch block issue failed run=%s issue=%d: %v", storedRun.RunID, storedRun.IssueID, err)
-		return
-	}
-	body := failureCommentBody(storedRun.RunID, errText)
-	if _, err := d.tracker.CreateComment(ctx, storedRun.IssueID, entity.CreateCommentInput{
-		Author: "tasq-orchestrator",
-		Type:   entity.CommentBlocker,
-		Body:   body,
-	}); err != nil {
-		log.Printf("orchestrator dispatch comment issue failure failed run=%s issue=%d: %v", storedRun.RunID, storedRun.IssueID, err)
-	}
-}
-
-func shouldBlockFailedRunIssue(status entity.Status) bool {
-	return status == entity.StatusReady || status == entity.StatusInProgress
-}
-
-func failureCommentBody(runID string, errText string) string {
-	if errText == "" {
+func (d *Dispatcher) reportFailure(ctx context.Context, storedRun run.Run, errText string) {
+	if strings.TrimSpace(errText) == "" {
 		errText = "runner failed without an error message"
 	}
-	const maxErrorLength = 4000
-	if len(errText) > maxErrorLength {
-		errText = errText[:maxErrorLength] + "... truncated"
+	report := entity.FailureReport{OperationID: storedRun.RunID, Reason: errText}
+	if err := d.tracker.ReportFailure(ctx, storedRun.IssueID, report); err != nil {
+		log.Printf("orchestrator report failure run=%s issue=%d: %v", storedRun.RunID, storedRun.IssueID, err)
 	}
-	return fmt.Sprintf("Orchestrator marked this issue blocked because runner run %s failed.\n\nError: %s", runID, errText)
 }
 
 func (d *Dispatcher) recordEvent(runID string, eventType string, message string, payloadJSON string) {
@@ -457,12 +443,15 @@ func (d *Dispatcher) claim(runID string) bool {
 	if _, ok := d.claimed[runID]; ok {
 		return false
 	}
-	d.claimed[runID] = struct{}{}
+	d.claimed[runID] = nil
 	return true
 }
 
 func (d *Dispatcher) release(runID string) {
 	d.mu.Lock()
+	if unlock := d.claimed[runID]; unlock != nil {
+		unlock()
+	}
 	delete(d.claimed, runID)
 	d.mu.Unlock()
 }

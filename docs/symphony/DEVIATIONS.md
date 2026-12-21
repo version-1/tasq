@@ -16,8 +16,6 @@ The [Managed Project design](../design/managed-project.md) applies after cutover
 
 `tq service start` starts only the local issue-tracker and Web UI. `tq orchestrator start` explicitly starts managed execution. The issue-tracker never opens the orchestrator runstore and its issue, queue, and Auto OK contracts do not vary with orchestrator liveness. Web and TUI clients verify the connected orchestrator through `GET /health` before exposing execution controls.
 
-To preserve history without opening or migrating its database, project deletion is refused when the orchestrator database exists or cannot be checked. Operators must perform verified history cleanup before deletion.
-
 ## Tracker Adapter
 
 Tasq does not implement the Linear tracker client described in Section 11 of the Symphony specification.
@@ -192,30 +190,11 @@ This deviates from the following SPEC.md sections:
 
 ## Project Deletion Cleanup
 
-Symphony does not define a project deletion API. Tasq implements project deletion in the
-issue-tracker API and performs best-effort cross-store cleanup of orchestrator runtime records for
-the deleted project's issues.
+Symphony leaves project deletion unspecified.
 
-The selected Tasq behavior is:
+Project deletion records issue IDs in the tracker transaction. The orchestrator calls `POST /api/v1/issues/deleted` with batches of local issue IDs on startup and each poll. Only confirmed deletions trigger removal of runs, runner events, workspace metadata, and setup failures. Cleanup retries on later polls, including after downtime. The tracker retains deleted IDs for replay.
 
-- The issue-tracker reads the project-owned issue IDs, asks the orchestrator runstore to delete
-  `runner_events`, `workspace_setup_failures`, `workspace_metadata`, and `runs` for those issue IDs,
-  then deletes the issue-tracker project descendants.
-- The orchestrator runstore checks for `running` runs and deletes descendants in one SQLite
-  transaction. If any target run is `running`, the delete returns `409 Conflict` and does not delete
-  issue-tracker or orchestrator records.
-- The cleanup order is intentionally orchestrator-first because the issue IDs are the cross-store
-  join key. If orchestrator cleanup succeeds but issue-tracker deletion later fails, retrying the
-  project deletion is idempotent for orchestrator records and can still delete the issue-tracker
-  records.
-- Tasq does not introduce a cross-store lock. A new run can theoretically be created after the
-  running check and before issue-tracker deletion. The current orchestrator dispatch path reads
-  eligible issues from the issue-tracker, so once issue-tracker deletion commits there is no durable
-  issue for future dispatch; the narrow check-then-delete race is accepted as an implementation
-  tradeoff rather than a distributed transaction.
-- Project deletion removes persisted workspace metadata and setup failure records, but it does not
-  delete workspace directories. Workspace filesystem cleanup remains owned by the workspace manager's
-  normal lifecycle.
+Both services must share `$TQ_HOME/system` and support file locking. The dispatcher holds a shared project lock from pre-launch validation through completion. Deletion needs an exclusive lock and returns `409 Conflict` with `projects.delete.running_runs` while the project is in use. Project deletion never changes the directory in `project.location` or its worktrees.
 
 ## Multi-Project Orchestration
 
@@ -267,3 +246,9 @@ automatic acceptance of command/file-change approvals. See
 Where Symphony says "tracker" for scheduling, Tasq's orchestrator should read that as the local issue-tracker API unless a future design explicitly adds an external tracker adapter.
 
 Where Symphony describes Linear-specific query semantics, Tasq records those requirements as not applicable to the orchestrator while the local issue-tracker boundary remains the selected tracker adapter.
+
+## Failure reporting (§11.5)
+
+Tasq extends the tracker contract with `report-failure`. The dispatcher reports
+the failed operation and reason. The local tracker decides whether to block the
+issue and writes the comment atomically with the transition.

@@ -467,6 +467,16 @@ export interface UpdateIssueInput {
   dependency_ids?: number[];
 }
 
+export interface FailureReport {
+  /**
+   * Unique within this issue, up to 256 bytes.
+   * @minLength 1
+   */
+  operation_id: string;
+  /** @minLength 1 */
+  reason: string;
+}
+
 /**
  * Set to claim immediately before turn/start. Omit for the delivery acknowledgement or failure result.
  */
@@ -556,6 +566,11 @@ export interface QueueResponse {
 
 export interface IssueStateListResponse {
   data: IssueState[];
+  meta: ApiMeta;
+}
+
+export interface DeletedIssueListResponse {
+  data: number[];
   meta: ApiMeta;
 }
 
@@ -1037,7 +1052,7 @@ export const patchApiV1ProjectsId = async (id: number,
 
 
 /**
- * Deletes the project and its issue-tracker descendants, including issues, issue dependencies, comments, attachment records and files under the tracker home, and stored project workflow overrides. A standalone tracker returns 409 with `projects.delete.legacy_history_unavailable` when an orchestrator database exists or its absence cannot be confirmed; preserve and verify that history before cleanup and retrying. When an optional embedded runstore is supplied, its runtime descendants are deleted before issue-tracker records and a running run returns 409 with `projects.delete.running_runs`. The project location directory and worktrees are not modified.
+ * Deletes the project and its issue-tracker descendants, including issues, issue dependencies, comments, attachment records and files under the tracker home, and stored project workflow overrides. Returns 409 with `projects.delete.running_runs` while the project is locked for execution. The tracker records deleted issue IDs in the same transaction. The orchestrator removes runtime data on a subsequent poll. The project location directory and worktrees are not modified.
  * @summary Delete a project.
  */
 export type deleteApiV1ProjectsIdResponse204 = {
@@ -1860,6 +1875,61 @@ export const postApiV1IssuesStates = async (issueStatesInput: IssueStatesInput, 
 
 
 /**
+ * @summary Find requested issue IDs deleted by project deletion.
+ */
+export type postApiV1IssuesDeletedResponse200 = {
+  data: DeletedIssueListResponse
+  status: 200
+}
+
+export type postApiV1IssuesDeletedResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type postApiV1IssuesDeletedResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type postApiV1IssuesDeletedResponseSuccess = (postApiV1IssuesDeletedResponse200) & {
+  headers: Headers;
+};
+export type postApiV1IssuesDeletedResponseError = (postApiV1IssuesDeletedResponse400 | postApiV1IssuesDeletedResponse500) & {
+  headers: Headers;
+};
+
+export type postApiV1IssuesDeletedResponse = (postApiV1IssuesDeletedResponseSuccess | postApiV1IssuesDeletedResponseError)
+
+export const getPostApiV1IssuesDeletedUrl = () => {
+
+
+
+
+  return `/tracker/api/v1/issues/deleted`
+}
+
+export const postApiV1IssuesDeleted = async (issueStatesInput: IssueStatesInput, options?: RequestInit): Promise<postApiV1IssuesDeletedResponse> => {
+
+  const res = await fetch(getPostApiV1IssuesDeletedUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      issueStatesInput,)
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiV1IssuesDeletedResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as postApiV1IssuesDeletedResponse
+}
+
+
+
+/**
  * Returns ready issues split into queued and pending derived states. Queued issues have no blocking dependencies and are sorted by priority descending, then ID ascending. Pending issues still have at least one blocking dependency. Satisfied dependency statuses are done, cancelled, and duplicate.
  * @summary List dispatchable and pending ready issues.
  */
@@ -2028,6 +2098,299 @@ export const patchApiV1IssuesId = async (id: number,
 
   const data: patchApiV1IssuesIdResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as patchApiV1IssuesIdResponse
+}
+
+
+
+/**
+ * @summary Start ready or blocked work.
+ */
+export type postApiV1IssuesIdActionsStartResponse200 = {
+  data: IssueResponse
+  status: 200
+}
+
+export type postApiV1IssuesIdActionsStartResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type postApiV1IssuesIdActionsStartResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type postApiV1IssuesIdActionsStartResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type postApiV1IssuesIdActionsStartResponseSuccess = (postApiV1IssuesIdActionsStartResponse200) & {
+  headers: Headers;
+};
+export type postApiV1IssuesIdActionsStartResponseError = (postApiV1IssuesIdActionsStartResponse400 | postApiV1IssuesIdActionsStartResponse404 | postApiV1IssuesIdActionsStartResponse409) & {
+  headers: Headers;
+};
+
+export type postApiV1IssuesIdActionsStartResponse = (postApiV1IssuesIdActionsStartResponseSuccess | postApiV1IssuesIdActionsStartResponseError)
+
+export const getPostApiV1IssuesIdActionsStartUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/issues/${id}/actions/start`
+}
+
+export const postApiV1IssuesIdActionsStart = async (id: number, options?: RequestInit): Promise<postApiV1IssuesIdActionsStartResponse> => {
+
+  const res = await fetch(getPostApiV1IssuesIdActionsStartUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiV1IssuesIdActionsStartResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as postApiV1IssuesIdActionsStartResponse
+}
+
+
+
+/**
+ * @summary Submit work in progress for review.
+ */
+export type postApiV1IssuesIdActionsSubmitReviewResponse200 = {
+  data: IssueResponse
+  status: 200
+}
+
+export type postApiV1IssuesIdActionsSubmitReviewResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type postApiV1IssuesIdActionsSubmitReviewResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type postApiV1IssuesIdActionsSubmitReviewResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type postApiV1IssuesIdActionsSubmitReviewResponseSuccess = (postApiV1IssuesIdActionsSubmitReviewResponse200) & {
+  headers: Headers;
+};
+export type postApiV1IssuesIdActionsSubmitReviewResponseError = (postApiV1IssuesIdActionsSubmitReviewResponse400 | postApiV1IssuesIdActionsSubmitReviewResponse404 | postApiV1IssuesIdActionsSubmitReviewResponse409) & {
+  headers: Headers;
+};
+
+export type postApiV1IssuesIdActionsSubmitReviewResponse = (postApiV1IssuesIdActionsSubmitReviewResponseSuccess | postApiV1IssuesIdActionsSubmitReviewResponseError)
+
+export const getPostApiV1IssuesIdActionsSubmitReviewUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/issues/${id}/actions/submit-review`
+}
+
+export const postApiV1IssuesIdActionsSubmitReview = async (id: number, options?: RequestInit): Promise<postApiV1IssuesIdActionsSubmitReviewResponse> => {
+
+  const res = await fetch(getPostApiV1IssuesIdActionsSubmitReviewUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiV1IssuesIdActionsSubmitReviewResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as postApiV1IssuesIdActionsSubmitReviewResponse
+}
+
+
+
+/**
+ * @summary Complete reviewed work.
+ */
+export type postApiV1IssuesIdActionsApproveResponse200 = {
+  data: IssueResponse
+  status: 200
+}
+
+export type postApiV1IssuesIdActionsApproveResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type postApiV1IssuesIdActionsApproveResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type postApiV1IssuesIdActionsApproveResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type postApiV1IssuesIdActionsApproveResponseSuccess = (postApiV1IssuesIdActionsApproveResponse200) & {
+  headers: Headers;
+};
+export type postApiV1IssuesIdActionsApproveResponseError = (postApiV1IssuesIdActionsApproveResponse400 | postApiV1IssuesIdActionsApproveResponse404 | postApiV1IssuesIdActionsApproveResponse409) & {
+  headers: Headers;
+};
+
+export type postApiV1IssuesIdActionsApproveResponse = (postApiV1IssuesIdActionsApproveResponseSuccess | postApiV1IssuesIdActionsApproveResponseError)
+
+export const getPostApiV1IssuesIdActionsApproveUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/issues/${id}/actions/approve`
+}
+
+export const postApiV1IssuesIdActionsApprove = async (id: number, options?: RequestInit): Promise<postApiV1IssuesIdActionsApproveResponse> => {
+
+  const res = await fetch(getPostApiV1IssuesIdActionsApproveUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiV1IssuesIdActionsApproveResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as postApiV1IssuesIdActionsApproveResponse
+}
+
+
+
+/**
+ * @summary Return blocked, failed, cancelled, done or review work to ready.
+ */
+export type postApiV1IssuesIdActionsReopenResponse200 = {
+  data: IssueResponse
+  status: 200
+}
+
+export type postApiV1IssuesIdActionsReopenResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type postApiV1IssuesIdActionsReopenResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type postApiV1IssuesIdActionsReopenResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type postApiV1IssuesIdActionsReopenResponseSuccess = (postApiV1IssuesIdActionsReopenResponse200) & {
+  headers: Headers;
+};
+export type postApiV1IssuesIdActionsReopenResponseError = (postApiV1IssuesIdActionsReopenResponse400 | postApiV1IssuesIdActionsReopenResponse404 | postApiV1IssuesIdActionsReopenResponse409) & {
+  headers: Headers;
+};
+
+export type postApiV1IssuesIdActionsReopenResponse = (postApiV1IssuesIdActionsReopenResponseSuccess | postApiV1IssuesIdActionsReopenResponseError)
+
+export const getPostApiV1IssuesIdActionsReopenUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/issues/${id}/actions/reopen`
+}
+
+export const postApiV1IssuesIdActionsReopen = async (id: number, options?: RequestInit): Promise<postApiV1IssuesIdActionsReopenResponse> => {
+
+  const res = await fetch(getPostApiV1IssuesIdActionsReopenUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiV1IssuesIdActionsReopenResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as postApiV1IssuesIdActionsReopenResponse
+}
+
+
+
+/**
+ * Ordinary failures apply to ready or in_progress. Merge failures apply to review with a matching or cleared reservation. Duplicate and inapplicable reports return the current issue unchanged.
+ * @summary Report a failure once per issue and operation ID.
+ */
+export type postApiV1IssuesIdActionsReportFailureResponse200 = {
+  data: IssueResponse
+  status: 200
+}
+
+export type postApiV1IssuesIdActionsReportFailureResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type postApiV1IssuesIdActionsReportFailureResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type postApiV1IssuesIdActionsReportFailureResponseSuccess = (postApiV1IssuesIdActionsReportFailureResponse200) & {
+  headers: Headers;
+};
+export type postApiV1IssuesIdActionsReportFailureResponseError = (postApiV1IssuesIdActionsReportFailureResponse400 | postApiV1IssuesIdActionsReportFailureResponse404) & {
+  headers: Headers;
+};
+
+export type postApiV1IssuesIdActionsReportFailureResponse = (postApiV1IssuesIdActionsReportFailureResponseSuccess | postApiV1IssuesIdActionsReportFailureResponseError)
+
+export const getPostApiV1IssuesIdActionsReportFailureUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/issues/${id}/actions/report-failure`
+}
+
+export const postApiV1IssuesIdActionsReportFailure = async (id: number,
+    failureReport: FailureReport, options?: RequestInit): Promise<postApiV1IssuesIdActionsReportFailureResponse> => {
+
+  const res = await fetch(getPostApiV1IssuesIdActionsReportFailureUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      failureReport,)
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiV1IssuesIdActionsReportFailureResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as postApiV1IssuesIdActionsReportFailureResponse
 }
 
 

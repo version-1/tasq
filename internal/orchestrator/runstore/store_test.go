@@ -499,3 +499,43 @@ func createRun(t *testing.T, ctx context.Context, store *Store, issueID int64) r
 	}
 	return storedRun
 }
+
+func TestDeleteProjectIssueDataCleansStaleRunningRows(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	store, err := OpenMigrated(ctx, filepath.Join(t.TempDir(), "orchestrator.sqlite"))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer store.Close()
+
+	runningRun := createRun(t, ctx, store, 7)
+	runningRun, err = store.UpdateRunStatus(ctx, runningRun.RunID, run.StatusRunning, "")
+	if err != nil {
+		t.Fatalf("mark running: %v", err)
+	}
+	if err := store.RecordRunnerEvent(ctx, runningRun.RunID, "running", "started", ""); err != nil {
+		t.Fatalf("record runner event: %v", err)
+	}
+	if err := store.UpsertWorkspaceMetadata(ctx, WorkspaceMetadataInput{
+		WorkspaceKey: "issue-7",
+		IssueID:      7,
+		Path:         "/tmp/workspace/issue-7",
+		CreatedNow:   true,
+		SourcePath:   "/tmp/repo",
+	}); err != nil {
+		t.Fatalf("upsert workspace metadata: %v", err)
+	}
+	if err := store.RecordWorkspaceSetupFailure(ctx, 7, "issue-7", "/tmp/workspace/issue-7", "failed"); err != nil {
+		t.Fatalf("record workspace setup failure: %v", err)
+	}
+
+	if err := store.DeleteConfirmedIssueData(ctx, []int64{7}); err != nil {
+		t.Fatal(err)
+	}
+	ids, err := store.RuntimeIssueIDs(ctx)
+	if err != nil || len(ids) != 0 || countRows(t, store, "runner_events") != 0 {
+		t.Fatalf("remaining runtime IDs %v, error %v", ids, err)
+	}
+}

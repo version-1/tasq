@@ -19,8 +19,6 @@ issue-tracker サービスが既にあるため、一部の実装方針は異な
 
 `tq service start` はローカルの issue-tracker と Web UI だけを起動します。managed execution は `tq orchestrator start` で明示的に起動します。issue-tracker は orchestrator runstore を開かず、orchestrator の稼働状態によって課題、queue、Auto OK の契約を変えません。Web と TUI は、接続先 orchestrator に対する `GET /health` を確認してから実行用の操作を表示します。
 
-履歴を database を開いたり migration したりせず保全するため、orchestrator database が存在する場合、または存在確認できない場合は project deletion を拒否します。削除前に履歴を確認してクリーンアップする必要があります。
-
 ## Tracker Adapter
 
 Tasq は Symphony 仕様の Section 11 で説明されている Linear トラッカークライアントを実装しません。
@@ -193,28 +191,11 @@ SPEC.md の以下のセクションと乖離します:
 
 ## Project Deletion Cleanup
 
-Symphony は project deletion API を定義していません。Tasq は issue-tracker API で project deletion を
-実装し、削除対象 project の issues に紐づく orchestrator runtime records を best-effort で
-cross-store cleanup します。
+Symphony はプロジェクト削除を規定していません。
 
-Tasq が選択した振る舞いは次のとおりです。
+プロジェクト削除と同じトランザクションで、Issue Tracker は削除済みの課題 ID を記録します。オーケストレーターは起動時と各ポーリング時にローカルの課題 ID を分割して `POST /api/v1/issues/deleted` に渡します。削除を確認できた課題の実行、ランナーイベント、ワークスペースのメタデータ、準備の失敗記録を削除します。停止中や処理失敗時の分は次回以降に再試行します。再照会できるように削除済み ID は保持します。
 
-- issue-tracker は project が所有する issue IDs を読み取り、orchestrator runstore にそれらの issue IDs
-  に紐づく `runner_events`、`workspace_setup_failures`、`workspace_metadata`、`runs` の削除を依頼し、
-  その後 issue-tracker 側の project descendants を削除します。
-- orchestrator runstore は `running` runs の確認と子孫削除を 1 つの SQLite transaction で行います。
-  対象 run に `running` が 1 件でもある場合、delete は `409 Conflict` を返し、issue-tracker と
-  orchestrator のどちらの records も削除しません。
-- cleanup order は意図的に orchestrator-first です。issue IDs が cross-store join key だからです。
-  orchestrator cleanup が成功した後に issue-tracker deletion が失敗しても、project deletion を再実行すれば
-  orchestrator records の削除は冪等で、issue-tracker records はまだ削除できます。
-- Tasq は cross-store lock を導入しません。running check の後、issue-tracker deletion の前に新しい run が
-  作られる可能性は理論上あります。現在の orchestrator dispatch path は issue-tracker から eligible issues を
-  読むため、issue-tracker deletion が commit されると将来の dispatch 対象となる durable issue は残りません。
-  この狭い check-then-delete race は distributed transaction ではなく実装上の tradeoff として許容します。
-- Project deletion は永続化された workspace metadata と setup failure records を削除しますが、
-  workspace directories は削除しません。Workspace filesystem cleanup は workspace manager の通常の
-  lifecycle が引き続き所有します。
+両サービスはファイルロックが使える同じ `$TQ_HOME/system` を共有する必要があります。ディスパッチャーは実行前の再確認から実行完了までプロジェクトの共有ロックを保持します。削除には排他ロックが必要で、使用中は `projects.delete.running_runs` を伴う `409 Conflict` を返します。`project.location` のディレクトリやワークツリーは変更しません。
 
 ## Multi-Project Orchestration
 
@@ -267,3 +248,8 @@ Symphony がスケジューリングに関して "tracker" と言う箇所は、
 
 Symphony が Linear 固有のクエリ意味論を説明している箇所は、ローカルの issue-tracker 境界が選択された
 トラッカーアダプターである間、orchestrator には適用されない要件として扱います。
+
+## 失敗報告（§11.5）
+
+Tasq は tracker の契約に `report-failure` を追加します。dispatcher が失敗した操作と理由を報告し、
+ローカルの tracker が課題をブロックするか判断して、状態遷移とコメントを同一トランザクションで保存します。

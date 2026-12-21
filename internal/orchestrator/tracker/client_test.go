@@ -292,34 +292,21 @@ func TestUpsertWorkflowPutsProjectWorkflow(t *testing.T) {
 	}
 }
 
-func TestCreateCommentPostsComment(t *testing.T) {
-	t.Parallel()
-
+func TestReportFailure(t *testing.T) {
+	report := entity.FailureReport{OperationID: "run-1", Reason: "run failed"}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/issues/42/comments" {
-			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/issues/42/actions/report-failure" {
+			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
 		}
-		var payload entity.CreateCommentInput
-		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-			t.Fatalf("decode request: %v", err)
+		var got entity.FailureReport
+		if err := json.NewDecoder(r.Body).Decode(&got); err != nil || got != report {
+			t.Errorf("report=%+v err=%v", got, err)
 		}
-		if payload.Author != "tasq-orchestrator" || payload.Type != entity.CommentBlocker || payload.Body != "runner failed" {
-			t.Fatalf("payload = %+v", payload)
-		}
-		writeTestData(t, w, entity.Comment{ID: 7, IssueID: 42, Author: payload.Author, Type: payload.Type, Body: payload.Body})
+		writeTestData(t, w, entity.Issue{ID: 42, Status: entity.StatusBlocked})
 	}))
 	defer server.Close()
-
-	comment, err := NewClient(server.URL).CreateComment(context.Background(), 42, entity.CreateCommentInput{
-		Author: "tasq-orchestrator",
-		Type:   entity.CommentBlocker,
-		Body:   "runner failed",
-	})
-	if err != nil {
-		t.Fatalf("create comment: %v", err)
-	}
-	if comment.ID != 7 || comment.IssueID != 42 || comment.Type != entity.CommentBlocker {
-		t.Fatalf("comment = %+v", comment)
+	if err := NewClient(server.URL).ReportFailure(t.Context(), 42, report); err != nil {
+		t.Fatal(err)
 	}
 }
 
