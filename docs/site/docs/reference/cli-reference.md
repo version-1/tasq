@@ -23,6 +23,8 @@ API URL resolution order is `--api-url`, `TQ_API_URL`, `$TQ_HOME/system/state.js
 
 ## Agent tasks
 
+See [Agent tasks across CLI and Web](../guides/agent-tasks.md) for development setup, permissions and recovery.
+
 Set `TQ_AGENT_URL` to the Agent management base URL or override it with
 `--agent-url URL` after the action and IDs. Each command resolves the
 `--project` key through Issue Tracker (`--api-url`). These commands are

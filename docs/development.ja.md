@@ -161,6 +161,22 @@ Documentation を更新するときは、英語版の `.md` と日本語版の `
 - GitHub CLI を認証し、Git が `gh` を HTTPS credential helper として使うよう設定し、credential を `gh-config` Docker volume に永続化するため、初回に `make dev-gh-login` を実行します。Dev container から push する場合は HTTPS Git remote を使います。
 - Codex または GitHub access が必要な agent workflow を実行する前に、`make dev-codex-status` と `make dev-gh-status` で dev container が認証済みであることを確認します。
 
+## Agent の結合試験
+
+[CLI と Web で Agent タスクを操作する](site/i18n/ja/docusaurus-plugin-content-docs/current/guides/agent-tasks.md)を参照してください。
+Python 3.10 以上と、同じ開発版の4サービスと `tqdev` が必要です。`tqdev` に PATH を通し、
+利用者のシェルでリポジトリのルートから実行します。
+Git にも PATH を通してください。SSH スタブが両プロジェクトにローカル Git リポジトリを提供するため、リモートの認証情報は不要です。
+
+```sh
+python3 scripts/agent-smoke.py ~/.tasq-dev/system/bin
+```
+
+引数で指定したディレクトリから4サービスを `.tmp` 内の一時ホームにコピーし、マイグレーションを実行します。
+Codex の代わりにスタブを使い、ループバック接続で Web のプロキシを通して検証します。
+2プロジェクトの分離、実行の取り消し、セッションのリセット、削除、同時実行枠10件が埋まった状態からの復旧を確認し、終了時に一時サービスを停止します。
+画面操作はフロントエンドのテストで確認します。最初のタスクへのリクエストが 503 になる場合は、全サービスが稼働中でも Web の起動引数を確認してください。
+
 ## tq CLI
 
 利用者向けの [CLI リファレンス](site/i18n/ja/docusaurus-plugin-content-docs/current/reference/cli-reference.md)を `tq` の正典とします。Compose 固有の 1 つの実行方法と必要条件は、[Compose 開発環境での `tq`](references/tq.ja.md)を参照してください。

@@ -1,0 +1,110 @@
+---
+id: agent-tasks
+title: Agent tasks across CLI and Web
+---
+
+# Agent tasks across CLI and Web
+
+The standalone Agent service schedules tasks and keeps their conversations and run history.
+The orchestrator handles Issue workflows separately. The CLI and Web must use the same
+Issue Tracker and Agent pair. Project IDs are local to the tracker.
+
+## Start a development bundle
+
+Use a development bundle whose `tqdev service --help` lists all four services and whose
+`tqdev agent task --help` lists task actions. Run these commands from a user shell
+with the services stopped. Check the selected home before migrating. Development
+defaults to `~/.tasq-dev` unless `TQ_HOME` overrides it.
+
+```sh
+tqdev migrate
+tqdev migrate orchestrator
+tqdev migrate agent
+tqdev service start
+tqdev service status
+```
+
+Check for four `running` rows. The default loopback ports are 37651 for issue-tracker,
+37652 for orchestrator, 37653 for web and 37654 for agent. If the launcher proposes
+other ports, use the actual ports from status throughout. For the defaults, set:
+
+```sh
+export TQ_API_URL=http://127.0.0.1:37651
+export TQ_AGENT_URL=http://127.0.0.1:37654
+tqdev project list
+```
+
+The task CLI requires the Agent URL. An explicit `--agent-url` after the action and IDs
+overrides the environment. Web needs its own `-agent-url` pointing to that origin.
+Check the troubleshooting section if only Web fails.
+
+## Try a task
+
+Use a disposable registered project. Replace `demo`, task ID `7` and run ID `10`
+with values from your output. The future start keeps the first scheduled run out
+of the way while you edit and test manually.
+
+```sh
+tqdev agent task create --project demo --name Report --instruction 'List open issues' --started-at 2099-01-01T00:00:00Z
+tqdev agent task list --project demo
+```
+
+1. Open `/projects/demo/tasks` on the Web origin. Select **Report** under **Agent tasks**.
+   Change **Instructions** and choose **Save**. Verify the saved text with the first command below.
+2. Back in the list, reopen **Report** and choose **Run saved task**.
+   **Cancel run** stops a queued or running request.
+   Under **Run history**, choose **Refresh** and compare the run ID, instructions and final answer or error.
+3. After the run ends, choose **Reset session** and confirm. The next run starts a fresh
+   conversation. Earlier instructions and answers remain in history.
+
+```sh
+tqdev agent task get 7 --project demo
+tqdev agent task runs 7 --project demo
+tqdev --output json agent task get-run 7 10 --project demo
+```
+
+Switch to a second project and verify its task list stays separate. When finished,
+choose **Delete** only on the disposable task. Confirming permanently removes its history too.
+See the [CLI reference](../reference/cli-reference.md#agent-tasks) for equivalent actions.
+
+## Time and permissions
+
+Creation defaults to enabled, once, at the service's current time. Use an RFC 3339
+offset or `Z` for CLI timestamps. **Start (local time)** uses the browser clock.
+For a daily run at 09:00 in the service's time zone, use the following example.
+The first match at or after the start is eligible. Check **Next run** after saving.
+
+```sh
+tqdev agent task create --project demo --name Daily --instruction 'List open issues' --repeat --cron-formula '0 9 * * *'
+```
+
+Cron fields are minute, hour, day of month, month and weekday. After testing,
+replace `8` with the ID returned for **Daily** and disable it to suspend both
+scheduled and manual runs.
+
+```sh
+tqdev agent task update 8 --project demo --enabled=false
+```
+
+Agent uses an ephemeral Codex thread with read-only sandboxing, no sandbox network
+access and approval policy `never`. Its dedicated tool can read the project, list,
+read, create and update issues, and list and add comments in that project.
+Even a read-only sandbox therefore permits tracker changes. Review instructions before enabling.
+Defaults are 10 concurrent turns, 30 minutes per turn, `gpt-5.4` and `medium` reasoning effort.
+
+## Restart and troubleshoot
+
+Use `tqdev service stop`, then start again and recheck ports. Only queued runs resume.
+Running turns become `interrupted`. Missed schedules are recorded as skipped.
+Consumed one-shots stay consumed. Check history before requesting another manual run.
+
+- **Web returns 503 under `/agent/`**. A Web process started without `-agent-url`
+  cannot forward requests. Check the launch arguments even if all services are running.
+  Use a launcher that supplies the actual Agent origin. Changing the CLI environment alone
+  does not configure a running Web server.
+- **Missing task or conflict**. Check both origins, the project key and IDs.
+  Refresh before retrying. Wait for an active run to finish or cancel it before resetting.
+- **Failed run**. Inspect `tqdev logs agent` and the run error. Agent uses
+  `system/agent-codex` under the selected home. Check Codex availability and authentication
+  there. The isolation check requires CLI version `0.179.0`. If an ephemeral thread
+  is unavailable after restart, reset the session before running again.

@@ -23,6 +23,8 @@ API URL は `--api-url`、`TQ_API_URL`、`$TQ_HOME/system/state.json`、`http://
 
 ## Agent のタスク {#agent-tasks}
 
+開発版の起動、権限、復旧については [CLI と Web で Agent タスクを操作する](../guides/agent-tasks.md)を参照してください。
+
 Agent 管理 API のベース URL を `TQ_AGENT_URL` に設定します。操作名と ID の後に
 `--agent-url URL` を指定すると、環境変数より優先されます。各コマンドは
 Issue Tracker（`--api-url`）で `--project` のキーを ID に変換します。
