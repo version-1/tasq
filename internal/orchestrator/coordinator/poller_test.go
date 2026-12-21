@@ -728,3 +728,19 @@ func TestManagedPollRetriesWithoutBlockingOtherIssues(t *testing.T) {
 		}
 	}
 }
+
+func (t *fakeTracker) ReportFailure(ctx context.Context, id int64, report entity.FailureReport) error {
+	issue, err := t.Issue(ctx, id)
+	if err != nil {
+		return err
+	}
+	input, apply := report.Update(issue)
+	if !apply {
+		return nil
+	}
+	if _, err = t.UpdateIssue(ctx, id, input); err != nil {
+		return err
+	}
+	_, err = t.CreateComment(ctx, id, report.Comment())
+	return err
+}

@@ -28,6 +28,8 @@ func (a app) routeIssue(ctx context.Context, args []string, cfg config) error {
 		return a.autoMerge(ctx, args[1:], cfg)
 	case "update":
 		return a.issueUpdate(ctx, args[1:], cfg)
+	case "start", "submit-review", "approve", "reopen", "report-failure":
+		return a.issueAction(ctx, entity.IssueAction(action), args[1:], cfg)
 	case "close":
 		return a.issueSetStatus(ctx, args[1:], cfg, entity.StatusDone, "closed", "usage: tq issue close <id>")
 	case "cancel":
@@ -323,4 +325,25 @@ func updateIssueTitleInput(title string) updateIssueInput {
 
 func updateIssueDescriptionInput(description string) updateIssueInput {
 	return updateIssueInput{Description: &description}
+}
+
+func (a app) issueAction(ctx context.Context, action entity.IssueAction, args []string, cfg config) error {
+	var body *entity.FailureReport
+	if action == entity.ReportFailure {
+		if len(args) != 3 {
+			return usageError("usage: tq issue report-failure <id> <operation-id> <reason>")
+		}
+		body = &entity.FailureReport{OperationID: args[1], Reason: args[2]}
+	} else if len(args) != 1 {
+		return usageError("usage: tq issue %s <id>", action)
+	}
+	id, err := parseID(args[0])
+	if err != nil {
+		return err
+	}
+	issue, err := a.client.issueAction(ctx, id, action, body)
+	if err != nil {
+		return err
+	}
+	return writeIssue(a.stdout, cfg.output, issue)
 }

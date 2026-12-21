@@ -122,7 +122,7 @@ follow the [app-server approval policy](../symphony/CODEX_APP_SERVER.md).
 
 The orchestrator reads `GET /api/v1/queue` and dispatches only issues in the endpoint's `queued` array. Dependency resolution remains in the issue-tracker so orchestrator workers do not duplicate queue eligibility logic.
 
-When runner or approval failures require human action, orchestrator flows may move a runnable issue to `blocked` and add a blocker comment. Operators can move the issue back to `ready` when the blocker is resolved.
+The orchestrator reports failures with the run ID. The tracker applies the [issue action rules](api.md#issue-actions) to the current status and records a blocker comment when applicable.
 
 ## Issue Auto Merge
 

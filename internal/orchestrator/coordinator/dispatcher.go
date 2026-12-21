@@ -30,7 +30,7 @@ type IssueReader interface {
 
 type IssueUpdater interface {
 	UpdateIssue(ctx context.Context, id int64, input entity.UpdateIssueInput) (entity.Issue, error)
-	CreateComment(ctx context.Context, issueID int64, input entity.CreateCommentInput) (entity.Comment, error)
+	ReportFailure(ctx context.Context, id int64, report entity.FailureReport) error
 	ChangeRequestsByIssueID(ctx context.Context, issueID int64, status entity.ChangeRequestStatus, limit int) ([]entity.ChangeRequest, error)
 	UpdateChangeRequest(ctx context.Context, id int64, input entity.UpdateChangeRequestInput) (entity.ChangeRequest, error)
 }
@@ -381,7 +381,7 @@ func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task ru
 	}
 	d.recordEvent(storedRun.RunID, string(result.Status), result.Error, "")
 	if result.Status == run.StatusFailed {
-		d.blockRunnableIssue(context.Background(), storedRun, result.Error)
+		d.reportFailure(context.Background(), storedRun, result.Error)
 	}
 }
 
@@ -469,56 +469,17 @@ func (d *Dispatcher) failRun(storedRun run.Run, message string) {
 		return
 	}
 	d.recordEvent(storedRun.RunID, string(run.StatusFailed), message, "")
-	d.blockRunnableIssue(context.Background(), storedRun, message)
+	d.reportFailure(context.Background(), storedRun, message)
 }
 
-func (d *Dispatcher) blockRunnableIssue(ctx context.Context, storedRun run.Run, errText string) {
-	issue, err := d.tracker.Issue(ctx, storedRun.IssueID)
-	if err != nil {
-		log.Printf("orchestrator dispatch fetch issue failed run=%s issue=%d: %v", storedRun.RunID, storedRun.IssueID, err)
-		return
-	}
-	merge := storedRun.AutoMergeURL != ""
-	if (merge && issue.Status != entity.StatusReview) || (!merge && !shouldBlockFailedRunIssue(issue.Status)) {
-		return
-	}
-	blocked := entity.StatusBlocked
-	if _, err := d.tracker.UpdateIssue(ctx, storedRun.IssueID, failureUpdate(blocked, merge)); err != nil {
-		log.Printf("orchestrator dispatch block issue failed run=%s issue=%d: %v", storedRun.RunID, storedRun.IssueID, err)
-		return
-	}
-	body := failureCommentBody(storedRun.RunID, errText)
-	if _, err := d.tracker.CreateComment(ctx, storedRun.IssueID, entity.CreateCommentInput{
-		Author: "tasq-orchestrator",
-		Type:   entity.CommentBlocker,
-		Body:   body,
-	}); err != nil {
-		log.Printf("orchestrator dispatch comment issue failure failed run=%s issue=%d: %v", storedRun.RunID, storedRun.IssueID, err)
-	}
-}
-
-func failureUpdate(status entity.Status, merge bool) entity.UpdateIssueInput {
-	input := entity.UpdateIssueInput{Status: &status}
-	if merge {
-		off := false
-		input.AutoOK = &off
-	}
-	return input
-}
-
-func shouldBlockFailedRunIssue(status entity.Status) bool {
-	return status == entity.StatusReady || status == entity.StatusInProgress
-}
-
-func failureCommentBody(runID string, errText string) string {
-	if errText == "" {
+func (d *Dispatcher) reportFailure(ctx context.Context, storedRun run.Run, errText string) {
+	if strings.TrimSpace(errText) == "" {
 		errText = "runner failed without an error message"
 	}
-	const maxErrorLength = 4000
-	if len(errText) > maxErrorLength {
-		errText = errText[:maxErrorLength] + "... truncated"
+	report := entity.FailureReport{OperationID: storedRun.RunID, Reason: errText, MergeURL: storedRun.AutoMergeURL}
+	if err := d.tracker.ReportFailure(ctx, storedRun.IssueID, report); err != nil {
+		log.Printf("orchestrator report failure run=%s issue=%d: %v", storedRun.RunID, storedRun.IssueID, err)
 	}
-	return fmt.Sprintf("Orchestrator marked this issue blocked because runner run %s failed.\n\nError: %s", runID, errText)
 }
 
 func (d *Dispatcher) recordEvent(runID string, eventType string, message string, payloadJSON string) {

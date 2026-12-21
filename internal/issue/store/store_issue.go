@@ -333,6 +333,18 @@ func (s *Store) UpdateIssue(ctx context.Context, id int64, input entity.UpdateIs
 	if err != nil {
 		return entity.Issue{}, err
 	}
+	if err := updateIssueTx(ctx, tx, current, normalized); err != nil {
+		return entity.Issue{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return entity.Issue{}, err
+	}
+	tx = nil
+	return s.Issue(ctx, id)
+}
+
+func updateIssueTx(ctx context.Context, tx *sql.Tx, current entity.Issue, normalized entity.UpdateIssueInput) error {
+	id := current.ID
 	if normalized.Title != nil {
 		current.Title = *normalized.Title
 	}
@@ -352,14 +364,14 @@ func (s *Store) UpdateIssue(ctx context.Context, id int64, input entity.UpdateIs
 		target := *normalized.AutoMergeURL
 		if target != "" {
 			if current.Status != entity.StatusReview || current.AutoMergeURL != "" || !entity.IsGitHubPullRequest(target) {
-				return entity.Issue{}, errors.New("invalid Auto Merge request")
+				return errors.New("invalid Auto Merge request")
 			}
 			var match bool
 			if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM issue_artifacts WHERE issue_id=? AND type='pull_request' AND data_value=?)", id, target).Scan(&match); err != nil {
-				return entity.Issue{}, err
+				return err
 			}
 			if !match {
-				return entity.Issue{}, errors.New("pull request changed")
+				return errors.New("pull request changed")
 			}
 		}
 		current.AutoMergeURL = target
@@ -368,7 +380,7 @@ func (s *Store) UpdateIssue(ctx context.Context, id int64, input entity.UpdateIs
 		current.AutoMergeURL = ""
 	}
 	updateAutoOK(&current, normalized)
-	_, err = tx.ExecContext(ctx, `UPDATE issues SET
+	_, err := tx.ExecContext(ctx, `UPDATE issues SET
 		title = ?, description = ?, status = ?, priority = ?, assignee = ?, updated_at = ?,
 		auto_merge_url = ?, auto_ok = ?, auto_ok_count = ?, auto_ok_pending = ?, auto_ok_claimed = ?, auto_ok_generation = ?, auto_ok_stop_reason = ?
 		WHERE id = ?`,
@@ -382,16 +394,12 @@ func (s *Store) UpdateIssue(ctx context.Context, id int64, input entity.UpdateIs
 		id,
 	)
 	if err != nil {
-		return entity.Issue{}, fmt.Errorf("update issue: %w", err)
+		return fmt.Errorf("update issue: %w", err)
 	}
 	if normalized.DependencyIDs != nil {
 		if err := setDependencyIDsTx(ctx, tx, id, *normalized.DependencyIDs); err != nil {
-			return entity.Issue{}, err
+			return err
 		}
 	}
-	if err := tx.Commit(); err != nil {
-		return entity.Issue{}, err
-	}
-	tx = nil
-	return s.Issue(ctx, id)
+	return nil
 }
