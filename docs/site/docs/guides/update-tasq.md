@@ -25,7 +25,7 @@ asks for confirmation.
 
 :::warning Service interruption and automatic migrations
 
-`tq update` stops all four services, installs the release, verifies the new CLI, migrates all three databases and starts all four services.
+The updater stops all four services, installs the release and checks the installed version. The newly installed CLI runs the migrations for the tracker, orchestrator and agent, then starts the services. If a migration fails, the update stops before startup. Fix the reported error and use the same `TQ_HOME` to run `tq migrate`, `tq migrate orchestrator`, `tq migrate agent` and `tq service start` in order.
 
 Run the command only when a short interruption to the local services is
 acceptable. The `-y` option skips the confirmation for this interruption and
@@ -35,7 +35,7 @@ the automatic migration.
 
 ## Upgrading from a release without agent
 
-Older updaters omit the agent executable. Wait for active runs to finish, run `tq service stop`, back up the same `TQ_HOME`, then follow the [installation steps](../getting-started/install.md) to reinstall the latest release and run all three migrations.
+Older updaters, including v0.5.2, omit the agent executable. Wait for active runs to finish, run `tq service stop`, back up the same `TQ_HOME`, then follow the [installation steps](../getting-started/install.md) to reinstall the latest release and run all three migrations.
 
 ## Skip Confirmation
 
