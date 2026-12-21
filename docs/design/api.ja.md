@@ -135,3 +135,24 @@ Markdown の文書 artifact は課題ではなくプロジェクトが所有し�
 ## オーケストレーター調査 API
 
 オーケストレーターは、`--port` または `server.port` で有効にした場合に、実行時の調査に使う別のループバック HTTP API を公開できます。この API は Issue Tracker API には含まれません。課題の実行時詳細には過去の実行サマリーが含まれ、Codex app-server のスレッドを永続化した後は、各実行に `thread_id` が含まれる場合があります。
+
+## 課題のアクション
+
+`POST /api/v1/issues/{id}/actions/{action}` または `tq issue <action> <id>` を使います。
+次のアクションは本文を受け付けません。現在の状態から遷移できない場合は 409 を返します。
+PATCH による直接編集と既存のステータス変更コマンドも引き続き使えます。
+
+| アクション | 遷移元 | 遷移先 |
+| --- | --- | --- |
+| `start` | ready, blocked | in_progress |
+| `submit-review` | in_progress | review |
+| `approve` | review | done |
+| `reopen` | blocked, failed, cancelled, done, review | ready |
+
+`report-failure` には `{"operation_id":"attempt-1","reason":"timeout"}` を送信します。
+CLI では `tq issue report-failure <id> <operation-id> <reason>` を使います。
+通常は ready と in_progress を blocked にし、Auto OK の設定を適用します。
+GitHub PR の `merge_url` を指定した場合は review で予約が一致するか解除済みのときだけ
+blocked にし、Auto OK を無効にします。ステータス、ブロッカーコメント、操作 ID は
+同一トランザクションで保存します。状態が対象外でも操作 ID を記録します。
+同じ課題に同じ ID を再送すると、再適用せず現在の課題を返します。試行ごとに新しい ID を使ってください。

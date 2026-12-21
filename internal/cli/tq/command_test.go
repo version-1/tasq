@@ -2480,3 +2480,38 @@ func assertFileContains(t *testing.T, path string, want string) {
 		t.Fatalf("%s does not contain %q: %s", path, want, string(content))
 	}
 }
+
+func TestIssueActionsAgainstTracker(t *testing.T) {
+	ctx := context.Background()
+	s, err := store.OpenMigrated(ctx, filepath.Join(t.TempDir(), "tracker.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	project, err := s.CreateProject(ctx, entity.CreateProjectInput{Key: "WORK", Name: "Work", Location: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	issue, err := s.CreateIssue(ctx, entity.CreateIssueInput{ProjectID: project.ID, Title: "Work", Status: entity.StatusReady})
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(api.NewServer(s).Handler())
+	defer server.Close()
+	for _, step := range []struct {
+		action string
+		want   entity.Status
+	}{
+		{"start", entity.StatusInProgress}, {"submit-review", entity.StatusReview}, {"approve", entity.StatusDone}, {"reopen", entity.StatusReady}, {"report-failure", entity.StatusBlocked},
+	} {
+		args := []string{"--api-url", server.URL, "--output", "json", "issue", step.action, stringID(issue.ID)}
+		if step.action == "report-failure" {
+			args = append(args, "attempt-1", "timeout")
+		}
+		stdout, stderr, code := runCLI(t, args)
+		var got entity.Issue
+		if code != 0 || json.Unmarshal([]byte(stdout), &got) != nil || got.Status != step.want {
+			t.Fatalf("%s: %s %s", step.action, stdout, stderr)
+		}
+	}
+}

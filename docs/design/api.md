@@ -135,3 +135,25 @@ The raw command has its own fail-closed method-and-route allowlist. It does not 
 ## Orchestrator inspection API
 
 The orchestrator can expose a separate loopback HTTP API for runtime inspection when enabled with `--port` or `server.port`. It is not part of the issue-tracker API. Issue runtime details include historical run summaries, and a run may include `thread_id` after its Codex app-server thread has been persisted.
+
+## Issue actions
+
+Use `POST /api/v1/issues/{id}/actions/{action}` or `tq issue <action> <id>`.
+The following actions accept no body. The tracker returns 409 on a conflicting
+status. Direct edits via PATCH and existing status shortcuts remain available.
+
+| Action | From | To |
+| --- | --- | --- |
+| `start` | ready, blocked | in_progress |
+| `submit-review` | in_progress | review |
+| `approve` | review | done |
+| `reopen` | blocked, failed, cancelled, done, review | ready |
+
+For `report-failure`, send `{"operation_id":"attempt-1","reason":"timeout"}`
+or use `tq issue report-failure <id> <operation-id> <reason>`. The tracker
+blocks ready or in-progress work subject to Auto OK. A report with a GitHub
+PR `merge_url` applies only in review with a matching or cleared reservation
+and disables Auto OK. The tracker commits the status, blocker comment and
+operation ID together. It records the ID even when the status prevents a
+change. Reusing the ID on this issue returns the current issue without
+applying the report again. Use a fresh ID for each attempt.

@@ -94,12 +94,9 @@ func (c *Client) UpdateIssue(ctx context.Context, id int64, input entity.UpdateI
 	return output, nil
 }
 
-func (c *Client) CreateComment(ctx context.Context, issueID int64, input entity.CreateCommentInput) (entity.Comment, error) {
-	var output entity.Comment
-	if err := c.request(ctx, http.MethodPost, fmt.Sprintf("/api/v1/issues/%d/comments", issueID), input, &output); err != nil {
-		return entity.Comment{}, err
-	}
-	return output, nil
+func (c *Client) ReportFailure(ctx context.Context, id int64, report entity.FailureReport) error {
+	var issue entity.Issue
+	return c.request(ctx, http.MethodPost, fmt.Sprintf("/api/v1/issues/%d/actions/report-failure", id), report, &issue)
 }
 
 func (c *Client) CompleteAutoOK(ctx context.Context, issueID int64, input entity.AutoOKResultInput) (entity.Issue, error) {

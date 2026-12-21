@@ -116,7 +116,7 @@ Auto OK が送るのは会話の入力です。コマンド実行・ファイル
 
 orchestrator は `GET /api/v1/queue` を読み、そのエンドポイントの `queued` 配列に含まれる課題だけを割り当てます。依存関係の解決は issue-tracker 側に残し、orchestrator worker がキュー投入可否のロジックを重複実装しないようにします。
 
-runner や承認の失敗によって人の対応が必要になった場合、orchestrator のフローは実行可能な課題を `blocked` に移し、blocker comment を追加することがあります。ブロッカーが解消されたら、運用者は課題を `ready` に戻せます。
+orchestrator は Run ID を付けて失敗を報告します。tracker は現在の状態に[課題のアクション](api.ja.md#課題のアクション)のルールを適用し、対象の場合にブロッカーコメントを記録します。
 
 ## Issue の Auto Merge
 

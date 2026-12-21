@@ -641,6 +641,106 @@ paths:
           $ref: "#/components/responses/Error"
         "404":
           $ref: "#/components/responses/Error"
+  /api/v1/issues/{id}/actions/start:
+    parameters:
+      - $ref: "#/components/parameters/IssueID"
+    post:
+      tags: [Issues]
+      summary: Start ready or blocked work.
+      responses:
+        "200":
+          description: Updated issue.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  /api/v1/issues/{id}/actions/submit-review:
+    parameters:
+      - $ref: "#/components/parameters/IssueID"
+    post:
+      tags: [Issues]
+      summary: Submit work in progress for review.
+      responses:
+        "200":
+          description: Updated issue.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  /api/v1/issues/{id}/actions/approve:
+    parameters:
+      - $ref: "#/components/parameters/IssueID"
+    post:
+      tags: [Issues]
+      summary: Complete reviewed work.
+      responses:
+        "200":
+          description: Updated issue.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  /api/v1/issues/{id}/actions/reopen:
+    parameters:
+      - $ref: "#/components/parameters/IssueID"
+    post:
+      tags: [Issues]
+      summary: Return blocked, failed, cancelled, done or review work to ready.
+      responses:
+        "200":
+          description: Updated issue.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  /api/v1/issues/{id}/actions/report-failure:
+    parameters:
+      - $ref: "#/components/parameters/IssueID"
+    post:
+      tags: [Issues]
+      summary: Report a failure once per issue and operation ID.
+      description: Ordinary failures apply to ready or in_progress. Merge failures apply to review with a matching or cleared reservation. Duplicate and inapplicable reports return the current issue unchanged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FailureReport"
+      responses:
+        "200":
+          description: Updated issue.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
   /api/v1/issues/{id}/auto-ok-result:
     parameters:
       - $ref: "#/components/parameters/IssueID"
@@ -2022,6 +2122,21 @@ components:
           items:
             type: integer
             format: int64
+    FailureReport:
+      type: object
+      additionalProperties: false
+      required: [operation_id, reason]
+      properties:
+        operation_id:
+          type: string
+          description: Unique within this issue, up to 256 bytes.
+          minLength: 1
+        reason:
+          type: string
+          minLength: 1
+        merge_url:
+          type: string
+          description: GitHub pull request URL for an Auto Merge failure.
     AutoOKResultInput:
       type: object
       required: [generation]

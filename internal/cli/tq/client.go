@@ -435,3 +435,13 @@ func readAPIError(resp *http.Response) error {
 	}
 	return cliError{message: message, code: 1}
 }
+
+func (c *apiClient) issueAction(ctx context.Context, id int64, action entity.IssueAction, report *entity.FailureReport) (entity.Issue, error) {
+	var body any
+	if report != nil {
+		body = report
+	}
+	var issue entity.Issue
+	err := c.do(ctx, http.MethodPost, fmt.Sprintf("/api/v1/issues/%d/actions/%s", id, action), body, &issue)
+	return issue, err
+}

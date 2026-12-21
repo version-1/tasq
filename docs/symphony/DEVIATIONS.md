@@ -250,3 +250,9 @@ in review. The orchestrator exposes GET and POST on
 `/api/v1/issue-{id}/auto-merge` for status and start/stop actions. A dedicated
 resume prompt replaces the usual continuation. GitHub operations stay with
 the agent. Stopping permits one result check on the same thread.
+
+## Failure reporting (§11.5)
+
+Tasq extends the tracker contract with `report-failure`. The dispatcher reports
+the failed operation and reason. The local tracker decides whether to block the
+issue and writes the comment atomically with the transition.
