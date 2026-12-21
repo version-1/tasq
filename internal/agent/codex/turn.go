@@ -93,10 +93,17 @@ func (p *process) turn(ctx context.Context, thread string, r RunRequest) (string
 	var response struct{ Turn struct{ ID string } }
 	// Once submitted, obtain the ID even if cancelled during the RPC so we
 	// can interrupt exactly this turn. The RPC timeout still applies.
-	err := p.call(context.WithoutCancel(ctx), "turn/start", map[string]any{
+	params := map[string]any{
 		"threadId": thread, "environments": []string{},
 		"input": []map[string]string{{"type": "text", "text": r.Instruction}},
-	}, &response)
+	}
+	if r.Model != "" {
+		params["model"] = r.Model
+	}
+	if r.ReasoningEffort != "" {
+		params["effort"] = r.ReasoningEffort
+	}
+	err := p.call(context.WithoutCancel(ctx), "turn/start", params, &response)
 	if err != nil {
 		return "", err
 	}
