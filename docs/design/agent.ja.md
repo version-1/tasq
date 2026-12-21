@@ -1,6 +1,6 @@
 # Agent の管理と実行
 
-第4の独立サービスとして計画している `agent` は、専用 SQLite、スケジューラ、
+独立サービスの `agent` は、専用 SQLite、スケジューラ、
 ローカル管理 HTTP、共有の Codex app-server を管理する。Project と課題は
 Issue Tracker が管理し、Symphony の処理と実行履歴は従来どおり Orchestrator が管理する。
 Web と利用者向け CLI は Project キーを数値 ID に解決し、
@@ -11,6 +11,33 @@ AI のツールは固定の `tq`（開発時は `tqdev`）に構造化した入�
 許可するのは Project の参照、課題の参照・作成・編集、コメントの参照・投稿に限る。
 所属を確認できない場合は拒否する。管理 HTTP、Agent 管理コマンド、raw API、
 任意の引数やファイル、接続先の変更、削除、設定変更は提供しない。
+
+## サービスの起動
+
+開発時は移行と起動で同じ `TQ_HOME` を使う。`codex` に PATH を通し、
+信頼できるプロバイダー設定と認証情報を `$TQ_HOME/system/agent-codex` に用意する。
+次の例の `/absolute/bin` には `tqdev` があるディレクトリを指定する。
+
+```sh
+tqdev migrate agent
+go run -ldflags="-X github.com/version-1/tasq/internal/config.defaultHomeProfile=dev" ./cmd/agent -bin-dir /absolute/bin
+```
+
+| フラグ | 既定値 | 指定条件 |
+| --- | --- | --- |
+| `-addr` | `127.0.0.1:37654` | ループバック IP と 0 以外のポート |
+| `-tracker-url` | `http://127.0.0.1:37651` | 認証情報を含まない HTTP(S) オリジン |
+| `-bin-dir` | agent 実行ファイルのディレクトリ | ビルド設定に対応する CLI があるディレクトリの絶対パス |
+| `-limit` | `10` | 同時実行する Run の上限を正の整数で指定 |
+| `-timeout` | `30m` | 1 ターンの制限時間を Go の期間表記で指定。正の値のみ |
+| `-model` | `gpt-5.4` | 半角英数字で始まり、以降は半角英数字、ピリオド、下線、ハイフンのみ |
+| `-reasoning-effort` | `medium` | `none`、`minimal`、`low`、`medium`、`high`、`xhigh` |
+
+管理クライアントには `TQ_AGENT_URL=http://127.0.0.1:37654` を設定する。
+サービスは `system/data/agent.sqlite.lock` のロックとポートを確保してから復旧し、
+復旧後にリクエストを受け付ける。共有の app-server は必要になった時点で起動する。
+Project の確認は 5 秒で打ち切り、CLI が失敗した場合はデータを変更せず 500 を返す。
+SIGINT または SIGTERM を受けると受付を停止し、ターンを中断して子プロセスの終了を待つ。
 
 ## AI ツールの権限
 
