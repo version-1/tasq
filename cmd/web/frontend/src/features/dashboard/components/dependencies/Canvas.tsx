@@ -45,6 +45,8 @@ export function Canvas({ tasks, focus, highlight, hover, matches, grouped, ...ac
       sourcePosition: Position.Right,
       targetPosition: Position.Left,
       className: styles.node,
+      // Preserve fixed dimensions and handle bounds when hover rebuilds the nodes.
+      measured: { width, height },
       style: {
         pointerEvents: "all",
         width,

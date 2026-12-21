@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { storyIssue } from "@/stories/fixtures";
 import "@/lib/i18n";
 import { Dependencies } from "./index";
@@ -10,7 +10,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it("shares visibility settings across modes and exposes only Board ready and resolve actions", () => {
+beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -19,6 +19,31 @@ it("shares visibility settings across modes and exposes only Board ready and res
       disconnect() {}
     },
   );
+});
+
+it("keeps cards visible while hover highlights a dependency path without remeasurement", () => {
+  const issues = [1, 2, 3].map((id) => ({
+    ...storyIssue(),
+    id,
+    status: "ready" as const,
+    dependency_ids: id === 1 ? [] : [1],
+  }));
+  render(
+    <MemoryRouter>
+      <Dependencies issues={issues} onStatusChange={vi.fn()} onResolveIssue={vi.fn()} />
+    </MemoryRouter>,
+  );
+  const card = screen.getByTestId("rf__node-2");
+  const sibling = screen.getByTestId("rf__node-3");
+  fireEvent.mouseEnter(card);
+  expect(sibling).toHaveStyle({ opacity: "0.2" });
+  expect(card).toBeVisible();
+  fireEvent.mouseLeave(card);
+  expect(sibling).toHaveStyle({ opacity: "1" });
+  expect(card).toBeVisible();
+});
+
+it("shares visibility settings across modes and exposes only Board ready and resolve actions", () => {
   const issues = (["done", "blocked", "backlog", "done", "done", "review"] as const).map((status, index) => ({
     ...storyIssue(),
     id: index + 1,
