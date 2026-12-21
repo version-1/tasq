@@ -1,4 +1,4 @@
-import { createTask, deleteTask, getTask, listTasks, replaceTask, type ReplaceTask } from "./generated/agent";
+import { cancelRun, listRuns, resetSession, runTask, createTask, deleteTask, getTask, listTasks, replaceTask, type ReplaceTask } from "./generated/agent";
 
 export class TaskError extends Error {
   constructor(readonly status: number) {
@@ -27,4 +27,19 @@ export async function saveTask(project: number, id: number | undefined, fields: 
 export async function removeTask(project: number, id: number) {
   const result = await deleteTask(project, id);
   if (result.status !== 204) throw new TaskError(result.status);
+}
+
+export async function loadRuns(project: number, task: number, signal: AbortSignal) {
+  const result = await listRuns(project, task, { signal });
+  if (result.status !== 200) throw new TaskError(result.status);
+  return result.data;
+}
+
+export type RunAction = "run" | "reset" | { cancel: number };
+
+export async function performRunAction(project: number, task: number, action: RunAction) {
+  const result = action === "run" ? await runTask(project, task)
+    : action === "reset" ? await resetSession(project, task)
+    : await cancelRun(project, task, action.cancel);
+  if (result.status !== 200 && result.status !== 202) throw new TaskError(result.status);
 }
