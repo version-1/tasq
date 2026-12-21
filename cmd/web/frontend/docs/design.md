@@ -348,3 +348,18 @@ and is unavailable during execution.
 
 In `npm run dev:mock`, changes last until reload. The mock uses a sample next
 run one day after start for repeats. It does not evaluate Cron or execute tasks.
+
+### Run controls and history
+
+On a saved task, **Run saved task** queues the saved instructions. Save any
+edits first. Only enabled tasks without an active run can start manually.
+Cancel targets the active run, even when a newer scheduled run was skipped.
+A queued run permits a confirmed session reset. A running one blocks reset.
+Reset starts a fresh conversation on the next run and keeps previous runs.
+
+Expand a run to read its local start and finish times, original instructions,
+final answer and error. A dash marks a missing value. Skipped runs show the
+reason and have no instruction snapshot. The list response includes these
+details. While work is active, the view refreshes every three seconds.
+Refresh also reloads the task and history after an error. Conflicts trigger
+the same reload automatically. In mock mode manual runs stay queued until cancelled.
