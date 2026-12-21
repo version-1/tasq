@@ -9,6 +9,7 @@ func printRootHelp(w io.Writer) {
 	fmt.Fprintln(w, "Usage: tq [--api-url URL] [--output text|json] <resource|command> <action> [flags]")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Resources:")
+	fmt.Fprintln(w, "  agent    manage scheduled tasks, sessions, and run history")
 	fmt.Fprintln(w, "  issue    create, get, list, update, and shortcut issue actions")
 	fmt.Fprintln(w, "  comment  add and list issue comments")
 	fmt.Fprintln(w, "  artifact set and delete issue artifacts")
