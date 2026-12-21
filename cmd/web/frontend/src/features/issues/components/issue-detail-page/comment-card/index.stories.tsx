@@ -25,3 +25,12 @@ export const WithContinueAction: Story = {
     onContinueWithComment: async () => undefined,
   },
 };
+
+export const WithDetails: Story = {
+  args: {
+    comment: {
+      ...storyComments[0],
+      details: ["- Check CI permissions", "- Retry deployment", "", "```", "error ".repeat(100), "```"].join("\n"),
+    },
+  },
+};
