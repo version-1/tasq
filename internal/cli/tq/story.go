@@ -50,7 +50,7 @@ func outputStories() []outputStory {
 			return writeProjectCheckItems(w, "text", []projectCheckItem{{Name: "WORKFLOW.md", Passed: true, Reason: "valid"}, {Name: "workflow.yaml", Passed: false, Reason: "missing required owner"}})
 		}},
 		{name: "tq_service_status", run: func(w io.Writer) error {
-			return writeServiceStatuses(w, []serviceStatus{{Name: "issue-tracker", State: "running", PID: 4242, Port: 37651, Uptime: "2m15s"}, {Name: "orchestrator", State: "running", PID: 4243, Port: 37652, Uptime: "2m14s"}, {Name: "web", State: "stopped"}})
+			return writeServiceStatuses(w, []serviceStatus{{Name: "issue-tracker", State: "running", PID: 4242, Port: 37651, Uptime: "2m15s"}, {Name: "orchestrator", State: "running", PID: 4243, Port: 37652, Uptime: "2m14s"}, {Name: "web", State: "stopped"}, {Name: "agent", State: "stopped"}})
 		}},
 		{name: "tq_migration_status", run: func(w io.Writer) error {
 			return writeMigrateResults(w, "text", "Migration status", []migrateResult{{Database: "issue-tracker", Path: "/workspace/.tasq/issues.sqlite", Statuses: []migrateStatus{{Version: "20260615000000", Name: "init", Applied: true}, {Version: "20260701000000", Name: "add_runs", Applied: false}}}, {Database: "orchestrator", Path: "/workspace/.tasq/orchestrator.sqlite"}})

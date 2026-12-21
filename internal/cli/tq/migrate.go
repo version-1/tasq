@@ -205,19 +205,23 @@ func checkMigrationTargetsNoPending(ctx context.Context) error {
 }
 
 func checkOrchestratorMigrationTargetNoPending(ctx context.Context, home string) error {
-	target := migrateTarget{Name: "orchestrator", Path: tqconfig.OrchestratorDBPath(home), Dir: "orchestrator"}
+	return checkServiceMigration(ctx, "orchestrator", tqconfig.OrchestratorDBPath(home))
+}
+
+func checkServiceMigration(ctx context.Context, name, path string) error {
+	target := migrateTarget{Name: name, Path: path, Dir: name}
 	if err := os.MkdirAll(filepath.Dir(target.Path), 0o755); err != nil {
 		return fmt.Errorf("create database directory: %w", err)
 	}
 	db, err := sql.Open("sqlite", target.Path)
 	if err != nil {
-		return fmt.Errorf("open orchestrator sqlite: %w", err)
+		return fmt.Errorf("open %s sqlite: %w", name, err)
 	}
 	db.SetMaxOpenConns(1)
 	defer db.Close()
 	pending, err := migration.NewManager(db, migrations.Files, target.Dir).Pending(ctx)
 	if err != nil {
-		return fmt.Errorf("orchestrator migrations: %w", err)
+		return fmt.Errorf("%s migrations: %w", name, err)
 	}
 	if len(pending) == 0 {
 		return nil
@@ -226,7 +230,7 @@ func checkOrchestratorMigrationTargetNoPending(ctx context.Context, home string)
 	for _, item := range pending {
 		labels = append(labels, target.Name+":"+migrationLabel(item.Version, item.Name))
 	}
-	return fmt.Errorf("pending migrations: %s; run `tq migrate orchestrator` before starting the orchestrator", strings.Join(labels, ", "))
+	return fmt.Errorf("pending migrations: %s; run `tq migrate %s` before starting services", strings.Join(labels, ", "), name)
 }
 
 func migrationLabel(version string, name string) string {

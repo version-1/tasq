@@ -4,6 +4,7 @@ const (
 	DefaultIssueTrackerPort = 37651
 	DefaultOrchestratorPort = 37652
 	DefaultWebPort          = 37653
+	DefaultAgentPort        = 37654
 )
 
 func DefaultTaskPrompt() string {

@@ -18,6 +18,20 @@ sidebar_position: 3
 - GitHub CLI の `gh` がインストール済みで、認証されている。`gh auth status` で確認してください。
 - Git と GitHub アカウントを利用できる。
 
+### オーケストレーターの起動を確認する
+
+`tq service start`  は4サービスを起動します。オーケストレーターが停止していると、課題は `ready` のままで、エージェントの実行が始まりません。
+
+`tq orchestrator status` を実行します。`stopped` と表示された場合は、オーケストレーターのデータベースに未適用のマイグレーションを適用し、オーケストレーターを起動して状態を再確認します。
+
+```sh
+tq migrate orchestrator
+tq orchestrator start
+tq orchestrator status
+```
+
+`orchestrator` が `running` と表示されたら、次に進みます。
+
 ## 1. チュートリアル用プロジェクトを登録する
 
 ### `tasq-todo` を fork してクローンする

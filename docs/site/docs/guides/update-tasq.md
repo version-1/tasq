@@ -25,15 +25,17 @@ asks for confirmation.
 
 :::warning Service interruption and automatic migrations
 
-The update temporarily stops the issue-tracker, orchestrator, and Web services.
-It installs the release artifacts, verifies the newly installed `tq` binary,
-applies database migrations, and then restarts the services.
+`tq update` stops all four services, installs the release, verifies the new CLI, migrates all three databases and starts all four services.
 
 Run the command only when a short interruption to the local services is
 acceptable. The `-y` option skips the confirmation for this interruption and
 the automatic migration.
 
 :::
+
+## Upgrading from a release without agent
+
+Older updaters omit the agent executable. Wait for active runs to finish, run `tq service stop`, back up the same `TQ_HOME`, then follow the [installation steps](../getting-started/install.md) to reinstall the latest release and run all three migrations.
 
 ## Skip Confirmation
 
@@ -43,8 +45,7 @@ Pass `-y` to run the same update without the confirmation prompt:
 tq update -y
 ```
 
-This option changes only the confirmation behavior. The command still stops
-and restarts the services and applies database migrations.
+`-y` only skips confirmation.
 
 ## Install a Specific Version
 

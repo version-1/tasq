@@ -118,6 +118,7 @@ func TestUpdateRunsConfirmedFlowWithTag(t *testing.T) {
 		"current",
 		"target:v0.2.0-rc.1",
 		"confirm",
+		"prepare",
 		"stop",
 		"install:v0.2.0-rc.1",
 		"installed",
@@ -284,11 +285,15 @@ func TestUpdateYesSkipsConfirmation(t *testing.T) {
 	wantCalls := []string{
 		"current",
 		"target:",
+		"prepare",
 		"stop",
 		"install:v0.2.0",
 		"installed",
 		"migrate",
 		"start",
+	}
+	if !runner.startYes {
+		t.Fatal("update -y did not allow fallback ports")
 	}
 	assertStringSlice(t, runner.calls, wantCalls)
 }
@@ -309,6 +314,14 @@ func TestUpdateCancelledBeforeStoppingServices(t *testing.T) {
 	}
 }
 
+func TestIncompleteReleaseLeavesServicesRunning(t *testing.T) {
+	runner := &fakeUpdateRunner{target: "v1", prepareErr: errors.New("archive does not contain agent")}
+	_, stderr, code := runCLIWithUpdateRunner(t, []string{"update", "-y"}, "", runner)
+	if code != 1 || !strings.Contains(stderr, "does not contain agent") {
+		t.Fatalf("%d %s", code, stderr)
+	}
+	assertStringSlice(t, runner.calls, []string{"current", "target:", "prepare"})
+}
 func TestUpdateStopsAfterInstallFailure(t *testing.T) {
 	runner := &fakeUpdateRunner{
 		current:    "tq v0.1.0 (commit: old)",
@@ -319,7 +332,7 @@ func TestUpdateStopsAfterInstallFailure(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("code=%d stdout=%s stderr=%s", code, stdout, stderr)
 	}
-	assertStringSlice(t, runner.calls, []string{"current", "target:", "stop", "install:v0.2.0"})
+	assertStringSlice(t, runner.calls, []string{"current", "target:", "prepare", "stop", "install:v0.2.0"})
 	message := decodeCLIError(t, stderr)
 	if !strings.Contains(message, "installing tq failed") || !strings.Contains(message, "download failed") {
 		t.Fatalf("unexpected error: %s", message)
@@ -336,7 +349,7 @@ func TestUpdateStopsBeforeMigrationWhenInstalledVersionCheckFails(t *testing.T) 
 	if code != 1 {
 		t.Fatalf("code=%d stdout=%s stderr=%s", code, stdout, stderr)
 	}
-	assertStringSlice(t, runner.calls, []string{"current", "target:", "stop", "install:v0.2.0", "installed"})
+	assertStringSlice(t, runner.calls, []string{"current", "target:", "prepare", "stop", "install:v0.2.0", "installed"})
 	message := decodeCLIError(t, stderr)
 	if !strings.Contains(message, "check installed version") || !strings.Contains(message, "not executable") {
 		t.Fatalf("unexpected error: %s", message)
@@ -920,7 +933,8 @@ func TestServiceStatusStopped(t *testing.T) {
 	want := "SERVICE        STATE    PID  PORT  UPTIME\n" +
 		"issue-tracker  stopped    -     -       -\n" +
 		"orchestrator   stopped    -     -       -\n" +
-		"web            stopped    -     -       -\n"
+		"web            stopped    -     -       -\n" +
+		"agent          stopped    -     -       -\n"
 	if got := stripANSI(stdout); got != want {
 		t.Fatalf("service status table:\n%s\nwant:\n%s", got, want)
 	}
@@ -934,7 +948,7 @@ func TestServiceStartFailsBeforeStartingServicesWhenMigrationsPending(t *testing
 		t.Fatalf("write tq executable: %v", err)
 	}
 	t.Setenv("PATH", commandDir)
-	for _, name := range []serviceName{serviceIssueTracker, serviceWeb} {
+	for _, name := range []serviceName{serviceIssueTracker, serviceWeb, serviceAgent, serviceOrchestrator} {
 		path := serviceExecutablePath(home, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatalf("create service bin directory: %v", err)
@@ -961,7 +975,7 @@ func TestServiceStartFailsBeforeStartingServicesWhenMigrationsPending(t *testing
 			t.Fatalf("error missing %q: %s", want, message)
 		}
 	}
-	for _, logName := range []string{"issue-tracker.log", "orchestrator.log", "web.log"} {
+	for _, logName := range []string{"issue-tracker.log", "orchestrator.log", "web.log", "agent.log"} {
 		path := filepath.Join(tqconfig.LogDir(home), logName)
 		if _, err := os.Stat(path); err == nil {
 			t.Fatalf("service log was created before migration pre-flight failed: %s", path)
@@ -1081,6 +1095,13 @@ func TestServiceStatusJSONRunning(t *testing.T) {
 			ProcessStartedAt: startedAt,
 			Executable:       "/usr/local/bin/web",
 		}
+		state.Agent = &tqconfig.ServiceState{
+			PID:              os.Getpid(),
+			Addr:             "127.0.0.1:" + strconv.Itoa(tqconfig.DefaultAgentPort),
+			StartedAt:        startedAt,
+			ProcessStartedAt: startedAt,
+			Executable:       "/usr/local/bin/agent",
+		}
 		return nil
 	}); err != nil {
 		t.Fatalf("write state: %v", err)
@@ -1094,7 +1115,7 @@ func TestServiceStatusJSONRunning(t *testing.T) {
 	if err := json.Unmarshal([]byte(stdout), &statuses); err != nil {
 		t.Fatalf("decode stdout: %v: %s", err, stdout)
 	}
-	if len(statuses) != 3 {
+	if len(statuses) != 4 {
 		t.Fatalf("statuses=%+v", statuses)
 	}
 	if statuses[0].Name != "issue-tracker" || statuses[0].State != "running" || statuses[0].PID != os.Getpid() || statuses[0].Port != tqconfig.DefaultIssueTrackerPort {
@@ -1105,6 +1126,9 @@ func TestServiceStatusJSONRunning(t *testing.T) {
 	}
 	if statuses[2].Name != "web" || statuses[2].State != "running" || statuses[2].PID != os.Getpid() || statuses[2].Port != tqconfig.DefaultWebPort {
 		t.Fatalf("unexpected web status: %+v", statuses[2])
+	}
+	if statuses[3].Name != "agent" || statuses[3].State != "running" || statuses[3].PID != os.Getpid() || statuses[3].Port != tqconfig.DefaultAgentPort {
+		t.Fatalf("unexpected agent status: %+v", statuses[3])
 	}
 }
 
@@ -2430,6 +2454,8 @@ func runCLIWithUpdateRunner(t *testing.T, args []string, stdin string, runner *f
 }
 
 type fakeUpdateRunner struct {
+	startYes     bool
+	prepareErr   error
 	calls        []string
 	current      string
 	target       string
@@ -2461,7 +2487,12 @@ func (r *fakeUpdateRunner) stopServices(context.Context) error {
 	return nil
 }
 
-func (r *fakeUpdateRunner) install(_ context.Context, tag string) error {
+func (r *fakeUpdateRunner) prepare(context.Context, string, string) error {
+	r.calls = append(r.calls, "prepare")
+	return r.prepareErr
+}
+
+func (r *fakeUpdateRunner) install(tag, _ string) error {
 	r.calls = append(r.calls, "install:"+tag)
 	return r.installErr
 }
@@ -2476,7 +2507,8 @@ func (r *fakeUpdateRunner) migrate(context.Context) error {
 	return r.migrateErr
 }
 
-func (r *fakeUpdateRunner) startServices(context.Context) error {
+func (r *fakeUpdateRunner) startServices(_ context.Context, yes bool) error {
+	r.startYes = yes
 	r.calls = append(r.calls, "start")
 	return r.startErr
 }

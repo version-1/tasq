@@ -9,7 +9,7 @@ install_name="${TASQ_INSTALL_NAME:-tq}"
 tq_home="${TQ_HOME:-$HOME/.tasq}"
 service_install_dir="$tq_home/system/bin"
 download_method="${TASQ_DOWNLOAD_METHOD:-curl}"
-required_bins="tq issue-tracker orchestrator web"
+required_bins="tq issue-tracker orchestrator agent web"
 
 require_command() {
 	if ! command -v "$1" >/dev/null 2>&1; then
@@ -188,7 +188,7 @@ for bin in $required_bins; do
 done
 
 mkdir -p "$service_install_dir"
-for bin in issue-tracker orchestrator web; do
+for bin in issue-tracker orchestrator agent web; do
 	install_binary "$bin" "$service_install_dir/$bin"
 done
 

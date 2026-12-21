@@ -14,6 +14,7 @@ import (
 
 type State struct {
 	SelectedProject string        `json:"selected_project,omitempty"`
+	Agent           *ServiceState `json:"agent,omitempty"`
 	IssueTracker    *ServiceState `json:"issue_tracker,omitempty"`
 	Orchestrator    *ServiceState `json:"orchestrator,omitempty"`
 	Web             *ServiceState `json:"web,omitempty"`
@@ -107,6 +108,17 @@ func WebURLFromState() (string, bool, error) {
 		return "", false, nil
 	}
 	return serviceURL(state.Web.Addr), true, nil
+}
+
+func AgentURLFromState() (string, bool, error) {
+	state, err := ReadState()
+	if err != nil {
+		return "", false, err
+	}
+	if state.Agent == nil || strings.TrimSpace(state.Agent.Addr) == "" {
+		return "", false, nil
+	}
+	return serviceURL(state.Agent.Addr), true, nil
 }
 
 func OrchestratorURLFromState() (string, bool, error) {
