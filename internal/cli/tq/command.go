@@ -74,8 +74,6 @@ func (a app) route(ctx context.Context, args []string, cfg config) error {
 		return a.config(args[1:], cfg)
 	case "update":
 		return a.update(ctx, args[1:], cfg)
-	case "agent":
-		return a.routeAgent(ctx, args[1:], cfg)
 	case "issue":
 		return a.routeIssue(ctx, args[1:], cfg)
 	case "comment":

@@ -81,5 +81,3 @@ export type {
   QueueStatus,
   Summary,
 };
-
-export type { Task as AgentTask, Run as AgentRun, ReplaceTask } from "./generated/agent";

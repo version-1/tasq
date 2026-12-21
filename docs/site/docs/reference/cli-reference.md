@@ -21,39 +21,6 @@ tq [--api-url URL] [--output text|json] <resource> <action> [flags]
 
 API URL resolution order is `--api-url`, `TQ_API_URL`, `$TQ_HOME/system/state.json`, then `http://localhost:37651`.
 
-## Agent tasks
-
-Set `TQ_AGENT_URL` to the Agent management base URL or override it with
-`--agent-url URL` after the action and IDs. Each command resolves the
-`--project` key through Issue Tracker (`--api-url`). These commands are
-for operators and are excluded from AI tools.
-
-```sh
-tq agent task create --project demo --name Report --instruction - < report.txt
-tq agent task list --project demo
-tq agent task get 7 --project demo
-tq agent task run 7 --project demo
-tq agent task update 7 --project demo --repeat --cron-formula '0 9 * * *'
-tq agent task cancel 7 10 --project demo
-tq agent task reset-session 7 --project demo
-tq agent task runs 7 --project demo
-tq --output json agent task get-run 7 10 --project demo
-tq agent task delete 7 --project demo
-```
-
-Creation defaults to an enabled one-shot task starting at the service's
-current time. Use `--started-at 2026-12-21T09:00:00+09:00` to schedule a
-specific instant. Pass text directly with `--instruction` or use `-` to
-preserve stdin, including trailing newlines.
-
-Updates preserve omitted fields. Use `--enabled=false` to disable a task
-and `--enabled=true` to resume it. A completed one-shot can run manually
-without changing its schedule or become recurring with `--repeat` and a
-five-field numeric cron expression in service local time. `--repeat=false`
-removes the expression. Check `get` for the next scheduled time and
-`get-run` for the answer or error. After a conflict, refresh before retrying.
-Deletion removes the session and all runs.
-
 ## Issue Commands
 
 | Command | Purpose |
@@ -168,7 +135,6 @@ Enter the exact project key at the prompt. A mismatch cancels deletion. The `-y`
 | `tq logs <service> [-n <lines>] [-f]` | Read service logs. |
 | `tq migrate` | Apply issue-tracker migrations. |
 | `tq migrate orchestrator` | Apply orchestrator migrations. |
-| `tq migrate agent [down\|status]` | Apply, roll back one migration or inspect the Agent database only. |
 | `tq migrate down` | Roll back migrations. |
 | `tq migrate status` | Show migration status. |
 | `tq web` | Open the running Web UI. |

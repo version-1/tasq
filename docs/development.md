@@ -112,7 +112,6 @@ Generated Web UI API clients cover these services:
 
 - Issue Tracker: `docs/openapi/issue-tracker.yml` to `cmd/web/frontend/src/lib/generated/issue-tracker.ts`.
 - Orchestrator: `docs/openapi/orchestrator.yml` to `cmd/web/frontend/src/lib/generated/orchestrator.ts`.
-- Agent: `docs/openapi/agent.yml` to `cmd/web/frontend/src/lib/generated/agent.ts`.
 
 When changing an API contract, update these artifacts in the same change:
 

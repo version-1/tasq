@@ -147,11 +147,7 @@ func (m Manager) CheckNoPending(ctx context.Context) error {
 	for _, migration := range pending {
 		versions = append(versions, migration.Version+"_"+migration.Name)
 	}
-	command := "tq migrate"
-	if m.migrations == "agent" {
-		command += " agent"
-	}
-	return fmt.Errorf("pending migrations: %s; run `%s` before starting services", strings.Join(versions, ", "), command)
+	return fmt.Errorf("pending migrations: %s; run `tq migrate` before starting services", strings.Join(versions, ", "))
 }
 
 func (m Manager) load() ([]Migration, error) {

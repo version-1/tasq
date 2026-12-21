@@ -147,10 +147,6 @@ func IssueTrackerDBPath(home string) string {
 	return filepath.Join(DataDir(home), "issues.sqlite")
 }
 
-func AgentDBPath(home string) string {
-	return filepath.Join(DataDir(home), "agent.sqlite")
-}
-
 func OrchestratorDBPath(home string) string {
 	return filepath.Join(DataDir(home), "orchestrator.sqlite")
 }

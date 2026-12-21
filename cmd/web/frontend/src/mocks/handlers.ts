@@ -1,4 +1,3 @@
-import { taskHandlers } from "./agent";
 import { http, HttpResponse } from "msw";
 import type {
   CreateChangeRequestInput,
@@ -41,7 +40,6 @@ import {
 const apiBase = "/tracker/api/v1";
 const orchestratorBase = "/orchestrator/api/v1";
 export const handlers = [
-  ...taskHandlers(),
   http.get(`${apiBase}/health`, () => {
     return jsonOk({ status: "ok" });
   }),
