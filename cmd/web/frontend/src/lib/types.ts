@@ -82,4 +82,4 @@ export type {
   Summary,
 };
 
-export type { Task as AgentTask, ReplaceTask } from "./generated/agent";
+export type { Task as AgentTask, Run as AgentRun, ReplaceTask } from "./generated/agent";

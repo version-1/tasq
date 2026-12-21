@@ -7,6 +7,7 @@ import { Table, TableCell, TableHeadCell } from "@/components/ui/table";
 import { loadTask, loadTasks } from "@/lib/agent-api";
 import { displayTime } from "../../schedule";
 import { TaskEditor } from "../task-editor";
+import { TaskRuns } from "../task-runs";
 import styles from "./index.module.css";
 
 type Props = { projectID: number; base: string; taskId?: string };
@@ -26,13 +27,16 @@ export function TaskView({ projectID, base, taskId }: Props) {
   });
   const query = taskId ? detail : list;
   if (taskId !== "new") {
-    if (query.isError) return <div role="alert">
+    if (query.isError && !query.data) return <div role="alert">
       <PanelMessage title={t("failed")} />
       <Button variant="secondary" onClick={() => void query.refetch()}>{t("retry")}</Button>
     </div>;
     if (query.isPending) return <PanelMessage title={t("loading")} />;
   }
-  if (taskId) return <TaskEditor projectID={projectID} base={base} task={detail.data} />;
+  if (taskId) return <>
+    <TaskEditor projectID={projectID} base={base} task={detail.data} />
+    {detail.data && <TaskRuns task={detail.data} stale={detail.isError} />}
+  </>;
 
   return <section className={styles.view}>
     <header><h2>{t("title")}</h2><Link to={base + "/new"}>{t("create")}</Link></header>
