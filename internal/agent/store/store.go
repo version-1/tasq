@@ -21,7 +21,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	uri := url.URL{Scheme: "file", Path: filepath.ToSlash(abs), RawQuery: "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"}
+	uri := url.URL{Scheme: "file", Path: filepath.ToSlash(abs), RawQuery: "_txlock=immediate&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"}
 	db, err := sql.Open("sqlite", uri.String())
 	if err != nil {
 		return nil, err
@@ -41,6 +41,8 @@ func (s *Store) Close() error { return s.db.Close() }
 type Task struct {
 	ID, ProjectID, AgentID, SessionID int64
 	ThreadID                          *string
+	State                             string
+	ActiveRunID                       *int64
 	Name, Instruction                 string
 	Enabled, Repeat, Consumed         bool
 	CronFormula                       *string
@@ -66,21 +68,23 @@ func (s *Store) CreateTask(ctx context.Context, t Task) (Task, error) {
 	if _, err = tx.ExecContext(ctx, "INSERT INTO sessions(id) VALUES(?)", id); err != nil {
 		return Task{}, err
 	}
-	if err = tx.Commit(); err != nil {
-		return Task{}, err
-	}
-	t.ID, t.AgentID, t.SessionID = id, id, id
-	t.ThreadID = nil
-	t.Consumed = false
-	return t, nil
+	return commitTask(ctx, tx, t.ProjectID, id)
+}
+
+const selectTask = `SELECT t.id,t.project_id,a.id,s.id,s.thread_id,t.name,t.instruction,t.enabled,t.repeat,t.consumed,t.cron_formula,t.started_at,t.scheduled_at,
+ coalesce(r.status,CASE WHEN t.consumed THEN 'completed' ELSE 'idle' END),r.id
+ FROM tasks t JOIN agents a ON a.id=t.id JOIN sessions s ON s.id=a.id
+ LEFT JOIN runs r ON r.task_id=t.id AND r.status IN ('queued','running')
+ WHERE t.project_id=?`
+
+func scanTask(row interface{ Scan(...any) error }) (Task, error) {
+	var t Task
+	err := row.Scan(&t.ID, &t.ProjectID, &t.AgentID, &t.SessionID, &t.ThreadID, &t.Name, &t.Instruction, &t.Enabled, &t.Repeat, &t.Consumed, &t.CronFormula, &t.StartedAt, &t.ScheduledAt, &t.State, &t.ActiveRunID)
+	return t, err
 }
 
 func (s *Store) Task(ctx context.Context, project, id int64) (Task, error) {
-	var t Task
-	err := s.db.QueryRowContext(ctx, `SELECT t.id,t.project_id,a.id,s.id,s.thread_id,t.name,t.instruction,t.enabled,t.repeat,t.consumed,t.cron_formula,t.started_at,t.scheduled_at
- FROM tasks t JOIN agents a ON a.id=t.id JOIN sessions s ON s.id=a.id
- WHERE t.project_id=? AND t.id=?`, project, id).Scan(&t.ID, &t.ProjectID, &t.AgentID, &t.SessionID, &t.ThreadID, &t.Name, &t.Instruction, &t.Enabled, &t.Repeat, &t.Consumed, &t.CronFormula, &t.StartedAt, &t.ScheduledAt)
-	return t, err
+	return scanTask(s.db.QueryRowContext(ctx, selectTask+" AND t.id=?", project, id))
 }
 
 func changed(result sql.Result, err error) error {
@@ -95,29 +99,8 @@ func changed(result sql.Result, err error) error {
 }
 
 func (s *Store) BindThread(ctx context.Context, project, id int64, thread string) error {
-	return changed(s.db.ExecContext(ctx, `UPDATE sessions SET thread_id=? WHERE id=? AND thread_id IS NULL
- AND EXISTS(SELECT 1 FROM tasks WHERE id=? AND project_id=?)`, thread, id, id, project))
+	return changed(s.db.ExecContext(ctx, `UPDATE sessions SET thread_id=? WHERE id=? AND thread_id IS NULL AND NOT EXISTS(SELECT 1 FROM pending_thread_disposals WHERE thread_id=?)
+ AND EXISTS(SELECT 1 FROM tasks WHERE id=? AND project_id=?)`, thread, id, thread, id, project))
 }
 
 var ErrRunning = errors.New("agent running")
-
-func (s *Store) DeleteTask(ctx context.Context, project, id int64) error {
-	var running bool
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM runs WHERE task_id=t.id AND status='running')
- FROM tasks t WHERE project_id=? AND id=?`, project, id).Scan(&running)
-	if err != nil {
-		return err
-	}
-	if running {
-		return ErrRunning
-	}
-	if _, err = tx.ExecContext(ctx, "DELETE FROM tasks WHERE id=?", id); err != nil {
-		return err
-	}
-	return tx.Commit()
-}
