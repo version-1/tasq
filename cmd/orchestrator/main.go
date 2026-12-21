@@ -76,6 +76,7 @@ func main() {
 		workflowResolver := workflow.NewResolver(trackerClient, definition)
 		managed := repository.Worktrees{Store: store, Settings: trackerClient}
 		dispatcher, err = coordinator.NewDispatcher(coordinator.DispatcherConfig{
+			ProjectLockDir:    tqconfig.SystemDir(home),
 			Managed:           managed,
 			Tracker:           trackerClient,
 			Store:             store,
@@ -88,6 +89,7 @@ func main() {
 			log.Fatalf("create orchestrator dispatcher: %v", err)
 		}
 		poller, err := coordinator.NewPoller(coordinator.PollerConfig{
+			Reconcile:      coordinator.DeletionReconciler(trackerClient, store),
 			Managed:        managed,
 			Tracker:        trackerClient,
 			Store:          store,

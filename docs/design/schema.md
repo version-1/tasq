@@ -80,6 +80,10 @@ Fields that do not appear in `CreateIssueInput` are server-generated or response
 
 `dependency_ids` is applied in the same transaction as issue creation. If dependency validation fails, the issue is not created.
 
+### DeletedIssue
+
+The tracker stores each issue ID removed by project deletion in `deleted_issues`. Its only column, `issue_id INTEGER PRIMARY KEY`, survives deletion of the issue so consumers can verify deletions after downtime. IDs are retained indefinitely.
+
 ### IssueDependency
 
 The `issue_dependencies` table stores directed issue dependency edges. `parent_issue_id` depends on `dependency_issue_id`.
@@ -155,7 +159,7 @@ Existing rows keep their IDs, relationships and location. They remain ready with
 | CreatedAt   | `time.Time`| auto               | —                  | `now()`     | —                                                                  |
 | UpdatedAt   | `time.Time`| auto               | auto               | `now()`     | —                                                                  |
 
-Deleting a legacy project cascades through issue-tracker-owned descendants: issues, issue dependency edges that reference those issues, comments, change requests, attachment records and attachment files under `$TQ_HOME/system/data/attachments`, and stored project workflow overrides. It also deletes orchestrator runtime descendants for the owned issues: runs, runner events, workspace metadata, and workspace setup failures. Project deletion is rejected when any owned issue has a `running` orchestrator run. Project deletion does not delete or modify `Location` on disk or any worktrees.
+Deleting a legacy project cascades through issue-tracker-owned descendants: issues, issue dependency edges that reference those issues, comments, change requests, attachment records and attachment files under `$TQ_HOME/system/data/attachments`, and stored project workflow overrides. The tracker records deleted issue IDs atomically with project deletion. The orchestrator checks those IDs on startup and each poll and removes the corresponding runtime records. Both processes use project locks under the same `$TQ_HOME/system` to prevent deletion during execution. Project deletion does not delete or modify `Location` on disk or any worktrees.
 
 ### ProjectWorkflow
 

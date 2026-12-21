@@ -1,40 +1,21 @@
 package api
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/version-1/tasq/internal/issue/store"
-	"github.com/version-1/tasq/internal/orchestrator/runstore"
+	"github.com/version-1/tasq/internal/projectlock"
 )
 
 type Server struct {
-	store                 *store.Store
-	attachmentStorage     *store.AttachmentStorage
-	projectDeletionGuard  projectDeletionGuard
-	projectRunDataDeleter projectRunDataDeleter
+	store             *store.Store
+	attachmentStorage *store.AttachmentStorage
+	locks             projectlock.Directory
 }
 
-type projectRunDataDeleter interface {
-	DeleteProjectIssueData(ctx context.Context, issueIDs []int64) error
-}
-
-type projectDeletionGuard interface {
-	CheckProjectDeletion(ctx context.Context) error
-}
-
-type projectDeletionGuardFunc func(ctx context.Context) error
-
-func (f projectDeletionGuardFunc) CheckProjectDeletion(ctx context.Context) error { return f(ctx) }
-
-// SetProjectDeletionGuard blocks project deletion when external run history
-// cannot be safely inspected without opening the legacy orchestrator database.
-func (s *Server) SetProjectDeletionGuard(check func(context.Context) error) {
-	if check == nil {
-		s.projectDeletionGuard = nil
-		return
-	}
-	s.projectDeletionGuard = projectDeletionGuardFunc(check)
+func (s *Server) WithProjectLocks(dir string) *Server {
+	s.locks = projectlock.Directory(dir)
+	return s
 }
 
 func NewServer(issueStore *store.Store) *Server {
@@ -44,11 +25,6 @@ func NewServer(issueStore *store.Store) *Server {
 func NewServerWithAttachmentStorage(issueStore *store.Store, attachmentStorage *store.AttachmentStorage) *Server {
 	issueStore.SetAttachmentStorage(attachmentStorage)
 	return &Server{store: issueStore, attachmentStorage: attachmentStorage}
-}
-
-func NewServerWithStores(issueStore *store.Store, attachmentStorage *store.AttachmentStorage, orchestratorStore *runstore.Store) *Server {
-	issueStore.SetAttachmentStorage(attachmentStorage)
-	return &Server{store: issueStore, attachmentStorage: attachmentStorage, projectRunDataDeleter: orchestratorStore}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -79,6 +55,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/projects/{id}/artifacts/documents/{documentId}/links/issues/{issueId}", s.unlinkDocumentArtifact)
 	mux.HandleFunc("GET /api/v1/issues", s.issues)
 	mux.HandleFunc("POST /api/v1/issues", s.createIssue)
+	mux.HandleFunc("POST /api/v1/issues/deleted", s.deletedIssues)
 	mux.HandleFunc("POST /api/v1/issues/states", s.issueStates)
 	mux.HandleFunc("GET /api/v1/queue", s.queue)
 	mux.HandleFunc("GET /api/v1/issues/{id}", s.issue)

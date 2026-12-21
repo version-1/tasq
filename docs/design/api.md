@@ -23,11 +23,11 @@ For legacy projects, `DELETE /api/v1/projects/{id}` deletes the project and all 
 - attachment records and files under `$TQ_HOME/system/data/attachments`; and
 - stored project workflow overrides.
 
-The operation also deletes orchestrator runtime data owned by those issues: runs, runner events, workspace metadata, and workspace setup failures. It deletes orchestrator data before issue-tracker records so a partial failure can be retried while the issue IDs still exist.
+A document link from another project prevents deletion in the same transaction and leaves no deletion records.
 
-Project-owned document artifacts may be linked to issues in other projects. If any such external link exists, deletion returns `409 Conflict` before it deletes orchestrator data. The tracker holds its database write boundary while it checks links, cleans up the orchestrator data, and deletes the project, so a concurrent link cannot make cleanup succeed while deletion later fails.
+Project deletion records issue IDs in the tracker transaction. The orchestrator calls `POST /api/v1/issues/deleted` with batches of local issue IDs on startup and each poll. Only confirmed deletions trigger removal of runs, runner events, workspace metadata, and setup failures. Cleanup retries on later polls, including after downtime. The tracker retains deleted IDs for replay.
 
-If an owned issue has a `running` orchestrator run, deletion returns `409 Conflict` with `projects.delete.running_runs` and changes nothing. Project deletion never deletes or modifies the directory in `project.location` or its worktrees.
+Both services must share `$TQ_HOME/system` and support file locking. The dispatcher holds a shared project lock from pre-launch validation through completion. Deletion needs an exclusive lock and returns `409 Conflict` with `projects.delete.running_runs` while the project is in use. Project deletion never changes the directory in `project.location` or its worktrees.
 
 ## Issues and dependencies
 

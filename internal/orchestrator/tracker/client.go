@@ -326,3 +326,9 @@ func (c *Client) ProjectSettings(ctx context.Context, id int64) (entity.Settings
 	err := c.request(ctx, http.MethodGet, fmt.Sprintf("/api/v1/projects/%d/settings", id), nil, &view)
 	return view, err
 }
+
+func (c *Client) DeletedIssueIDs(ctx context.Context, ids []int64) ([]int64, error) {
+	var deleted []int64
+	err := c.request(ctx, http.MethodPost, "/api/v1/issues/deleted", map[string][]int64{"ids": ids}, &deleted)
+	return deleted, err
+}
