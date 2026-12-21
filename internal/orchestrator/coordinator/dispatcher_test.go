@@ -339,7 +339,7 @@ func TestDispatcherRecordsFailedRun(t *testing.T) {
 		t.Fatalf("issue status = %s", issue.Status)
 	}
 	comments := tracker.commentsForIssue(t, 42)
-	if len(comments) != 1 || comments[0].Type != entity.CommentBlocker || !strings.Contains(comments[0].Body, "startup failed") {
+	if len(comments) != 1 || comments[0].Type != entity.CommentBlocker || !strings.Contains(comments[0].Details, "startup failed") {
 		t.Fatalf("comments = %+v", comments)
 	}
 }
@@ -371,9 +371,12 @@ payload: {"command":"make test","approvalId":"approval-1","reason":"needs comman
 	if len(comments) != 1 {
 		t.Fatalf("comments = %+v", comments)
 	}
+	if comments[0].Body != "Running `make` requires approval." {
+		t.Fatalf("body = %q", comments[0].Body)
+	}
 	for _, want := range []string{"approval_required", "item/commandExecution/requestApproval", "make test", "approval-1", "needs command approval"} {
-		if !strings.Contains(comments[0].Body, want) {
-			t.Fatalf("comment body missing %q: %s", want, comments[0].Body)
+		if !strings.Contains(comments[0].Details, want) {
+			t.Fatalf("comment details missing %q: %s", want, comments[0].Details)
 		}
 	}
 }
@@ -398,7 +401,7 @@ func TestDispatcherBlocksInProgressIssueWhenRunFails(t *testing.T) {
 		t.Fatalf("issue status = %s", issue.Status)
 	}
 	comments := tracker.commentsForIssue(t, 42)
-	if len(comments) != 1 || comments[0].Type != entity.CommentBlocker || !strings.Contains(comments[0].Body, "approval required") {
+	if len(comments) != 1 || comments[0].Type != entity.CommentBlocker || !strings.Contains(comments[0].Details, "approval required") {
 		t.Fatalf("comments = %+v", comments)
 	}
 }

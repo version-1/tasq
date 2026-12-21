@@ -2,7 +2,6 @@ package entity
 
 import (
 	"errors"
-	"fmt"
 	"strings"
 )
 
@@ -61,12 +60,4 @@ func (f FailureReport) Update(issue Issue) (UpdateIssueInput, bool) {
 		return input, issue.Status == StatusReview && (issue.AutoMergeURL == "" || issue.AutoMergeURL == f.MergeURL)
 	}
 	return input, issue.Status == StatusReady || issue.Status == StatusInProgress
-}
-
-func (f FailureReport) Comment() CreateCommentInput {
-	reason := []rune(f.Reason)
-	if len(reason) > 4000 {
-		reason = append(reason[:4000], []rune("... truncated")...)
-	}
-	return CreateCommentInput{Author: "tasq", Type: CommentBlocker, Body: fmt.Sprintf("Operation %s failed.\n\nError: %s", f.OperationID, string(reason))}
 }

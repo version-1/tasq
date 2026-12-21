@@ -115,7 +115,7 @@ func (r CodexRunner) Run(ctx context.Context, task Task) Result {
 	session, err := startSession(ctx, task)
 	if err != nil {
 		emit(task, "startup_failed", err.Error(), "")
-		return Result{Status: run.StatusFailed, Error: err.Error()}
+		return Result{Status: run.StatusFailed, Error: "startup_failed: " + err.Error()}
 	}
 	defer session.close()
 	emit(task, "process_started", session.identifier(), "")
