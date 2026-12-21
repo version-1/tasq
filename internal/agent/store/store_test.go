@@ -189,7 +189,7 @@ func TestConcurrentQueueAcrossConnections(t *testing.T) {
 	for range 2 {
 		if err := <-results; err == nil {
 			successes++
-		} else if !strings.Contains(err.Error(), "UNIQUE constraint failed") {
+		} else if !errors.Is(err, ErrBusy) {
 			t.Error(err)
 		}
 	}
