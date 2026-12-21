@@ -51,7 +51,22 @@ type occurrence struct {
 // Tick admits valid occurrences even if another task has an invalid schedule.
 // Equal instants retain task ID order.
 func (s *Scheduler) Tick(ctx context.Context) ([]store.Run, error) {
+	return s.process(ctx, s.now(), s.db.Admit)
+}
+
+// Recover runs once before accepting requests. Use the same cutoff for all
+// tasks, even if scanning the queue crosses another schedule boundary.
+func (s *Scheduler) Recover(ctx context.Context) ([]store.Run, error) {
 	now := s.now()
+	if err := s.db.InterruptRunning(ctx, now.Format(time.RFC3339Nano)); err != nil {
+		return nil, err
+	}
+	return s.process(ctx, now, s.db.Miss)
+}
+
+type admission func(context.Context, store.Occurrence, string, *string) (store.Run, error)
+
+func (s *Scheduler) process(ctx context.Context, now time.Time, admit admission) ([]store.Run, error) {
 	tasks, err := s.db.Occurrences(ctx)
 	if err != nil {
 		return nil, err
@@ -77,7 +92,7 @@ func (s *Scheduler) Tick(ctx context.Context) ([]store.Run, error) {
 			problems = append(problems, fmt.Errorf("task %d: %w", o.TaskID, err))
 			continue
 		}
-		r, err := s.db.Admit(ctx, o.Occurrence, now.Format(time.RFC3339Nano), next)
+		r, err := admit(ctx, o.Occurrence, now.Format(time.RFC3339Nano), next)
 		// Another writer edited, deleted or already admitted this occurrence.
 		if errors.Is(err, sql.ErrNoRows) {
 			continue
