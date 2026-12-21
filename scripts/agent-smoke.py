@@ -96,6 +96,16 @@ class Bundle:
         dest.mkdir(parents=True)
         for name in SERVICES:
             shutil.copy2(source / name, dest / name)
+        upstream = self.root / "upstream"
+        subprocess.run(["git", "init", "-q", "-b", "main", upstream],
+                       env=self.env, check=True)
+        subprocess.run(["git", "-C", upstream, "-c", "user.name=Smoke",
+                        "-c", "user.email=smoke@example.test", "commit",
+                        "-q", "--allow-empty", "-m", "Initial commit"],
+                       env=self.env, check=True)
+        ssh = self.root / "ssh"
+        ssh.write_text('#!/bin/sh\nexec git upload-pack "$HOME/upstream"\n')
+        ssh.chmod(0o700)
         stub = self.root / "codex"
         stub.write_text(f"#!{sys.executable}\n" + Path(__file__).read_text())
         stub.chmod(0o700)
@@ -159,9 +169,7 @@ class Bundle:
 
 def lifecycle(b):
     for key in ("alpha", "beta"):
-        path = b.root / key
-        path.mkdir()
-        b.cli("project", "add", "--key", key, path)
+        b.cli("project", "add", f"git@example.test:team/{key}.git", "--slug", key)
     a = b.create("report", "before")
     other = b.create("report", "independent", "beta")
     check(a["project_id"] != other["project_id"], other)
