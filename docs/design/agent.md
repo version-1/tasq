@@ -138,14 +138,34 @@ and release its slot once. Ignore late events. No automatic retry.
 
 ## Shared Codex process
 
-Use one `internal/agent/codex.Client` per service. Pass the Session's saved
-thread ID on each Run and persist a new ID through `Bind` before the first
-turn. A live connection reuses loaded threads. A disconnect fails outstanding
-calls. The next Run starts a new process and resumes by saved ID.
+Use one `internal/agent/codex.Client` per service. Give `New` an absolute,
+service-owned directory with trusted provider configuration and credentials.
+It becomes the working directory, HOME and CODEX_HOME. No other environment
+variables are forwarded. Keep project checkouts and user configuration out
+of this directory. The service trusts the installed Codex binary and its
+stdio metadata. The restrictions below apply to model actions. Codex itself
+still needs provider access and local state.
 
-After reset, pass an empty ID even while disposal is pending. The disposal
-worker calls `Archive` with the detached ID. Codex `thread/archive` can retain
-rollout files, so reset prevents reuse without guaranteeing physical erasure.
+Pass a Project-bound executor as `RunRequest.Tools`. The client binds the
+returned thread ID to the Agent and the executor's Project before `Bind`.
+Only the matching active turn can call the unqualified `tq` function through
+`item/tool/call`. The client rejects duplicate call IDs within a turn,
+other tools and approval requests. Only arguments reach the executor.
+
+Codex CLI 0.179.0 requires a fresh ephemeral thread for
+`isolatedDynamicTools`. This mode removes built-ins, inherited instructions
+and MCP. Require explicit confirmation of isolation, version, empty
+environments, read-only sandbox, disabled network and the never-approve
+policy before sending a task. Each turn also selects no environments.
+Reuse a live thread by its saved ID. After disconnect or closure, fail the
+Run until the Session is reset. `thread/resume` cannot attest isolation.
+Reset passes an empty ID. `Archive` unsubscribes live ephemeral threads.
+
+Run `go test -race ./internal/agent/codex -run TestRealIsolation -count=1 -real-isolation`
+with Codex 0.179.0 and `tqdev` on PATH. Two concurrent Projects share an
+app-server with loopback model and tracker fixtures. Check the catalog,
+Project results, eight unsupported calls per turn, filesystem markers and
+tracker request counts before accepting another version.
 
 ## Recovery before accepting requests
 

@@ -12,10 +12,18 @@ type object = map[string]any
 type request struct {
 	ID     int
 	Method string
+	Error  *struct{ Code int }
+	Result *struct {
+		Success      bool
+		ContentItems []struct{ Text string }
+	}
 	Params struct {
-		ThreadID, TurnID string
-		Ephemeral        *bool
-		Input            []struct{ Text string }
+		ThreadID, TurnID     string
+		Ephemeral            *bool
+		IsolatedDynamicTools bool
+		DynamicTools         []struct{ Name string }
+		Environments         []string
+		Input                []struct{ Text string }
 	}
 }
 
@@ -64,7 +72,7 @@ func TestServer(t *testing.T) {
 		panic(err)
 	}
 	var first, waiting fakeTurn
-	var threads, turns int
+	var threads, turns, replies int
 	scanner := bufio.NewScanner(os.Stdin)
 	for scanner.Scan() {
 		var r request
@@ -73,19 +81,59 @@ func TestServer(t *testing.T) {
 		}
 		fmt.Fprintln(log, r.Method, r.Params.ThreadID, r.Params.TurnID)
 		switch r.Method {
+		case "":
+			replies++
+			switch r.ID {
+			case 101, 102, 103, 104, 105, 107:
+				if r.Error == nil || r.Error.Code != -32601 {
+					os.Exit(6)
+				}
+			case 106:
+				if r.Result == nil || r.Result.Success {
+					os.Exit(7)
+				}
+			default:
+				os.Exit(8)
+			}
+			if replies == 7 {
+				first.answer()
+				first.finish()
+				waiting.answer()
+				waiting.finish()
+			}
 		case "initialize":
 			r.reply(object{})
 		case "initialized":
 			continue
 		case "thread/start":
-			if r.Params.Ephemeral == nil || *r.Params.Ephemeral {
+			if r.Params.Ephemeral == nil || !*r.Params.Ephemeral || !r.Params.IsolatedDynamicTools || len(r.Params.DynamicTools) != 1 || r.Params.DynamicTools[0].Name != "tq" || r.Params.Environments == nil || len(r.Params.Environments) > 0 {
 				os.Exit(3)
 			}
 			threads++
-			r.reply(object{"thread": object{"id": fmt.Sprintf("thread%d", threads)}})
-		case "thread/resume":
-			r.reply(object{"thread": object{"id": r.Params.ThreadID}})
-		case "thread/archive":
+			thread := object{
+				"id": fmt.Sprintf("thread%d", threads), "ephemeral": true,
+				"cliVersion": "0.179.0", "environments": []string{},
+			}
+			sandbox := object{"type": "readOnly", "networkAccess": false}
+			result := object{"isolatedDynamicTools": true, "approvalPolicy": "never", "sandbox": sandbox, "thread": thread}
+			switch os.Getenv("TASQ_TEST_UNSAFE") {
+			case "missing":
+				delete(result, "isolatedDynamicTools")
+			case "version":
+				thread["cliVersion"] = "0.180.0"
+			case "environment":
+				thread["environments"] = []string{"local"}
+			case "network":
+				sandbox["networkAccess"] = true
+			case "approval":
+				result["approvalPolicy"] = "on-request"
+			case "writable":
+				sandbox["type"] = "workspaceWrite"
+			case "persistent":
+				thread["ephemeral"] = false
+			}
+			r.reply(result)
+		case "thread/unsubscribe":
 			r.reply(object{})
 		case "turn/interrupt":
 			r.reply(object{})
@@ -97,6 +145,27 @@ func TestServer(t *testing.T) {
 			turns++
 			f := fakeTurn{r, fmt.Sprintf("turn%d", turns), r.Params.Input[0].Text}
 			switch f.text {
+			case "probe":
+				if first.id == "" {
+					first = f
+					continue
+				}
+				waiting = f
+				call := func(id int, method, thread, turn, tool string, args object) {
+					send(object{"id": id, "method": method, "params": object{"threadId": thread, "turnId": turn, "callId": fmt.Sprint(id), "tool": tool, "arguments": args}})
+				}
+				valid := object{"operation": "project.get"}
+				call(101, "item/tool/call", first.Params.ThreadID, f.id, "tq", valid)
+				call(102, "item/tool/call", f.Params.ThreadID, first.id, "tq", valid)
+				call(103, "item/tool/call", "missing", first.id, "tq", valid)
+				call(104, "item/tool/call", f.Params.ThreadID, f.id, "exec_command", valid)
+				call(105, "item/commandExecution/requestApproval", f.Params.ThreadID, f.id, "tq", valid)
+				call(106, "item/tool/call", first.Params.ThreadID, first.id, "tq", object{"operation": "project.get", "projectId": 2})
+				send(object{"id": 107, "method": "item/tool/call", "params": object{
+					"threadId": first.Params.ThreadID, "turnId": first.id, "callId": "106", "tool": "tq", "arguments": valid,
+				}})
+				first.accept()
+				f.accept()
 			case "delay":
 				first = f
 			case "release":
