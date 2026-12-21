@@ -13,6 +13,39 @@ and edits, and comment reads and posts. Fail closed if ownership cannot be
 verified. Do not expose management HTTP, Agent commands, raw API, arbitrary
 arguments, files, endpoint overrides, deletion or configuration changes.
 
+## AI tool permissions
+
+Bind `tools.New` to the Task's numeric Project ID, absolute CLI directory,
+tracker URL and development mode in trusted service code. Pass only the flat
+JSON object to `Execute`. The required `operation` selects one row.
+
+| Operation | Accepted fields | Scope |
+| --- | --- | --- |
+| `project.get` | None | Return the owner's ID, key, name and description |
+| `issue.list` | None | Inject the owner's key and verify every row and dependency |
+| `issue.get` | `issueId` | Verify the issue and its direct dependencies |
+| `issue.create` | Required `title`, optional issue fields | Inject the owner's key and verify dependencies |
+| `issue.update` | `issueId` and at least one issue field | Verify the target, current and requested dependencies |
+| `comment.list` | `issueId` | Verify the issue and each comment's parent |
+| `comment.add` | `issueId`, `body`, optional `type` | Verify the issue and set author to `codex` |
+
+Issue fields are `title`, `description`, `status`, `priority`, `assignee` and
+`dependency_ids`. An empty array clears dependencies on update. Duplicate,
+unknown and null fields fail before launch. The internal Project list resolves
+the owner's key and never reaches the caller. The executor passes values as
+single flag arguments and discards subprocess diagnostics. If verification
+fails after a write, check tracker state before retrying.
+
+Keep Project keys stable during creation. The CLI resolves the key again
+before posting the issue. If an administrator reassigns that key between
+the two lookups, the executor can reject the response but cannot undo the
+write. Preventing this race requires the CLI to check the expected numeric
+Project ID before posting.
+
+Run `go test -race ./internal/agent/tools -args -tqdev-dir=/absolute/bin`
+with the directory containing `tqdev` to exercise two Projects on a temporary
+loopback tracker. Without the flag the package runs its fake CLI tests only.
+
 ## Ownership and requests
 
 A Project can have many Tasks. A single transaction creates one Task, one
