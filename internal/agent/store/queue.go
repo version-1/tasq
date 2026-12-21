@@ -30,6 +30,22 @@ func (s *Store) Admit(ctx context.Context, o Occurrence, created string, next *s
 	return s.schedule(ctx, o.ProjectID, o.TaskID, o.Due, created, next, false, &o)
 }
 
+func (s *Store) Miss(ctx context.Context, o Occurrence, created string, next *string) (Run, error) {
+	return s.schedule(ctx, o.ProjectID, o.TaskID, o.Due, created, next, true, &o)
+}
+
+// InterruptRunning is only called during exclusive startup, before claims.
+func (s *Store) InterruptRunning(ctx context.Context, finished string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE runs SET status='interrupted',
+ finished_at=?,error='agent restarted' WHERE status='running'`, finished)
+	return err
+}
+
+func (s *Store) RunningTask(ctx context.Context, run int64) (Task, error) {
+	return scanTask(s.db.QueryRowContext(ctx, taskFields+
+		" WHERE r.id=? AND r.status='running'", run))
+}
+
 // ClaimNext reserves a global slot and snapshots the instruction in one write.
 // Run IDs preserve insertion order even with tied clocks.
 func (s *Store) ClaimNext(ctx context.Context, limit int, started string) (Run, error) {

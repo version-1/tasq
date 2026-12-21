@@ -111,12 +111,14 @@ func (c *Client) release(agent int64) {
 // always starts fresh. Bind persists a new ID before submitting instructions.
 // Callbacks run synchronously on the caller, never on the shared reader.
 type RunRequest struct {
-	AgentID     int64
-	Tools       *tools.Executor
-	ThreadID    string
-	Instruction string
-	Bind        func(string) error
-	Notify      func(Event)
+	AgentID         int64
+	Tools           *tools.Executor
+	ThreadID        string
+	Instruction     string
+	Model           string
+	ReasoningEffort string
+	Bind            func(string) error
+	Notify          func(Event)
 }
 
 func (c *Client) Run(ctx context.Context, r RunRequest) (string, error) {
@@ -144,6 +146,24 @@ func (c *Client) Run(ctx context.Context, r RunRequest) (string, error) {
 	return p.turn(ctx, id, r)
 }
 
+// Dispose resolves the owner of a detached Session even after Task deletion.
+// Only trusted pending disposal records may supply the thread ID.
+func (c *Client) Dispose(ctx context.Context, id string) error {
+	c.mu.Lock()
+	p := c.server
+	c.mu.Unlock()
+	if p == nil {
+		return nil
+	}
+	p.mu.Lock()
+	owner, ok := p.loaded[id]
+	p.mu.Unlock()
+	if !ok {
+		return nil
+	}
+	return c.Archive(ctx, owner.agent, id)
+}
+
 // Archive detaches a live ephemeral thread. A lost process has no rollout to archive.
 func (c *Client) Archive(ctx context.Context, agent int64, id string) error {
 	if id == "" {
@@ -168,8 +188,11 @@ func (c *Client) Archive(ctx context.Context, agent int64, id string) error {
 	if owner.agent != agent {
 		return ErrThread
 	}
+	if err := p.call(ctx, "thread/unsubscribe", map[string]string{"threadId": id}, nil); err != nil {
+		return err
+	}
 	p.detach(id)
-	return p.call(ctx, "thread/unsubscribe", map[string]string{"threadId": id}, nil)
+	return nil
 }
 
 func (p *process) detach(id string) {

@@ -71,11 +71,12 @@ func (s *Store) CreateTask(ctx context.Context, t Task) (Task, error) {
 	return commitTask(ctx, tx, t.ProjectID, id)
 }
 
-const selectTask = `SELECT t.id,t.project_id,a.id,s.id,s.thread_id,t.name,t.instruction,t.enabled,t.repeat,t.consumed,t.cron_formula,t.started_at,t.scheduled_at,
+const taskFields = `SELECT t.id,t.project_id,a.id,s.id,s.thread_id,t.name,t.instruction,t.enabled,t.repeat,t.consumed,t.cron_formula,t.started_at,t.scheduled_at,
  coalesce(r.status,CASE WHEN t.consumed THEN 'completed' ELSE 'idle' END),r.id
  FROM tasks t JOIN agents a ON a.id=t.id JOIN sessions s ON s.id=a.id
- LEFT JOIN runs r ON r.task_id=t.id AND r.status IN ('queued','running')
- WHERE t.project_id=?`
+ LEFT JOIN runs r ON r.task_id=t.id AND r.status IN ('queued','running')`
+
+const selectTask = taskFields + ` WHERE t.project_id=?`
 
 func scanTask(row interface{ Scan(...any) error }) (Task, error) {
 	var t Task

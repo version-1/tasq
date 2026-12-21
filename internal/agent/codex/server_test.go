@@ -19,6 +19,7 @@ type request struct {
 	}
 	Params struct {
 		ThreadID, TurnID     string
+		Model, Effort        string
 		Ephemeral            *bool
 		IsolatedDynamicTools bool
 		DynamicTools         []struct{ Name string }
@@ -142,6 +143,7 @@ func TestServer(t *testing.T) {
 				waiting.finish()
 			}
 		case "turn/start":
+			fmt.Fprintln(log, "settings", r.Params.Model, r.Params.Effort)
 			turns++
 			f := fakeTurn{r, fmt.Sprintf("turn%d", turns), r.Params.Input[0].Text}
 			switch f.text {
