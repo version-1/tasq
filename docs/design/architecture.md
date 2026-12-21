@@ -79,7 +79,7 @@ Responsibilities:
 
 The issue-tracker is the source of truth for issue status, priority, title, description, assignee, comments, attachments, and projects.
 It is also the source of truth for issue dependency edges and queue eligibility. The orchestrator reads `GET /api/v1/queue` and dispatches only the returned `queued` issues; it does not duplicate dependency resolution.
-Projects cannot be deleted while linked issues exist.
+The tracker records deleted issue IDs atomically with project deletion. The orchestrator checks those IDs on startup and each poll and removes the corresponding runtime records. Both processes use project locks under the same `$TQ_HOME/system` to prevent deletion during execution.
 
 ### orchestrator
 

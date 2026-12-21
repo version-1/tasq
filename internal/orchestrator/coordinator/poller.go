@@ -8,6 +8,7 @@ import (
 	"log"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/version-1/tasq/internal/issue/domain/entity"
@@ -15,6 +16,7 @@ import (
 	"github.com/version-1/tasq/internal/orchestrator/runstore"
 	"github.com/version-1/tasq/internal/orchestrator/workflow"
 	"github.com/version-1/tasq/internal/orchestrator/workspace"
+	"github.com/version-1/tasq/internal/projectlock"
 )
 
 type Tracker interface {
@@ -37,6 +39,9 @@ type WorkspaceManager interface {
 }
 
 type Poller struct {
+	locks          projectlock.Directory
+	reconcile      func(context.Context) error
+	pollMu         sync.Mutex
 	tracker        Tracker
 	store          Store
 	workspaces     WorkspaceManager
@@ -53,6 +58,8 @@ type PollDispatcher interface {
 }
 
 type PollerConfig struct {
+	ProjectLockDir string
+	Reconcile      func(context.Context) error
 	Tracker        Tracker
 	Store          Store
 	Workspaces     WorkspaceManager
@@ -86,6 +93,8 @@ func NewPoller(config PollerConfig) (*Poller, error) {
 		config.OrchestratorID = "tasq-orchestrator"
 	}
 	return &Poller{
+		locks:          projectlock.Directory(config.ProjectLockDir),
+		reconcile:      config.Reconcile,
 		tracker:        config.Tracker,
 		store:          config.Store,
 		workspaces:     config.Workspaces,
@@ -110,6 +119,13 @@ func (p *Poller) RequestRefresh() {
 }
 
 func (p *Poller) Poll(ctx context.Context) error {
+	p.pollMu.Lock()
+	defer p.pollMu.Unlock()
+	if p.reconcile != nil {
+		if err := p.reconcile(ctx); err != nil {
+			return fmt.Errorf("reconcile deleted issues: %w", err)
+		}
+	}
 	queue, err := p.tracker.Queue(ctx)
 	if err != nil {
 		return fmt.Errorf("poll issue tracker: %w", err)
@@ -181,6 +197,13 @@ func (p *Poller) runPoll(ctx context.Context, reason string) {
 }
 
 func (p *Poller) queueIssue(ctx context.Context, issue entity.Issue) (run.Run, error) {
+	if p.locks != "" {
+		lock, err := p.locks.Use(issue.ProjectID)
+		if err != nil {
+			return run.Run{}, fmt.Errorf("lock project %d for workspace setup: %w", issue.ProjectID, err)
+		}
+		defer lock.Close()
+	}
 	identifier := issueIdentifier(issue.ID)
 	project, err := p.tracker.Project(ctx, issue.ProjectID)
 	if err != nil {

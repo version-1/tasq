@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"log"
 	"net"
@@ -41,15 +40,7 @@ func main() {
 			log.Printf("close issue store: %v", err)
 		}
 	}()
-	trackerServer := api.NewServer(issueStore)
-	legacyRunDBPath := tqconfig.OrchestratorDBPath(home)
-	trackerServer.SetProjectDeletionGuard(func(context.Context) error {
-		if _, err := os.Stat(legacyRunDBPath); err == nil || !errors.Is(err, os.ErrNotExist) {
-			return errors.New("project deletion is unavailable while orchestrator history may exist; complete verified legacy cleanup before deleting the project")
-		}
-		return nil
-	})
-	handler := trackerServer.Handler()
+	handler := api.NewServer(issueStore).WithProjectLocks(tqconfig.SystemDir(home)).Handler()
 
 	server := &http.Server{
 		Handler:           handler,

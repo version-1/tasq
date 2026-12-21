@@ -2,8 +2,8 @@ package api
 
 import (
 	"bytes"
-	"context"
-	"database/sql"
+	"syscall"
+
 	"encoding/json"
 	"errors"
 	"io"
@@ -12,7 +12,6 @@ import (
 
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 	"github.com/version-1/tasq/internal/issue/store"
-	"github.com/version-1/tasq/internal/orchestrator/runstore"
 	"gopkg.in/yaml.v3"
 )
 
@@ -75,31 +74,24 @@ func (s *Server) deleteProject(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if s.projectDeletionGuard != nil {
-		if err := s.projectDeletionGuard.CheckProjectDeletion(r.Context()); err != nil {
-			writeError(w, http.StatusConflict, "projects.delete.legacy_history_unavailable", err)
+	if s.locks != "" {
+		lock, err := s.locks.TryDelete(id)
+		if errors.Is(err, syscall.EWOULDBLOCK) {
+			writeError(w, http.StatusConflict, "projects.delete.running_runs", errors.New("project has running runs"))
 			return
 		}
-	}
-	err := s.store.DeleteProjectWithCleanup(r.Context(), id, func(ctx context.Context, issueIDs []int64) error {
-		if s.projectRunDataDeleter == nil {
-			return nil
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "projects.delete.lock_failed", err)
+			return
 		}
-		return s.projectRunDataDeleter.DeleteProjectIssueData(ctx, issueIDs)
-	})
+		defer lock.Close()
+	}
+	err := s.store.DeleteProject(r.Context(), id)
 	if errors.Is(err, store.ErrProjectHasExternalDocumentArtifactLinks) {
 		writeError(w, http.StatusConflict, "projects.delete.document_artifact_external_links", err)
 		return
 	}
-	if errors.Is(err, runstore.ErrProjectHasRunningRuns) {
-		writeError(w, http.StatusConflict, "projects.delete.running_runs", err)
-		return
-	}
 	if err != nil {
-		if s.projectRunDataDeleter != nil && !errors.Is(err, sql.ErrNoRows) {
-			writeError(w, http.StatusInternalServerError, "projects.delete.orchestrator_cleanup_failed", err)
-			return
-		}
 		writeStoreError(w, err, "projects.delete", "project")
 		return
 	}

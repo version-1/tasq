@@ -163,3 +163,17 @@ func (s *Server) queue(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, queue)
 }
+
+func (s *Server) deletedIssues(w http.ResponseWriter, r *http.Request) {
+	var input issueStatesInput
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		writeError(w, http.StatusBadRequest, "issues.deleted.invalid_request", err)
+		return
+	}
+	ids, err := s.store.DeletedIssueIDs(r.Context(), input.IDs)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "issues.deleted.internal_error", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, ids)
+}

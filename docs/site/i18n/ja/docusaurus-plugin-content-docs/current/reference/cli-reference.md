@@ -32,6 +32,11 @@ API URL は `--api-url`、`TQ_API_URL`、`$TQ_HOME/system/state.json`、`http://
 | `tq issue watch [--interval <seconds>] [--seen-ttl <seconds>] [--verbose]` | 実行可能な課題を定期取得し、JSON イベントを出力します。 |
 | `tq issue close <id>` | 課題を `done` に移動します。 |
 | `tq issue cancel <id>` | 課題を `cancelled` に移動します。 |
+| `tq issue start <id>` | ready または blocked の課題を開始します。 |
+| `tq issue submit-review <id>` | 作業中の課題をレビューに出します。 |
+| `tq issue approve <id>` | レビュー中の課題を完了します。 |
+| `tq issue reopen <id>` | blocked、failed、cancelled、done、review の課題を ready に戻します。 |
+| `tq issue report-failure <id> <operation-id> <reason>` | 操作 ID ごとに一度だけ失敗を報告します。同じ報告を再送するときは同じ ID を使います。 |
 | `tq issue ready <id>` | 課題を `ready` に移動します。 |
 | `tq issue draft <id>` | 課題を `backlog` に移動します。 |
 | `tq issue rename <id> <title>` | タイトルを更新します。 |

@@ -19,11 +19,11 @@ Every issue belongs to exactly one project. Project responses identify the proje
 - attachment records and files under `$TQ_HOME/system/data/attachments`; and
 - stored project workflow overrides.
 
-The operation also deletes orchestrator runtime data owned by those issues: runs, runner events, workspace metadata, and workspace setup failures. It deletes orchestrator data before issue-tracker records so a partial failure can be retried while the issue IDs still exist.
+A document link from another project prevents deletion in the same transaction and leaves no deletion records.
 
-Project-owned document artifacts may be linked to issues in other projects. If any such external link exists, deletion returns `409 Conflict` before it deletes orchestrator data. The tracker holds its database write boundary while it checks links, cleans up the orchestrator data, and deletes the project, so a concurrent link cannot make cleanup succeed while deletion later fails.
+Project deletion records issue IDs in the tracker transaction. The orchestrator calls `POST /api/v1/issues/deleted` with batches of local issue IDs on startup and each poll. Only confirmed deletions trigger removal of runs, runner events, workspace metadata, and setup failures. Cleanup retries on later polls, including after downtime. The tracker retains deleted IDs for replay.
 
-If an owned issue has a `running` orchestrator run, deletion returns `409 Conflict` with `projects.delete.running_runs` and changes nothing. Project deletion never deletes or modifies the directory in `project.location` or its worktrees.
+Both services must share `$TQ_HOME/system` and support file locking. The dispatcher holds a shared project lock from pre-launch validation through completion. Deletion needs an exclusive lock and returns `409 Conflict` with `projects.delete.running_runs` while the project is in use. Project deletion never changes the directory in `project.location` or its worktrees.
 
 ## Issues and dependencies
 
@@ -131,3 +131,23 @@ The raw command has its own fail-closed method-and-route allowlist. It does not 
 ## Orchestrator inspection API
 
 The orchestrator can expose a separate loopback HTTP API for runtime inspection when enabled with `--port` or `server.port`. It is not part of the issue-tracker API. Issue runtime details include historical run summaries, and a run may include `thread_id` after its Codex app-server thread has been persisted.
+
+## Issue actions
+
+Use `POST /api/v1/issues/{id}/actions/{action}` or `tq issue <action> <id>`.
+The following actions accept no body. The tracker returns 409 on a conflicting
+status. Direct edits via PATCH and existing status shortcuts remain available.
+
+| Action | From | To |
+| --- | --- | --- |
+| `start` | ready, blocked | in_progress |
+| `submit-review` | in_progress | review |
+| `approve` | review | done |
+| `reopen` | blocked, failed, cancelled, done, review | ready |
+
+For `report-failure`, send `{"operation_id":"attempt-1","reason":"timeout"}`
+or use `tq issue report-failure <id> <operation-id> <reason>`. The tracker
+blocks ready or in-progress work subject to Auto OK. The tracker commits the status, blocker comment and
+operation ID together. It records the ID even when the status prevents a
+change. Reusing the ID on this issue returns the current issue without
+applying the report again. Use a fresh ID for each attempt.
