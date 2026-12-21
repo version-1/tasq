@@ -115,7 +115,7 @@ func TestService(t *testing.T) {
 	bin := t.TempDir()
 	exe, err := os.Executable()
 	check(t, err)
-	t.Setenv("PATH", bin)
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	check(t, os.WriteFile(filepath.Join(bin, "codex"), []byte("#!/bin/sh\nexport FAKE_CODEX=1\nexec \""+exe+"\" -test.run=^TestAppServer$\n"), 0700))
 	l := listen(t)
 	cfg := config.Agent{Addr: l.Addr().String(), TrackerURL: "http://127.0.0.1:1234", BinDir: bin, Limit: 1, Timeout: 5 * time.Second, Model: "test-model", ReasoningEffort: "high"}
@@ -152,7 +152,17 @@ func TestService(t *testing.T) {
 			t.Fatal("startup timeout")
 		}
 	}
-	base := "http://" + cfg.Addr + "/api/v1/projects/1/tasks"
+	state, err := config.ReadState()
+	check(t, err)
+	if state.Agent == nil || state.Agent.Addr != cfg.Addr || state.Agent.PID != os.Getpid() || state.Agent.DB != config.AgentDBPath(home) {
+		t.Fatalf("agent state: %+v", state.Agent)
+	}
+	origin, ok, err := config.AgentURLFromState()
+	check(t, err)
+	if !ok || origin != "http://"+cfg.Addr {
+		t.Fatalf("agent origin: %q", origin)
+	}
+	base := origin + "/api/v1/projects/1/tasks"
 	const task = `{"name":"test","instruction":"hello","repeat":false}`
 	request(t, "POST", base, task, 500)
 	name, err := config.TasqCommand()
@@ -199,6 +209,11 @@ echo '[{"id":1,"key":"demo"}]'
 		check(t, err)
 	case <-time.After(5 * time.Second):
 		t.Fatal("shutdown timeout")
+	}
+	state, err = config.ReadState()
+	check(t, err)
+	if state.Agent != nil {
+		t.Fatal("agent state still present after shutdown")
 	}
 	if err := syscall.Kill(pid, 0); !errors.Is(err, syscall.ESRCH) {
 		t.Fatalf("child still alive: %v", err)

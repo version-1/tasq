@@ -31,7 +31,7 @@ func main() {
 		log.Fatal(err)
 	}
 	var cfg config.Agent
-	flag.StringVar(&cfg.Addr, "addr", "127.0.0.1:37654", "loopback listen address")
+	flag.StringVar(&cfg.Addr, "addr", fmt.Sprintf("127.0.0.1:%d", config.DefaultAgentPort), "loopback listen address")
 	flag.StringVar(&cfg.TrackerURL, "tracker-url", fmt.Sprintf("http://127.0.0.1:%d", config.DefaultIssueTrackerPort), "Issue Tracker origin")
 	flag.StringVar(&cfg.BinDir, "bin-dir", filepath.Dir(executable), "absolute Tasq CLI directory")
 	flag.IntVar(&cfg.Limit, "limit", scheduler.DefaultLimit, "concurrent turns")
@@ -101,6 +101,26 @@ func run(ctx context.Context, cfg config.Agent) error {
 		}
 		return result, err
 	})
+	current, err := config.NewCurrentServiceState(listener.Addr().String(), path)
+	if err != nil {
+		return err
+	}
+	if err := config.UpdateState(func(state *config.State) error {
+		state.Agent = &current
+		return nil
+	}); err != nil {
+		return err
+	}
+	defer func() {
+		if err := config.UpdateState(func(state *config.State) error {
+			if state.Agent != nil && state.Agent.HasSameProcessIdentity(current) {
+				state.Agent = nil
+			}
+			return nil
+		}); err != nil {
+			log.Printf("clear agent state: %v", err)
+		}
+	}()
 	log.Printf("agent listening on %s", listener.Addr())
 	return serve(ctx, listener, handler, rt)
 }

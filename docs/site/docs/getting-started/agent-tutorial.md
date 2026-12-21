@@ -22,6 +22,22 @@ Complete [Install](install.md) first.
 - GitHub CLI `gh` is installed and authenticated. Confirm it with `gh auth status`.
 - Git and a GitHub account are available.
 
+### Check the orchestrator
+
+`tq service start` starts all four services. Without the
+orchestrator, issues stay in `ready` and agent execution never starts.
+
+Run `tq orchestrator status`. If it shows `stopped`, apply any pending
+orchestrator database migrations, start the orchestrator, and check again.
+
+```sh
+tq migrate orchestrator
+tq orchestrator start
+tq orchestrator status
+```
+
+Continue once `orchestrator` shows `running`.
+
 ## 1. Register the Tutorial Project
 
 ### Fork and Clone `tasq-todo`

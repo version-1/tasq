@@ -12,11 +12,17 @@ Web UI は local issue operations の browser surface です。複数 issues の
 
 ```sh
 tq migrate
+tq migrate orchestrator
+tq migrate agent
 tq service start
 tq service status
 ```
 
-services が動作してから Web UI を開きます。
+[インストール](../getting-started/install.md)で説明したとおり、既定ポートは `issue-tracker` が `37651`、`web` が `37653` です。
+
+いずれかの既定ポートが使用中の場合、`tq service start` は4サービスすべてに代替ポートを提案します。表示された接続先を確認し、`y` を入力して承認します。確認を省いて承認するには、起動時に `tq service start -y` を使います。
+
+`tq service status` で `issue-tracker` と `web` がともに `running` であることを確認し、`PORT` 列で実際のポートを確認します。以前のブックマークが別のサービスを指している場合があるため、次のコマンドで現在の Web UI を開きます。
 
 ```sh
 tq web

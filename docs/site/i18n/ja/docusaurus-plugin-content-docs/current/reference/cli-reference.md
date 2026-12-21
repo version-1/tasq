@@ -151,7 +151,7 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 | コマンド | 用途 |
 | --- | --- |
-| `tq service start` | issue-tracker と Web UI を起動します。 |
+| `tq service start` | issue-tracker、orchestrator、agent、Web UI を起動します。 |
 | `tq service stop` | local services を停止します。 |
 | `tq service status` | service status を表示します。 |
 | `tq orchestrator start` | ローカル orchestrator だけを起動します。起動中のローカル Issue Tracker が必要です。 |
@@ -167,11 +167,11 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 | `tq tui` | 実験的な読み取り専用ターミナル UI を開きます。別名は `tq console` と `tq c` です。 |
 | `tq config` | ビルド、ホームディレクトリ、解決済み設定を表示します。 |
 | `tq version` | バージョン情報を出力します。 |
-| `tq update [-y] [--tag <tag>]` | リリースをインストールし、データベースを移行してサービスを再起動します。 |
+| `tq update [-y] [--tag <tag>]` | リリースをインストールし、3つのデータベースにマイグレーションを適用して、4サービスを起動します。 |
 
-ログ対象には `tracker` または `issue-tracker`、`orchestrator`、`web` を指定できます。
+ログ対象には `tracker` または `issue-tracker`、`orchestrator`、`agent`、`web` を指定できます。
 
-`service start` はプロセスを起動する前に Issue Tracker の未適用マイグレーションを確認し、必要な場合は `tq migrate` を案内します。既定ではポート 37651 と 37653 を使います。いずれかが使用中の場合は loopback ポートを提案し、`-y` がない限り確認を求めます。`service stop` は Web、orchestrator、Issue Tracker の順に停止します。`service status` はサービスの状態、PID、ポート、稼働時間を表示し、JSON 出力にも対応します。
+起動前に `tq migrate`、`tq migrate orchestrator`、`tq migrate agent` を実行してください。`service start` は未適用のマイグレーションを確認します。既定ポートは issue-tracker が 37651、orchestrator が 37652、Web が 37653、agent が 37654 です。競合時は4つの代替ポートを提案し、`-y` がなければ確認を求めます。`service stop` は Web、agent、orchestrator、issue-tracker の順で停止します。`service status` は状態、PID、ポート、稼働時間を表示し、JSON 出力にも対応します。
 
 `logs` は `$TQ_HOME/system/log/` 以下のファイルを読み、`-n` と `-f` を使えますが JSON 出力には対応しません。`web` はサービス状態から URL を開き、Web UI が起動していない場合は失敗します。
 
@@ -179,9 +179,11 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 `tq config` は、バージョン、ビルドプロファイル、`TQ_HOME` の上書き、解決済みホームディレクトリ、設定ファイルのパス、解決済みの値を表示します。YAML の生データは表示しません。スクリプトではグローバルオプションの `--output json` を使用します。
 
-`tq update` は現在のバージョンと更新先のバージョンを表示し、ローカルサービスの停止と再起動が入ることを確認してから、既定では最新の正式リリースをインストールします。その後、新しくインストールされた `tq version` を確認し、マイグレーションを実行してサービスを起動します。`-y` は確認プロンプトを省略します。`--tag` は特定のリリースまたはプレリリースのタグをインストールします。
+`tq update` は現在のバージョンと更新先のバージョンを表示し、サービスを停止する前に確認を求めます。既定では最新の正式リリースをインストールし、`tq version` でバージョンを検証します。`-y` は確認を省略します。`--tag` でリリースまたはプレリリースのタグを指定できます。
 
-`dev` など空でないビルドプロファイルを持つバイナリでは、汎用のリリース成果物がそのプロファイルを保持しないため、`tq update` を使用できません。
+開発用の `tqdev` は既定で `~/.tasq-dev` を使用します。通常版の `~/.tasq` とは別の `TQ_HOME` を使ってください。
+
+通常版の配布物では開発用プロファイルを維持できないため、`tqdev` では `update` を使えません。
 
 具体的な手順とサービス停止時の注意事項は、[Tasq を更新する](../guides/update-tasq.md)を参照してください。
 

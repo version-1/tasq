@@ -1,8 +1,10 @@
 package tq
 
 import (
+	"archive/tar"
 	"bufio"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"fmt"
 	"io"
@@ -48,7 +50,7 @@ func TestServiceStartAddressesUsesFallbackWhenDefaultPortIsUnavailable(t *testin
 	if !fallback {
 		t.Fatal("fallback = false, want true")
 	}
-	for _, address := range []string{addresses.issueTracker, addresses.orchestrator, addresses.web} {
+	for _, address := range []string{addresses.issueTracker, addresses.orchestrator, addresses.web, addresses.agent} {
 		if !strings.HasPrefix(address, "127.0.0.1:") {
 			t.Fatalf("address = %q, want loopback address", address)
 		}
@@ -128,7 +130,7 @@ func TestValidateServiceExecutablesReportsAllUnavailableTargets(t *testing.T) {
 		t.Fatal("validate service executables error = nil")
 	}
 	message := err.Error()
-	for _, name := range []serviceName{serviceIssueTracker, serviceWeb} {
+	for _, name := range []serviceName{serviceIssueTracker, serviceWeb, serviceAgent, serviceOrchestrator} {
 		path := serviceExecutablePath(home, name)
 		for _, want := range []string{string(name) + ": missing", path} {
 			if !strings.Contains(message, want) {
@@ -141,9 +143,9 @@ func TestValidateServiceExecutablesReportsAllUnavailableTargets(t *testing.T) {
 	}
 }
 
-func TestValidateServiceExecutablesTrackerOnlyDoesNotRequireOrchestrator(t *testing.T) {
+func TestValidateServiceExecutablesAllServices(t *testing.T) {
 	home := t.TempDir()
-	for _, name := range []serviceName{serviceIssueTracker, serviceWeb} {
+	for _, name := range []serviceName{serviceIssueTracker, serviceWeb, serviceAgent, serviceOrchestrator} {
 		path := serviceExecutablePath(home, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
@@ -153,22 +155,19 @@ func TestValidateServiceExecutablesTrackerOnlyDoesNotRequireOrchestrator(t *test
 		}
 	}
 	if err := validateServiceExecutables(home); err != nil {
-		t.Fatalf("tracker-only executable validation: %v", err)
-	}
-	if _, err := os.Stat(serviceExecutablePath(home, serviceOrchestrator)); !os.IsNotExist(err) {
-		t.Fatalf("orchestrator executable exists or stat failed: %v", err)
+		t.Fatalf("four-service executable validation: %v", err)
 	}
 }
 
-func TestConfirmServicePortsIgnoresOccupiedOrchestrator(t *testing.T) {
+func TestConfirmServicePortsRejectsOccupiedOrchestrator(t *testing.T) {
 	occupied, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer occupied.Close()
 	addresses := serviceAddresses{issueTracker: "127.0.0.1:0", web: "127.0.0.1:0", orchestrator: occupied.Addr().String()}
-	if err := confirmServicePortsAvailable(addresses); err != nil {
-		t.Fatalf("orchestrator port must not affect tracker startup: %v", err)
+	if err := confirmServicePortsAvailable(addresses); err == nil {
+		t.Fatal("expected port conflict")
 	}
 }
 
@@ -363,9 +362,117 @@ func TestServiceStartFailsWhenAnotherStartHoldsHomeLock(t *testing.T) {
 	if stdoutBuffer.Len() != 0 {
 		t.Fatalf("stdout = %q, want empty", stdoutBuffer.String())
 	}
-	for _, logName := range []string{"issue-tracker.log", "orchestrator.log", "web.log"} {
+	for _, logName := range []string{"issue-tracker.log", "orchestrator.log", "web.log", "agent.log"} {
 		if _, err := os.Stat(filepath.Join(tqconfig.LogDir(home), logName)); !os.IsNotExist(err) {
 			t.Fatalf("service log exists while start lock held: %s, err=%v", logName, err)
+		}
+	}
+}
+
+func TestAgentPortAndLog(t *testing.T) {
+	addresses, err := allocateServiceAddresses()
+	if err != nil {
+		t.Fatal(err)
+	}
+	listener, err := net.Listen("tcp", addresses.agent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	if err := confirmServicePortsAvailable(addresses); err == nil || !strings.Contains(err.Error(), addresses.agent) {
+		t.Fatalf("expected agent conflict, got %v", err)
+	}
+	home := t.TempDir()
+	t.Setenv(tqconfig.EnvHome, home)
+	log, err := openServiceLog(home, "agent.log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = log.WriteString("first\nsecond\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := log.Close(); err != nil {
+		t.Fatal(err)
+	}
+	out, stderr, code := runCLI(t, []string{"logs", "agent", "-n", "1"})
+	if code != 0 || out != "second\n" {
+		t.Fatalf("%d %s %s", code, out, stderr)
+	}
+}
+
+func TestUpdateAddsAgentToExistingHome(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv(tqconfig.EnvHome, home)
+	for _, args := range [][]string{{"migrate"}, {"migrate", "orchestrator"}} {
+		if _, stderr, code := runCLI(t, args); code != 0 {
+			t.Fatal(stderr)
+		}
+	}
+	if err := checkServiceMigration(t.Context(), "agent", tqconfig.AgentDBPath(home)); err == nil || !strings.Contains(err.Error(), "migrate agent") {
+		t.Fatalf("expected migration guidance, got %v", err)
+	}
+	runner := defaultUpdateRunner{app: app{stdout: io.Discard}}
+	for range 2 {
+		if err := runner.migrate(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if err := checkServiceMigration(t.Context(), "agent", tqconfig.AgentDBPath(home)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestReleaseArchiveRequiresAgentBeforeInstalling(t *testing.T) {
+	for _, includeAgent := range []bool{false, true} {
+		dir := t.TempDir()
+		t.Setenv("HOME", dir)
+		home := filepath.Join(dir, ".tasq")
+		t.Setenv(tqconfig.EnvHome, home)
+		archive := filepath.Join(dir, "release.tar.gz")
+		file, err := os.Create(archive)
+		if err != nil {
+			t.Fatal(err)
+		}
+		compressed := gzip.NewWriter(file)
+		writer := tar.NewWriter(compressed)
+		names := []string{"tq", "web", "issue-tracker", "orchestrator"}
+		if includeAgent {
+			names = append(names, "agent")
+		}
+		for _, name := range names {
+			if err := writer.WriteHeader(&tar.Header{Name: name, Mode: 0755, Size: int64(len(name))}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := io.WriteString(writer, name); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, closer := range []io.Closer{writer, compressed, file} {
+			if err := closer.Close(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		extracted := filepath.Join(dir, "extracted")
+		err = extractReleaseArchive(archive, extracted)
+		if !includeAgent {
+			if err == nil || !strings.Contains(err.Error(), "does not contain agent") {
+				t.Fatalf("incomplete archive: %v", err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := installExtractedExecutables(extracted); err != nil {
+			t.Fatal(err)
+		}
+		if err := validateServiceExecutables(home); err != nil {
+			t.Fatal(err)
+		}
+		data, err := os.ReadFile(serviceExecutablePath(home, serviceAgent))
+		if err != nil || string(data) != "agent" {
+			t.Fatalf("installed agent: %q %v", data, err)
 		}
 	}
 }

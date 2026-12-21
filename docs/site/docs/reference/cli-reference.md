@@ -161,7 +161,7 @@ Issue creation and listing, status, sync, retry and settings select by `--projec
 
 | Command | Purpose |
 | --- | --- |
-| `tq service start` | Start issue-tracker and Web UI. |
+| `tq service start` | Start issue-tracker, orchestrator, agent and Web UI. |
 | `tq service stop` | Stop local services. |
 | `tq service status` | Show service status. |
 | `tq orchestrator start` | Start only the local orchestrator; requires a running local issue-tracker. |
@@ -177,16 +177,11 @@ Issue creation and listing, status, sync, retry and settings select by `--projec
 | `tq tui` | Open the experimental read-only terminal UI. Aliases: `tq console`, `tq c`. |
 | `tq config` | Show build, home-directory, and resolved configuration information. |
 | `tq version` | Print version information. |
-| `tq update [-y] [--tag <tag>]` | Install a release, migrate databases, and restart services. |
+| `tq update [-y] [--tag <tag>]` | Install a release, migrate all three databases, and start all four services. |
 
-Log services are `tracker` or `issue-tracker`, `orchestrator`, and `web`.
+Log services are `tracker` or `issue-tracker`, `orchestrator`, `agent`, and `web`.
 
-`service start` checks for pending issue-tracker migrations before launching
-processes and directs you to `tq migrate` if needed. It uses ports 37651 and
-37653 by default; if either is occupied, it proposes
-loopback replacements and requires confirmation unless `-y` is provided.
-`service stop` stops Web, orchestrator, then issue-tracker. `service status`
-reports service state, PID, port, and uptime and supports JSON output.
+Run `tq migrate`, `tq migrate orchestrator` and `tq migrate agent` before startup. `service start` checks all three databases for pending migrations. Default ports are 37651 (issue-tracker), 37652 (orchestrator), 37653 (Web) and 37654 (agent). A conflict triggers a proposal for four alternative loopback ports. Pass `-y` to accept automatically. `service stop` stops Web, agent, orchestrator and issue-tracker in order. `service status` reports state, PID, port and uptime and supports JSON.
 
 `logs` reads files under `$TQ_HOME/system/log/`, supports `-n` and `-f`, and
 does not support JSON output. `web` opens the URL from service state and fails
@@ -196,7 +191,9 @@ if the Web UI is not running.
 
 `tq config` prints the version, build profile, `TQ_HOME` override, resolved home directory, configuration file path, and resolved values. It does not print the raw YAML. Use global `--output json` for scripts.
 
-`tq update` prints the current and target versions, confirms that local services will stop and restart, installs the latest formal release by default, verifies the newly installed `tq version`, runs migrations, and starts services. `-y` skips the confirmation prompt. `--tag` installs a specific release or prerelease tag.
+`tq update` displays the current and target versions and asks for confirmation before stopping services. It installs the latest formal release by default and verifies the installed version with `tq version`. `-y` skips confirmation. `--tag` selects a release or prerelease tag.
+
+The development build `tqdev` defaults to `~/.tasq-dev`. Keep its `TQ_HOME` separate from the release home `~/.tasq`.
 
 `tq update` is unavailable when the binary has a non-empty build profile such as `dev`, because generic release artifacts do not retain that profile.
 
