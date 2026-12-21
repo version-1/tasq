@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -130,8 +131,17 @@ func TestManagedWritableRoots(t *testing.T) {
 	if err := os.Symlink(project, cache); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := WritableRoots(ctx, path); !errors.Is(err, errPath) {
-		t.Fatal("accepted redirected cache", err)
+	if _, err := WritableRoots(ctx, path); !errors.Is(err, errPath) || !strings.Contains(err.Error(), cache) || !strings.Contains(err.Error(), "symlink") {
+		t.Fatal("expected redirected cache path and cause", err)
+	}
+	if err := os.Rename(cache, cache+".link"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(cache, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := WritableRoots(ctx, path); !errors.Is(err, errPath) || !strings.Contains(err.Error(), cache) || !strings.Contains(err.Error(), "not a directory") {
+		t.Fatal("expected cache file path and cause", err)
 	}
 }
 

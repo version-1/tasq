@@ -116,6 +116,14 @@ Orchestrator が担当します。オブジェクト・参照・reflog を共有
 変更は可能です。この役割分担だけでは信頼関係のないエージェント間の完全な隔離や
 すべてのブランチ操作の禁止は保証できません。
 
+Managed の開始・再開時に、runner は Issue 専用キャッシュ配下の 3 ディレクトリに
+書き込めることを確認します。app-server の環境変数 `TMPDIR`、`GOTMPDIR`、`GOCACHE`
+にはそれぞれ `tmp`、`go-tmp`、`go-build` の絶対パスを設定します。子シェルもこの設定を
+継承します。`GOENV_DISABLE_GOCACHE=1` で goenv による上書きを防ぎます。取得済みの
+依存関係を読めるよう、runner は `GOMODCACHE` を変更しません。
+準備に失敗した場合は対象パスと原因を報告し、起動を中止します。共有領域への
+切り替えは行いません。承認ルール、親プロセス、Managed 以外の環境は変わりません。
+
 検証には sandbox が動作するホストで
 `go test ./internal/orchestrator/runner -run TestManagedSandbox -v -args -codex-sandbox`
 を実行します。macOS と Codex CLI 0.179.0 ではターンのポリシーを使った app-server の

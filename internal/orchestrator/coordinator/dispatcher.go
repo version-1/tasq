@@ -214,6 +214,7 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 		}
 		if err != nil {
 			log.Printf("managed sandbox validation failed run=%s: %v", queuedRun.RunID, err)
+			d.recordEvent(queuedRun.RunID, "managed_sandbox_validation_failed", err.Error(), "")
 		}
 		if project.Status != entity.ProjectReady || (project.Remote != "") != (d.managed != nil) || (project.Remote != "" && (err != nil || len(roots) == 0)) {
 			if queuedRun.AutoMergeURL != "" {
