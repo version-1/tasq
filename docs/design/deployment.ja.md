@@ -77,11 +77,11 @@ Makefile は release 用に次の variables を公開します。
 binary は `cmd/web/frontend/dist` を embed するため、Release workflow は GoReleaser の前に frontend production
 build を実行する必要があります。
 
-`make install-tq` と `make install-tq-prerelease` はどちらも `scripts/install.sh` に委譲します。`TQ_INSTALL_NAME` を使う `tq` は公開 install directory に、固定名のサービス実行ファイルは `$TQ_HOME/system/bin` に install します。Make target は認証済み download を維持するために `gh` を使い、standalone installer は既定で curl を使います。`tq service start` はこの管理 directory の3サービスだけを起動し、sibling binary、`PATH`、source tree は探索しません。
+`make install-tq` と `make install-tq-prerelease` はどちらも `scripts/install.sh` に委譲します。`TQ_INSTALL_NAME` を使う `tq` は公開 install directory に、固定名のサービス実行ファイルは `$TQ_HOME/system/bin` に install します。Make target は認証済み download を維持するために `gh` を使い、standalone installer は既定で curl を使います。`tq service start` はこの管理ディレクトリの Issue Tracker と Web だけを起動し、sibling binary、`PATH`、source tree は探索しません。
 
-インストール済みのユーザーは `tq update` を実行すると、最新の formal release を固定のユーザーインストール先へ
-install し、ローカル migration を適用して services を再起動できます。`tq update --tag <tag>` は release
-tag と prerelease tag の両方を受け付け、特定の tag を install します。
+v0.5.3 以降の `tq update` は、新しくインストールした `~/.local/bin/tq` で `migrate` と `service start` を実行します。同じ `TQ_HOME` に更新先の Issue Tracker マイグレーションを適用します。失敗時はサービスを停止したままにします。オーケストレーターの移行と起動は引き続き別途行います。
+
+既定では最新の正式版を選びます。`--tag` で正式版やプレリリースを指定できます。
 
 ## Failure Handling
 

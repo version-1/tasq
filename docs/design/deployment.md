@@ -80,12 +80,12 @@ build before GoReleaser.
 `make install-tq` and `make install-tq-prerelease` both delegate to `scripts/install.sh`. They install `tq` using
 `TQ_INSTALL_NAME` into the public install directory, and install the fixed-name service executables under
 `$TQ_HOME/system/bin`. The Make targets use `gh` to preserve authenticated downloads, while the standalone installer
-uses curl by default. `tq service start` only starts the three service executables from that managed directory; it does
+uses curl by default. `tq service start` starts the Issue Tracker and Web executables from that managed directory; it does
 not search sibling binaries, `PATH`, or the source tree.
 
-Installed users can run `tq update` to install the latest formal release into the fixed user install
-location, apply local migrations, and restart services. `tq update --tag <tag>` accepts both release
-and prerelease tags for targeted installs.
+Starting with v0.5.3, `tq update` runs `migrate` and `service start` through the newly installed `~/.local/bin/tq`. This applies the target release's embedded Issue Tracker migrations under the same `TQ_HOME`. A failed migration leaves services stopped. The orchestrator still requires separate migration and startup.
+
+Use `--tag` to select a release or prerelease. The default is the latest formal release.
 
 ## Failure Handling
 
