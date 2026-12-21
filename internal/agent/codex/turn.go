@@ -14,6 +14,7 @@ type Event struct {
 
 type notification struct {
 	Event
+	call             *toolCall
 	ThreadID, TurnID string
 	Turn             struct {
 		ID, Status string
@@ -49,7 +50,17 @@ func (p *process) notify(m message) {
 	if s == nil || n.TurnID == "" && m.Method != "thread/closed" {
 		return
 	}
+	s.enqueue(n)
+}
+
+func (s *stream) enqueue(n notification) {
 	s.queue = append(s.queue, n)
+	if len(s.queue) == 1 {
+		s.signal()
+	}
+}
+
+func (s *stream) signal() {
 	select {
 	case s.wake <- struct{}{}:
 	default:
@@ -62,7 +73,7 @@ func (p *process) turn(ctx context.Context, thread string, r RunRequest) (string
 	}
 	s := &stream{wake: make(chan struct{}, 1)}
 	p.mu.Lock()
-	if p.loaded[thread] != r.AgentID || p.streams[thread] != nil {
+	if p.loaded[thread] != r.owner() || p.streams[thread] != nil {
 		p.mu.Unlock()
 		return "", ErrThread
 	}
@@ -71,14 +82,20 @@ func (p *process) turn(ctx context.Context, thread string, r RunRequest) (string
 	defer func() {
 		p.mu.Lock()
 		delete(p.streams, thread)
+		pending := s.queue
 		p.mu.Unlock()
+		for _, n := range pending {
+			if n.call != nil {
+				p.reject(n.call.id)
+			}
+		}
 	}()
 	var response struct{ Turn struct{ ID string } }
 	// Once submitted, obtain the ID even if cancelled during the RPC so we
 	// can interrupt exactly this turn. The RPC timeout still applies.
 	err := p.call(context.WithoutCancel(ctx), "turn/start", map[string]any{
-		"threadId": thread,
-		"input":    []map[string]string{{"type": "text", "text": r.Instruction}},
+		"threadId": thread, "environments": []string{},
+		"input": []map[string]string{{"type": "text", "text": r.Instruction}},
 	}, &response)
 	if err != nil {
 		return "", err
@@ -87,6 +104,7 @@ func (p *process) turn(ctx context.Context, thread string, r RunRequest) (string
 	if turn == "" {
 		return "", errors.New("missing turn ID")
 	}
+	seen := map[string]bool{}
 	var answer string
 	for {
 		select {
@@ -97,43 +115,48 @@ func (p *process) turn(ctx context.Context, thread string, r RunRequest) (string
 			return "", ErrDisconnected
 		case <-s.wake:
 			p.mu.Lock()
-			batch := s.queue
-			s.queue = nil
+			n := s.queue[0]
+			s.queue = s.queue[1:]
+			if len(s.queue) > 0 {
+				s.signal()
+			}
 			p.mu.Unlock()
-			for _, n := range batch {
-				if ctx.Err() != nil {
-					break
+			if n.call != nil {
+				p.handleTool(ctx, r, thread, turn, n.call, seen)
+				continue
+			}
+			if ctx.Err() != nil {
+				continue
+			}
+			if n.Method == "thread/closed" {
+				return "", ErrThread
+			}
+			if n.TurnID != turn || n.Turn.ID != "" && n.Turn.ID != turn {
+				continue
+			}
+			if r.Notify != nil {
+				r.Notify(n.Event)
+			}
+			switch n.Method {
+			case "item/completed":
+				if n.Item.Type == "agentMessage" && n.Item.Phase != "commentary" {
+					answer = n.Item.Text
 				}
-				if n.Method == "thread/closed" {
-					return "", ErrThread
+			case "error":
+				if !n.WillRetry && n.Error != nil {
+					return "", errors.New(n.Error.Message)
 				}
-				if n.TurnID != turn || n.Turn.ID != "" && n.Turn.ID != turn {
-					continue
+			case "turn/completed":
+				if n.Turn.Error != nil {
+					return "", errors.New(n.Turn.Error.Message)
 				}
-				if r.Notify != nil {
-					r.Notify(n.Event)
+				if n.Turn.Status != "completed" {
+					return "", fmt.Errorf("turn ended with status %q", n.Turn.Status)
 				}
-				switch n.Method {
-				case "item/completed":
-					if n.Item.Type == "agentMessage" && n.Item.Phase != "commentary" {
-						answer = n.Item.Text
-					}
-				case "error":
-					if !n.WillRetry && n.Error != nil {
-						return "", errors.New(n.Error.Message)
-					}
-				case "turn/completed":
-					if n.Turn.Error != nil {
-						return "", errors.New(n.Turn.Error.Message)
-					}
-					if n.Turn.Status != "completed" {
-						return "", fmt.Errorf("turn ended with status %q", n.Turn.Status)
-					}
-					if answer == "" {
-						return "", errors.New("turn completed without a final answer")
-					}
-					return answer, nil
+				if answer == "" {
+					return "", errors.New("turn completed without a final answer")
 				}
+				return answer, nil
 			}
 		}
 	}

@@ -4,8 +4,12 @@ package codex
 import (
 	"context"
 	"errors"
+	"os/exec"
+	"path/filepath"
 	"sync"
 	"time"
+
+	"github.com/version-1/tasq/internal/agent/tools"
 )
 
 var (
@@ -16,7 +20,7 @@ var (
 
 type Client struct {
 	mu      sync.Mutex
-	command []string
+	command func() *exec.Cmd
 	timeout time.Duration
 	server  *process
 	busy    map[int64]bool
@@ -25,14 +29,19 @@ type Client struct {
 
 // New starts the command lazily. The timeout bounds individual RPCs.
 // Use the Run context for the whole turn's deadline.
-func New(timeout time.Duration, command ...string) *Client {
+func New(timeout time.Duration, home string) *Client {
 	if timeout <= 0 {
 		timeout = 30 * time.Second
 	}
-	if len(command) == 0 {
-		command = []string{"codex", "app-server"}
-	}
-	return &Client{command: append([]string(nil), command...), timeout: timeout, busy: make(map[int64]bool)}
+	return &Client{timeout: timeout, busy: make(map[int64]bool), command: func() *exec.Cmd {
+		if !filepath.IsAbs(home) {
+			return nil
+		}
+		cmd := exec.Command("codex", "app-server")
+		cmd.Dir = home
+		cmd.Env = []string{"CODEX_HOME=" + home, "HOME=" + home}
+		return cmd
+	}}
 }
 
 func (c *Client) Close() error {
@@ -63,7 +72,7 @@ func (c *Client) connect(ctx context.Context) (*process, error) {
 	}
 	if c.server == nil {
 		var err error
-		c.server, err = launch(c.command, c.timeout)
+		c.server, err = launch(c.command(), c.timeout)
 		if err != nil {
 			c.mu.Unlock()
 			return nil, err
@@ -103,6 +112,7 @@ func (c *Client) release(agent int64) {
 // Callbacks run synchronously on the caller, never on the shared reader.
 type RunRequest struct {
 	AgentID     int64
+	Tools       *tools.Executor
 	ThreadID    string
 	Instruction string
 	Bind        func(string) error
@@ -114,6 +124,9 @@ func (c *Client) Run(ctx context.Context, r RunRequest) (string, error) {
 		return "", err
 	}
 	defer c.release(r.AgentID)
+	if r.Tools == nil || r.Tools.ProjectID() <= 0 {
+		return "", tools.ErrDenied
+	}
 	p, err := c.connect(ctx)
 	if err != nil {
 		return "", err
@@ -124,44 +137,14 @@ func (c *Client) Run(ctx context.Context, r RunRequest) (string, error) {
 	}
 	if id != r.ThreadID && r.Bind != nil {
 		if err = r.Bind(id); err != nil {
+			p.detach(id)
 			return "", err
 		}
 	}
 	return p.turn(ctx, id, r)
 }
 
-func (p *process) thread(ctx context.Context, r RunRequest) (string, error) {
-	method := "thread/start"
-	params := map[string]any{"ephemeral": false}
-	if r.ThreadID != "" {
-		p.mu.Lock()
-		owner := p.loaded[r.ThreadID]
-		p.mu.Unlock()
-		if owner == r.AgentID {
-			return r.ThreadID, nil
-		}
-		if owner != 0 {
-			return "", ErrThread
-		}
-		method = "thread/resume"
-		params = map[string]any{"threadId": r.ThreadID}
-	}
-	var response struct{ Thread struct{ ID string } }
-	if err := p.call(ctx, method, params, &response); err != nil {
-		return "", err
-	}
-	id := response.Thread.ID
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if id == "" || p.loaded[id] != 0 || r.ThreadID != "" && id != r.ThreadID {
-		return "", ErrThread
-	}
-	p.loaded[id] = r.AgentID
-	return id, nil
-}
-
-// Archive is for the disposal queue after durable detachment. Upstream
-// archive is not physical deletion and cannot guarantee erasure.
+// Archive detaches a live ephemeral thread. A lost process has no rollout to archive.
 func (c *Client) Archive(ctx context.Context, agent int64, id string) error {
 	if id == "" {
 		return ErrThread
@@ -170,16 +153,27 @@ func (c *Client) Archive(ctx context.Context, agent int64, id string) error {
 		return err
 	}
 	defer c.release(agent)
-	p, err := c.connect(ctx)
-	if err != nil {
-		return err
+	c.mu.Lock()
+	p := c.server
+	c.mu.Unlock()
+	if p == nil {
+		return nil
 	}
 	p.mu.Lock()
-	if owner := p.loaded[id]; owner != 0 && owner != agent {
-		p.mu.Unlock()
+	owner, ok := p.loaded[id]
+	p.mu.Unlock()
+	if !ok {
+		return nil
+	}
+	if owner.agent != agent {
 		return ErrThread
 	}
+	p.detach(id)
+	return p.call(ctx, "thread/unsubscribe", map[string]string{"threadId": id}, nil)
+}
+
+func (p *process) detach(id string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	delete(p.loaded, id)
-	p.mu.Unlock()
-	return p.call(ctx, "thread/archive", map[string]string{"threadId": id}, nil)
 }
