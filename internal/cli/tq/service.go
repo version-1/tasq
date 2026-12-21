@@ -289,7 +289,7 @@ func startAllServices(ctx context.Context, home string, addr serviceAddresses) e
 	tracker := "http://" + addr.issueTracker
 	services := []managedService{
 		{serviceIssueTracker, "issue-tracker.log", []string{"-addr", addr.issueTracker, "-db", tqconfig.IssueTrackerDBPath(home)}},
-		{serviceWeb, "web.log", []string{"-addr", addr.web, "-tracker-url", tracker}},
+		{serviceWeb, "web.log", []string{"-addr", addr.web, "-tracker-url", tracker, "-agent-url", "http://" + addr.agent}},
 		{serviceAgent, "agent.log", []string{"-addr", addr.agent, "-tracker-url", tracker, "-bin-dir", filepath.Dir(executable)}},
 		orchestratorCommand(home, tracker, addr.orchestrator),
 	}
