@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 )
 
 type Run struct {
@@ -25,22 +26,55 @@ func (s *Store) Run(ctx context.Context, project, task, id int64) (Run, error) {
  AND task_id IN (SELECT id FROM tasks WHERE project_id=?)`, id, task, project))
 }
 
-func (s *Store) Queue(ctx context.Context, project, task int64, created string) (Run, error) {
-	return scanRun(s.db.QueryRowContext(ctx, `INSERT INTO runs(task_id,trigger,status,created_at)
- SELECT id,'manual','queued',? FROM tasks WHERE project_id=? AND id=? AND enabled
- RETURNING `+runFields, created, project, task))
-}
+var (
+	ErrBusy     = errors.New("agent busy")
+	ErrDisabled = errors.New("task disabled")
+)
 
-// Schedule records a due occurrence and advances the matching date together.
-// A nil next date consumes a one-shot. Recovery supplies downtime=true.
-func (s *Store) Schedule(ctx context.Context, project, task int64, due, created string, next *string, downtime bool) (Run, error) {
+func (s *Store) Queue(ctx context.Context, project, task int64, created string) (Run, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return Run{}, err
 	}
 	defer tx.Rollback()
-	err = changed(tx.ExecContext(ctx, `UPDATE tasks SET scheduled_at=?,consumed=NOT repeat
- WHERE project_id=? AND id=? AND scheduled_at=? AND enabled`, next, project, task, due))
+	t, err := readTask(ctx, tx, project, task)
+	if err != nil {
+		return Run{}, err
+	}
+	if !t.Enabled {
+		return Run{}, ErrDisabled
+	}
+	if t.ActiveRunID != nil {
+		return Run{}, ErrBusy
+	}
+	r, err := scanRun(tx.QueryRowContext(ctx, `INSERT INTO runs(task_id,trigger,status,created_at)
+ VALUES(?,'manual','queued',?) RETURNING `+runFields, task, created))
+	if err != nil {
+		return Run{}, err
+	}
+	return r, tx.Commit()
+}
+
+// Schedule records a due occurrence and advances the matching date together.
+// A nil next date consumes a one-shot. Recovery supplies downtime=true.
+func (s *Store) Schedule(ctx context.Context, project, task int64, due, created string, next *string, downtime bool) (Run, error) {
+	return s.schedule(ctx, project, task, due, created, next, downtime, nil)
+}
+
+func (s *Store) schedule(ctx context.Context, project, task int64, due, created string, next *string, downtime bool, expected *Occurrence) (Run, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Run{}, err
+	}
+	defer tx.Rollback()
+	query := `UPDATE tasks SET scheduled_at=?,consumed=NOT repeat
+ WHERE project_id=? AND id=? AND scheduled_at=? AND enabled`
+	args := []any{next, project, task, due}
+	if expected != nil {
+		query += " AND started_at=? AND cron_formula IS ?"
+		args = append(args, expected.StartedAt, expected.CronFormula)
+	}
+	err = changed(tx.ExecContext(ctx, query, args...))
 	if err != nil {
 		return Run{}, err
 	}
