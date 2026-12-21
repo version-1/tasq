@@ -111,6 +111,7 @@ Generated Web UI API clients は、次の service を対象にします。
 
 - Issue Tracker: `docs/openapi/issue-tracker.yml` から `cmd/web/frontend/src/lib/generated/issue-tracker.ts` を生成します。
 - Orchestrator: `docs/openapi/orchestrator.yml` から `cmd/web/frontend/src/lib/generated/orchestrator.ts` を生成します。
+- Agent: `docs/openapi/agent.yml` から `cmd/web/frontend/src/lib/generated/agent.ts` を生成します。
 
 API contract を変更するときは、同じ変更内で次の artifacts を更新します。
 

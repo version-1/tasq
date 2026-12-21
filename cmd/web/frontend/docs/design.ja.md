@@ -271,3 +271,23 @@ PATCH で `blocked` にすると再現できます。単体開発では Codex �
 ## optional orchestrator モック
 
 レイアウトは `GET /orchestrator/health` を polling し、接続先 orchestrator が `{ "status": "ok" }` を返すまで安全側に倒します。課題 CRUD、コメント、変更要求、明示的な状態更新、Auto OK は tracker のデータ契約であり、orchestrator health によって変化しません。Auto OK と thread copy、run、conversation を含む実行用 UI 操作は health の利用可能な間だけ表示され、停止時には再び隠れます。
+
+## プロジェクト別の Agent タスク
+
+「Agent タスク」の一覧は `/projects/:projectKey/tasks` で開きます。末尾に
+`/new` を付けると新規登録、`/:taskId` を付けると編集画面になります。
+ルートでプロジェクトキーを数値 ID に変換し、プロジェクトまたはタスクを
+切り替えるとフォームを初期化します。
+
+Web の起動時に Agent サービスのポートを `-agent-url http://127.0.0.1:<port>`
+で指定します。Web は `/agent` を取り除いて API リクエストを転送します。
+未指定の場合は 503 を返します。Vite も同じ接頭辞のリクエストを Web に転送します。
+
+「今すぐ開始」は保存時点の日時を送信します。日時指定にはブラウザーの現地時間、
+定期実行には Agent の現地時間で数値の Cron 式（5 項目）を使います。次回予定は
+サービスが計算し、画面では参照のみ可能です。完了したタスクは「定期実行」を選び、
+Cron を入力し、有効にして保存すると定期化できます。削除すると実行履歴もすべて
+消えます。実行中は削除できません。
+
+`npm run dev:mock` では再読み込みまで変更が残ります。モックでは定期実行の次回予定に
+開始の 1 日後を例示し、Cron の計算やタスクの実行は行いません。

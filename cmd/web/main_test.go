@@ -11,7 +11,7 @@ import (
 )
 
 func TestHealth(t *testing.T) {
-	handler, err := newMux("http://127.0.0.1:1", "http://127.0.0.1:2")
+	handler, err := newMux("http://127.0.0.1:1", "http://127.0.0.1:2", "")
 	if err != nil {
 		t.Fatalf("new mux: %v", err)
 	}
@@ -40,7 +40,7 @@ func TestOrchestratorProxyRejectsStateForAnotherTracker(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("update state: %v", err)
 	}
-	handler, err := newMux("http://127.0.0.1:37651", "")
+	handler, err := newMux("http://127.0.0.1:37651", "", "")
 	if err != nil {
 		t.Fatalf("new mux: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestOrchestratorProxyRejectsStateForAnotherTracker(t *testing.T) {
 }
 
 func TestIndexIncludesBuildMetadata(t *testing.T) {
-	handler, err := newMux("http://127.0.0.1:1", "http://127.0.0.1:2")
+	handler, err := newMux("http://127.0.0.1:1", "http://127.0.0.1:2", "")
 	if err != nil {
 		t.Fatalf("new mux: %v", err)
 	}
@@ -73,5 +73,42 @@ func TestIndexIncludesBuildMetadata(t *testing.T) {
 	}
 	if !strings.Contains(body, `meta name="tasq-commit" content="`) {
 		t.Fatalf("body does not contain commit metadata")
+	}
+}
+
+func TestAgentProxy(t *testing.T) {
+	const path = "/api/v1/projects/3/tasks/7"
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if r.Method != http.MethodPut || r.URL.Path != path || string(body) != "{}" {
+			t.Errorf("unexpected request: %s %s %s", r.Method, r.URL, body)
+		}
+		w.WriteHeader(http.StatusConflict)
+		_, _ = io.WriteString(w, "conflict")
+	}))
+	defer upstream.Close()
+	handler, err := newMux("http://127.0.0.1:1", "", upstream.URL+"/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodPut, "/agent"+path, strings.NewReader("{}")))
+	if response.Code != http.StatusConflict || response.Body.String() != "conflict" {
+		t.Fatalf("unexpected response: %d %s", response.Code, response.Body)
+	}
+}
+
+func TestAgentProxyUnavailable(t *testing.T) {
+	if _, err := newMux("", "", "://bad"); err == nil {
+		t.Fatal("expected an invalid origin error")
+	}
+	handler, err := newMux("http://127.0.0.1:1", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/agent/api/v1/projects/3/tasks", nil))
+	if response.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status=%d", response.Code)
 	}
 }
