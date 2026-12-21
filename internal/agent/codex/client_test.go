@@ -5,19 +5,31 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/version-1/tasq/internal/agent/tools"
 )
+
+func executor(id int64) *tools.Executor {
+	e, err := tools.New(id, "/unused", "http://localhost", true)
+	if err != nil {
+		panic(err)
+	}
+	return e
+}
 
 func setup(t *testing.T) (*Client, context.Context, func() string) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "requests")
 	t.Setenv("TASQ_TEST_CODEX", path)
 	t.Setenv("GORACE", "atexit_sleep_ms=0")
-	c := New(3*time.Second, os.Args[0], "-test.run=^TestServer$")
+	c := New(3*time.Second, "")
+	c.command = func() *exec.Cmd { return exec.Command(os.Args[0], "-test.run=^TestServer$") }
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	t.Cleanup(func() { cancel(); c.Close() })
 	return c, ctx, func() string {
@@ -32,7 +44,7 @@ func setup(t *testing.T) (*Client, context.Context, func() string) {
 func TestSession(t *testing.T) {
 	c, ctx, log := setup(t)
 	var saved string
-	r := RunRequest{AgentID: 1, Instruction: "first\nline", Bind: func(id string) error { saved = id; return nil }}
+	r := RunRequest{Tools: executor(1), AgentID: 1, Instruction: "first\nline", Bind: func(id string) error { saved = id; return nil }}
 	check := func(want string) {
 		t.Helper()
 		got, err := c.Run(ctx, r)
@@ -56,7 +68,7 @@ func TestSession(t *testing.T) {
 	r.ThreadID = saved
 	check("thread2/next")
 	requests := log()
-	if strings.Count(requests, "initialize ") != 1 || strings.Count(requests, "thread/start") != 2 || strings.Contains(requests, "thread/resume") || !strings.Contains(requests, "thread/archive thread1") {
+	if strings.Count(requests, "initialize ") != 1 || strings.Count(requests, "thread/start") != 2 || strings.Contains(requests, "thread/resume") || !strings.Contains(requests, "thread/unsubscribe thread1") {
 		t.Fatal(requests)
 	}
 }
@@ -66,9 +78,9 @@ func TestInterleaved(t *testing.T) {
 	var group sync.WaitGroup
 	for i, text := range []string{"left", "right"} {
 		group.Go(func() {
-			id := "session-" + text
+			var id string
 			var methods []string
-			got, err := c.Run(ctx, RunRequest{AgentID: int64(i + 1), ThreadID: id, Instruction: text, Notify: func(e Event) {
+			got, err := c.Run(ctx, RunRequest{Tools: executor(1), AgentID: int64(i + 1), Bind: func(v string) error { id = v; return nil }, Instruction: text, Notify: func(e Event) {
 				var params struct{ ThreadID string }
 				if json.Unmarshal(e.Params, &params) != nil || params.ThreadID != id {
 					t.Errorf("wrong event %s", e.Params)
@@ -91,12 +103,12 @@ type outcome struct {
 	err    error
 }
 
-func start(t *testing.T, c *Client, ctx context.Context, id int64, thread, text string) <-chan outcome {
+func start(t *testing.T, c *Client, ctx context.Context, id int64, text string) <-chan outcome {
 	t.Helper()
 	started := make(chan struct{}, 1)
 	done := make(chan outcome, 1)
 	go func() {
-		answer, err := c.Run(ctx, RunRequest{AgentID: id, ThreadID: thread, Instruction: text, Notify: func(e Event) {
+		answer, err := c.Run(ctx, RunRequest{Tools: executor(1), AgentID: id, Instruction: text, Notify: func(e Event) {
 			if e.Method == "turn/started" {
 				started <- struct{}{}
 			}
@@ -117,24 +129,24 @@ func TestInterrupt(t *testing.T) {
 	c, ctx, log := setup(t)
 	target, cancel := context.WithCancel(ctx)
 	defer cancel()
-	a := start(t, c, target, 1, "a", "hold")
-	b := start(t, c, ctx, 2, "b", "peer")
-	if err := c.Archive(ctx, 1, "a"); !errors.Is(err, ErrBusy) {
+	a := start(t, c, target, 1, "hold")
+	b := start(t, c, ctx, 2, "peer")
+	if err := c.Archive(ctx, 1, "thread1"); !errors.Is(err, ErrBusy) {
 		t.Fatal(err)
 	}
 	cancel()
 	if got := <-a; !errors.Is(got.err, context.Canceled) {
 		t.Fatal(got)
 	}
-	if got := <-b; got.err != nil || got.answer != "b/peer" {
+	if got := <-b; got.err != nil || got.answer != "thread2/peer" {
 		t.Fatal(got)
 	}
-	got, err := c.Run(ctx, RunRequest{AgentID: 1, ThreadID: "a", Instruction: "again"})
-	if err != nil || got != "a/again" {
+	got, err := c.Run(ctx, RunRequest{Tools: executor(1), AgentID: 1, ThreadID: "thread1", Instruction: "again"})
+	if err != nil || got != "thread1/again" {
 		t.Fatal(got, err)
 	}
 	requests := log()
-	if !strings.Contains(requests, "turn/interrupt a turn1") || strings.Count(requests, "thread/resume a") != 1 {
+	if !strings.Contains(requests, "turn/interrupt thread1 turn1") || strings.Contains(requests, "thread/resume") {
 		t.Fatal(requests)
 	}
 }
@@ -148,56 +160,55 @@ func TestCancelBeforeTurnResponse(t *testing.T) {
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
-		_, err := c.Run(target, RunRequest{AgentID: 1, ThreadID: "a", Instruction: "delay"})
+		_, err := c.Run(target, RunRequest{Tools: executor(1), AgentID: 1, Instruction: "delay"})
 		done <- err
 	}()
-	for !strings.Contains(log(), "turn/start a") {
+	for !strings.Contains(log(), "turn/start thread1") {
 		if ctx.Err() != nil {
 			t.Fatal(ctx.Err())
 		}
 		time.Sleep(time.Millisecond)
 	}
 	cancel()
-	answer, err := c.Run(ctx, RunRequest{AgentID: 2, ThreadID: "b", Instruction: "release"})
-	if err != nil || answer != "b/release" {
+	answer, err := c.Run(ctx, RunRequest{Tools: executor(1), AgentID: 2, Instruction: "release"})
+	if err != nil || answer != "thread2/release" {
 		t.Fatal(answer, err)
 	}
 	if err := <-done; !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
-	if !strings.Contains(log(), "turn/interrupt a turn1") {
+	if !strings.Contains(log(), "turn/interrupt thread1 turn1") {
 		t.Fatal(log())
 	}
 }
 
 func TestCrash(t *testing.T) {
 	c, ctx, log := setup(t)
-	a := start(t, c, ctx, 1, "a", "hold")
-	_, err := c.Run(ctx, RunRequest{AgentID: 2, ThreadID: "b", Instruction: "crash"})
+	a := start(t, c, ctx, 1, "hold")
+	_, err := c.Run(ctx, RunRequest{Tools: executor(1), AgentID: 2, Instruction: "crash"})
 	if !errors.Is(err, ErrDisconnected) {
 		t.Fatal(err)
 	}
 	if got := <-a; !errors.Is(got.err, ErrDisconnected) {
 		t.Fatal(got)
 	}
-	got, err := c.Run(ctx, RunRequest{AgentID: 1, ThreadID: "a", Instruction: "again"})
-	if err != nil || got != "a/again" {
+	got, err := c.Run(ctx, RunRequest{Tools: executor(1), AgentID: 1, ThreadID: "thread1", Instruction: "again"})
+	if !errors.Is(err, ErrThread) || got != "" {
 		t.Fatal(got, err)
 	}
-	requests := log()
-	if strings.Count(requests, "initialize ") != 2 || strings.Count(requests, "thread/resume a") != 2 || strings.Count(requests, "turn/start") != 3 {
+	if requests := log(); strings.Count(requests, "initialize ") != 2 || strings.Contains(requests, "thread/resume") || strings.Count(requests, "turn/start") != 2 {
 		t.Fatal(requests)
 	}
 }
 
 func TestClose(t *testing.T) {
 	c, ctx, _ := setup(t)
-	a := start(t, c, ctx, 1, "a", "hold")
+	a := start(t, c, ctx, 1, "hold")
 	c.Close()
 	if got := <-a; !errors.Is(got.err, ErrDisconnected) {
 		t.Fatal(got)
 	}
-	if _, err := c.Run(ctx, RunRequest{AgentID: 1}); !errors.Is(err, ErrClosed) {
+	if _, err := c.Run(ctx, RunRequest{Tools: executor(1), AgentID: 1}); !errors.Is(err, ErrClosed) {
 		t.Fatal(err)
 	}
 }
@@ -205,12 +216,56 @@ func TestClose(t *testing.T) {
 func TestFailures(t *testing.T) {
 	c, ctx, log := setup(t)
 	failure := errors.New("save failed")
-	_, err := c.Run(ctx, RunRequest{AgentID: 1, Bind: func(string) error { return failure }})
+	_, err := c.Run(ctx, RunRequest{Tools: executor(1), AgentID: 1, Bind: func(string) error { return failure }})
 	if !errors.Is(err, failure) || strings.Contains(log(), "turn/start") {
 		t.Fatal(err, log())
 	}
-	_, err = c.Run(ctx, RunRequest{AgentID: 1, Instruction: "failed"})
+	_, err = c.Run(ctx, RunRequest{Tools: executor(1), AgentID: 1, Instruction: "failed"})
 	if err == nil || err.Error() != "failed turn" {
 		t.Fatal(err)
+	}
+}
+
+func TestProjectIsolation(t *testing.T) {
+	c, ctx, log := setup(t)
+	var group sync.WaitGroup
+	var ids [2]string
+	for i := range ids {
+		group.Go(func() {
+			id := int64(i + 1)
+			answer, err := c.Run(ctx, RunRequest{AgentID: id, Tools: executor(id), Instruction: "probe", Bind: func(thread string) error { ids[i] = thread; return nil }})
+			if err != nil || answer != ids[i]+"/probe" {
+				t.Errorf("probe %q %v", answer, err)
+			}
+		})
+	}
+	group.Wait()
+	for _, r := range []RunRequest{
+		{AgentID: 1, Tools: executor(2), ThreadID: ids[0]},
+		{AgentID: 2, Tools: executor(1), ThreadID: ids[0]},
+		{AgentID: 1, Tools: executor(1), ThreadID: ids[1]},
+	} {
+		if _, err := c.Run(ctx, r); !errors.Is(err, ErrThread) {
+			t.Fatal(err)
+		}
+	}
+	if strings.Count(log(), "turn/start") != 2 {
+		t.Fatal(log())
+	}
+}
+
+func TestFailClosed(t *testing.T) {
+	for _, unsafe := range []string{"missing", "version", "environment", "network", "approval", "writable", "persistent"} {
+		t.Run(unsafe, func(t *testing.T) {
+			t.Setenv("TASQ_TEST_UNSAFE", unsafe)
+			c, ctx, log := setup(t)
+			if _, err := c.Run(ctx, RunRequest{AgentID: 1}); !errors.Is(err, tools.ErrDenied) {
+				t.Fatal(err)
+			}
+			_, err := c.Run(ctx, RunRequest{AgentID: 1, Tools: executor(1), Bind: func(string) error { t.Fatal("bound unsafe thread"); return nil }})
+			if !errors.Is(err, ErrIsolation) || strings.Contains(log(), "turn/start") {
+				t.Fatal(err, log())
+			}
+		})
 	}
 }
