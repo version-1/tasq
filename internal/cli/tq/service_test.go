@@ -402,6 +402,12 @@ func TestAgentPortAndLog(t *testing.T) {
 }
 
 func TestUpdateAddsAgentToExistingHome(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TQ_TEST_EXECUTABLE", exe)
+	installUpdateTestCLI(t, `exec "$TQ_TEST_EXECUTABLE" -test.run='^TestInstalledMigrationCLI$' -- "$@"`)
 	home := t.TempDir()
 	t.Setenv(tqconfig.EnvHome, home)
 	for _, args := range [][]string{{"migrate"}, {"migrate", "orchestrator"}} {

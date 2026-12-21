@@ -186,22 +186,36 @@ func (r defaultUpdateRunner) installedVersion(ctx context.Context) (string, erro
 	return strings.TrimSpace(string(output)), nil
 }
 
+// Migrations are embedded in the CLI. The running updater still has the old
+// schema and service definitions after the executable has been replaced.
+func (r defaultUpdateRunner) runInstalled(ctx context.Context, stdin io.Reader, args ...string) error {
+	path, err := installedTQPath()
+	if err != nil {
+		return err
+	}
+	cmd := exec.CommandContext(ctx, path, args...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, r.app.stdout, r.app.stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("%s %s: %w", path, strings.Join(args, " "), err)
+	}
+	return nil
+}
+
 func (r defaultUpdateRunner) migrate(ctx context.Context) error {
-	if err := r.app.migrateUp(ctx, r.cfg, false); err != nil {
-		return err
+	for _, args := range [][]string{{"migrate"}, {"migrate", "orchestrator"}, {"migrate", "agent"}} {
+		if err := r.runInstalled(ctx, nil, args...); err != nil {
+			return err
+		}
 	}
-	if err := r.app.migrateOrchestrator(ctx, r.cfg); err != nil {
-		return err
-	}
-	return r.app.migrateUp(ctx, r.cfg, true)
+	return nil
 }
 
 func (r defaultUpdateRunner) startServices(ctx context.Context, yes bool) error {
-	var args []string
+	args := []string{"service", "start"}
 	if yes {
-		args = []string{"-y"}
+		args = append(args, "-y")
 	}
-	return r.app.serviceStart(ctx, args, r.cfg)
+	return r.runInstalled(ctx, r.app.stdin, args...)
 }
 
 func newGHCommand(ctx context.Context, args ...string) *exec.Cmd {

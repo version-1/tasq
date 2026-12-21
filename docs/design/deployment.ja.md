@@ -73,15 +73,15 @@ Makefile は release 用に次の variables を公開します。
 
 ## Release Artifacts
 
-各 platform archive には `tq`、`issue-tracker`、`orchestrator`、`web` が含まれます。`web`
+各 platform archive には `tq`、`issue-tracker`、`orchestrator`、`agent`、`web` が含まれます。`web`
 binary は `cmd/web/frontend/dist` を embed するため、Release workflow は GoReleaser の前に frontend production
 build を実行する必要があります。
 
-`make install-tq` と `make install-tq-prerelease` はどちらも `scripts/install.sh` に委譲します。`TQ_INSTALL_NAME` を使う `tq` は公開 install directory に、固定名のサービス実行ファイルは `$TQ_HOME/system/bin` に install します。Make target は認証済み download を維持するために `gh` を使い、standalone installer は既定で curl を使います。`tq service start` はこの管理 directory の3サービスだけを起動し、sibling binary、`PATH`、source tree は探索しません。
+`make install-tq` と `make install-tq-prerelease` はどちらも `scripts/install.sh` に委譲します。`TQ_INSTALL_NAME` を使う `tq` は公開 install directory に、固定名のサービス実行ファイルは `$TQ_HOME/system/bin` に install します。Make target は認証済み download を維持するために `gh` を使い、standalone installer は既定で curl を使います。`tq service start` はこの管理 directory の4サービスだけを起動し、sibling binary、`PATH`、source tree は探索しません。
 
-インストール済みのユーザーは `tq update` を実行すると、最新の formal release を固定のユーザーインストール先へ
-install し、ローカル migration を適用して services を再起動できます。`tq update --tag <tag>` は release
-tag と prerelease tag の両方を受け付け、特定の tag を install します。
+実行中の更新プロセスには旧版のマイグレーションが埋め込まれています。インストール後は `~/.local/bin/tq` を直接呼び出し、`migrate`、`migrate orchestrator`、`migrate agent`、`service start` の順で実行します。各コマンドは同じ `TQ_HOME` を引き継ぎます。更新時に指定した `-y` はサービス起動にも渡します。移行に失敗すると、サービスを停止したまま更新を中断します。
+
+`tq update` は既定で最新の正式版を選択します。`--tag` で4サービスを含む互換性のある正式版またはプレリリースを指定できます。
 
 ## Failure Handling
 
