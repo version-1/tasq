@@ -1,6 +1,6 @@
 # Agent management and execution
 
-The planned fourth service, `agent`, owns its SQLite database, scheduler, local
+The standalone service `agent` owns its SQLite database, scheduler, local
 management HTTP listener and shared Codex app-server. Issue Tracker owns Projects
 and issues. Orchestrator retains its separate Symphony lifecycle and run history.
 Web and the operator CLI resolve Project keys to numeric IDs and use the
@@ -12,6 +12,33 @@ all target and related IDs before allowing Project reads, issue reads, creation
 and edits, and comment reads and posts. Fail closed if ownership cannot be
 verified. Do not expose management HTTP, Agent commands, raw API, arbitrary
 arguments, files, endpoint overrides, deletion or configuration changes.
+
+## Running the service
+
+For development, use the same `TQ_HOME` for migration and startup. Put
+`codex` on PATH and provision the trusted provider configuration and credentials
+in `$TQ_HOME/system/agent-codex`. Use the directory containing `tqdev` below.
+
+```sh
+tqdev migrate agent
+go run -ldflags="-X github.com/version-1/tasq/internal/config.defaultHomeProfile=dev" ./cmd/agent -bin-dir /absolute/bin
+```
+
+| Flag | Default | Constraint |
+| --- | --- | --- |
+| `-addr` | `127.0.0.1:37654` | Loopback IP and nonzero port |
+| `-tracker-url` | `http://127.0.0.1:37651` | HTTP(S) origin without credentials |
+| `-bin-dir` | Agent executable directory | Absolute directory containing the profile's CLI |
+| `-limit` | `10` | Positive concurrent Run count |
+| `-timeout` | `30m` | Positive Go duration per turn |
+| `-model` | `gpt-5.4` | Start with an ASCII letter or digit, then letters, digits, dots, underscores or hyphens |
+| `-reasoning-effort` | `medium` | `none`, `minimal`, `low`, `medium`, `high`, `xhigh` |
+
+Set `TQ_AGENT_URL=http://127.0.0.1:37654` for management clients. The service
+locks `system/data/agent.sqlite.lock` and binds the port before recovery.
+It serves requests after recovery and starts the shared app-server on demand.
+Project checks time out after five seconds. A CLI failure returns 500 before
+mutation. SIGINT and SIGTERM stop admission, interrupt turns and reap the child.
 
 ## AI tool permissions
 

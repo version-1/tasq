@@ -53,9 +53,22 @@ func (e *Executor) read(ctx context.Context, out any, args ...string) error {
 	return nil
 }
 
-// Only return the owner's public fields. The CLI resolves --project by
-// first matching key, so ambiguous keys must also fail closed.
+// ProjectExists distinguishes a missing Project from a failed CLI lookup.
+func (e *Executor) ProjectExists(ctx context.Context) (bool, error) {
+	p, err := e.lookup(ctx)
+	return p.ID != 0, err
+}
+
 func (e *Executor) owner(ctx context.Context) (project, error) {
+	p, err := e.lookup(ctx)
+	if err != nil || p.ID == 0 {
+		return project{}, ErrDenied
+	}
+	return p, nil
+}
+
+// The CLI resolves --project by first matching key, so ambiguous keys fail closed.
+func (e *Executor) lookup(ctx context.Context) (project, error) {
 	var projects []project
 	if err := e.read(ctx, &projects, "project", "list"); err != nil {
 		return project{}, err
@@ -63,7 +76,7 @@ func (e *Executor) owner(ctx context.Context) (project, error) {
 	var p project
 	keys := map[string]bool{}
 	for _, candidate := range projects {
-		if keys[candidate.Key] {
+		if candidate.ID <= 0 || keys[candidate.Key] {
 			return project{}, ErrDenied
 		}
 		keys[candidate.Key] = true
@@ -74,7 +87,13 @@ func (e *Executor) owner(ctx context.Context) (project, error) {
 			p = candidate
 		}
 	}
-	if _, err := entity.NormalizeUpdateProject(entity.UpdateProjectInput{Key: &p.Key}); err != nil || p.ID <= 0 {
+	if projects == nil {
+		return project{}, ErrDenied
+	}
+	if p.ID == 0 {
+		return project{}, nil
+	}
+	if _, err := entity.NormalizeUpdateProject(entity.UpdateProjectInput{Key: &p.Key}); err != nil {
 		return project{}, ErrDenied
 	}
 	return p, nil
