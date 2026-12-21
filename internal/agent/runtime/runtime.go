@@ -233,6 +233,10 @@ func (r *Runtime) finish(ctx context.Context, t *turn, answer string, err error)
 	r.signal()
 }
 
+func (r *Runtime) CancelQueued(ctx context.Context, project, task, id int64) (store.Run, error) {
+	return r.queue.CancelQueued(ctx, project, task, id)
+}
+
 // Cancel waits for the Runner to stop before releasing the execution slot.
 func (r *Runtime) Cancel(ctx context.Context, project, task, id int64) (store.Run, error) {
 	r.mu.Lock()
