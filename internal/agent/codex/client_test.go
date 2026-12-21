@@ -58,16 +58,20 @@ func TestSession(t *testing.T) {
 	}
 	r.ThreadID = saved
 	r.Instruction = "next"
+	r.Model, r.ReasoningEffort = "test-model", "high"
 	check("thread1/next")
 	old := saved
 	r.ThreadID = ""
 	check("thread2/next")
-	if err := c.Archive(ctx, 1, old); err != nil {
+	if err := c.Dispose(ctx, old); err != nil {
 		t.Fatal(err)
 	}
 	r.ThreadID = saved
 	check("thread2/next")
 	requests := log()
+	if strings.Count(requests, "settings test-model high") != 3 {
+		t.Fatal(requests)
+	}
 	if strings.Count(requests, "initialize ") != 1 || strings.Count(requests, "thread/start") != 2 || strings.Contains(requests, "thread/resume") || !strings.Contains(requests, "thread/unsubscribe thread1") {
 		t.Fatal(requests)
 	}
