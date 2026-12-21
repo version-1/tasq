@@ -55,7 +55,7 @@ func (a app) routeAgent(ctx context.Context, args []string, cfg config) error {
 		}
 		cmd.values.Instruction = string(data)
 	}
-	project, err := a.client.projectByKey(ctx, cmd.project)
+	project, err := a.projectByKey(ctx, cmd.project)
 	if err != nil {
 		return err
 	}
