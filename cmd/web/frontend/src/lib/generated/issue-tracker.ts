@@ -664,6 +664,8 @@ export interface Comment {
   author: string;
   type: CommentType;
   body: string;
+  /** Optional Markdown preserved verbatim. Empty details are omitted from responses. */
+  details?: string;
   createdAt: string;
 }
 
@@ -717,6 +719,8 @@ export interface CreateCommentInput {
    * @maxLength 10000
    */
   body: string;
+  /** Optional Markdown preserved verbatim. Empty details are omitted from responses. */
+  details?: string;
 }
 
 export interface UpdateCommentInput {
@@ -3570,6 +3574,60 @@ export const postApiV1IssuesIssueIdComments = async (issueId: number,
 
   const data: postApiV1IssuesIssueIdCommentsResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as postApiV1IssuesIssueIdCommentsResponse
+}
+
+
+
+/**
+ * @summary Get a comment.
+ */
+export type getApiV1CommentsIdResponse200 = {
+  data: CommentResponse
+  status: 200
+}
+
+export type getApiV1CommentsIdResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getApiV1CommentsIdResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getApiV1CommentsIdResponseSuccess = (getApiV1CommentsIdResponse200) & {
+  headers: Headers;
+};
+export type getApiV1CommentsIdResponseError = (getApiV1CommentsIdResponse400 | getApiV1CommentsIdResponse404) & {
+  headers: Headers;
+};
+
+export type getApiV1CommentsIdResponse = (getApiV1CommentsIdResponseSuccess | getApiV1CommentsIdResponseError)
+
+export const getGetApiV1CommentsIdUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/comments/${id}`
+}
+
+export const getApiV1CommentsId = async (id: number, options?: RequestInit): Promise<getApiV1CommentsIdResponse> => {
+
+  const res = await fetch(getGetApiV1CommentsIdUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getApiV1CommentsIdResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getApiV1CommentsIdResponse
 }
 
 

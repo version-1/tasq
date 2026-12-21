@@ -82,8 +82,10 @@ Document types are `reference_document` and `work_report`. Documents are separat
 
 | Command | Purpose |
 | --- | --- |
-| `tq comment add <issue-id> --body <body>` | Add a comment. |
+| `tq comment add <issue-id> --body <body> [--details <markdown>]` | Add a comment. |
 | `tq comment list <issue-id>` | List comments for an issue. |
+
+For any comment type, use `--details` to store Markdown separately from the required `--body`. Line breaks and code fences are preserved. Read the details with `tq --output json comment list <issue-id>`.
 
 `comment add` accepts `--type` (`general` by default; allowed values are
 `progress`, `blocker`, `handoff`, and `general`), `--author` (resolved from
