@@ -85,6 +85,17 @@ with a final answer, `failed` with an error, `cancelled`, `timed_out` or
 Cancellation and timeout keep the Session. Commit the first terminal outcome
 and release its slot once. Ignore late events. No automatic retry.
 
+## Shared Codex process
+
+Use one `internal/agent/codex.Client` per service. Pass the Session's saved
+thread ID on each Run and persist a new ID through `Bind` before the first
+turn. A live connection reuses loaded threads. A disconnect fails outstanding
+calls. The next Run starts a new process and resumes by saved ID.
+
+After reset, pass an empty ID even while disposal is pending. The disposal
+worker calls `Archive` with the detached ID. Codex `thread/archive` can retain
+rollout files, so reset prevents reuse without guaranteeing physical erasure.
+
 ## Recovery before accepting requests
 
 Capture a startup cutoff. Mark running work `interrupted`, restore queued work
