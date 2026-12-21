@@ -162,6 +162,23 @@ This section is the single index of repository documentation. Do not duplicate t
 - Run `make dev-gh-login` once to authenticate GitHub CLI, configure Git to use `gh` as its HTTPS credential helper, and persist credentials in the `gh-config` Docker volume. Use an HTTPS Git remote for pushes from the dev container.
 - Use `make dev-codex-status` and `make dev-gh-status` to confirm the dev container is authenticated before running agent workflows that need Codex or GitHub access.
 
+## Agent integration test
+
+Read [Agent tasks across CLI and Web](site/docs/guides/agent-tasks.md).
+From a user shell at the repository root, use Python 3.10+ and a matching
+four-service development installation with `tqdev` on PATH.
+
+```sh
+python3 scripts/agent-smoke.py ~/.tasq-dev/system/bin
+```
+
+The argument locates the four service binaries. The test copies them into a
+temporary home under `.tmp`, runs migrations, uses a Codex stub and exercises
+the Web proxy over loopback. It checks two projects, cancellation, session reset,
+deletion and recovery with all ten slots occupied. It stops the temporary services
+on exit. Use the frontend tests for browser controls. A 503 on the first task
+request means the Web launcher needs checking, even when service status is green.
+
 ## tq CLI
 
 The user-facing [CLI Reference](site/docs/reference/cli-reference.md) is the
