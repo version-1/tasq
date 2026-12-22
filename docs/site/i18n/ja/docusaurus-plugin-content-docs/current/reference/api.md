@@ -32,7 +32,11 @@ Issue Tracker は利用者向けの Tasq API です。プロジェクト、課�
 | `POST` | `/api/v1/projects` | project を作成します。 |
 | `GET` | `/api/v1/projects/{id}` | project を読みます。 |
 | `PATCH` | `/api/v1/projects/{id}` | project を更新します。 |
-| `DELETE` | `/api/v1/projects/{id}` | [プロジェクトと関連データを完全に削除します](#project-deletion)。 |
+| `GET`, `PATCH` | `/api/v1/settings` | 全体設定を取得・更新します。 |
+| `GET`, `PATCH` | `/api/v1/projects/{id}/settings` | プロジェクト設定を取得・更新します。 |
+| `POST` | `/api/v1/projects/{id}/migrate` | 移行内容を確認するか、移行を要求します。 |
+| `POST` | `/api/v1/projects/{id}/operations` | 管理対象のプロジェクトに操作を要求します。 |
+| `DELETE` | `/api/v1/projects/{id}` | [旧形式のプロジェクトを削除します](#project-deletion)。 |
 | `GET` | `/api/v1/projects/{id}/workflow` | stored workflow override を読みます。 |
 | `PUT` | `/api/v1/projects/{id}/workflow` | workflow override を保存します。 |
 | `DELETE` | `/api/v1/projects/{id}/workflow` | workflow override を削除します。 |
@@ -100,9 +104,11 @@ change request は、後続のエージェント実行で対応する追加作�
 
 ## プロジェクトの削除 {#project-deletion}
 
+管理対象のプロジェクトを直接削除すると `409`（`projects.delete.managed`）が返ります。まず `tq project remove KEY` でアーカイブします。完全に削除する場合に限り `tq project purge KEY` を使います。以下は旧形式のプロジェクトに適用されます。
+
 `DELETE /api/v1/projects/{id}` はプロジェクトと、その配下の課題、課題間の依存関係、コメント、添付ファイルの記録と Issue Tracker のホーム配下にある添付ファイル本体、保存済みのワークフロー上書き設定を完全に削除します。登録先のディレクトリと Git の作業ツリーは変更しません。成功時は本文なしの `204` を返します。
 
-v0.5.2 では Issue Tracker とオーケストレーターを同時に更新し、起動前に `tq migrate` を実行してください。両サービスでファイルロックが使える同じ `$TQ_HOME/system` を共有します。
+両サービスでファイルロックが使える同じ `$TQ_HOME/system` を共有します。
 両サービスのデータベースは組み合わせを維持してください。別の Issue Tracker に切り替えると、同じ課題 ID の無関係な実行履歴が削除されるおそれがあります。
 
 プロジェクトの使用中は `409`（`projects.delete.running_runs`）を返します。実行終了後に再試行してください。Issue Tracker は削除と同じトランザクションで削除済みの課題 ID を記録します。オーケストレーターは再起動後も含め、次にポーリングが成功したときに該当する実行データを削除します。

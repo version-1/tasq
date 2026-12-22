@@ -36,6 +36,8 @@ versioned docs and link to them from `AGENTS.md`.
 
 ## 2. Maintain Codex Configuration
 
+For managed projects, the Orchestrator sets permissions per run. See [Minimal Codex Permissions](../getting-started/setup-guide.md#minimal-codex-permissions). The manual configuration below applies only when launching Codex directly outside Tasq.
+
 Codex autonomy depends on local configuration as much as repository
 instructions. Keep `~/.codex/config.toml` current when you add a Tasq checkout,
 create a long-lived worktree, or introduce a toolchain that writes outside the
@@ -77,11 +79,7 @@ writable_roots = [
 ]
 ```
 
-For current Codex permissions, prefer a named profile so the same filesystem
-rules can be reused across sessions. Start from the
-[Minimal Codex Permissions](../getting-started/setup-guide.md#minimal-codex-permissions)
-profile in the Setup Guide, then add one `workspace_roots` entry per cache
-directory your workflow writes to:
+In a manual profile, add only required cache directories to `workspace_roots`.
 
 ```toml
 # ~/.codex/config.toml
@@ -103,11 +101,7 @@ workflow. Common examples include npm, pnpm, Go, Cargo, Gradle, Maven, Python
 package caches, and SDK-specific cache directories. Keep the paths narrow:
 grant the exact cache directory instead of the whole home directory.
 
-Tasq uses Git worktrees for agent work. When you add a project to Tasq, also
-allow writes to that project's root `.git` path. A worktree checkout can store
-its Git metadata as a file that points back to the root repository, and Codex
-may need write access to the root `.git` directory for branch, commit, stash,
-and worktree operations.
+For a managed run, the Orchestrator grants access to the required Git metadata. Keep the original checkout and sibling worktrees outside the write scope.
 
 ## 3. Allow Routine Local Commands
 
@@ -211,7 +205,7 @@ codex execpolicy check --pretty \
 
 For larger tasks, give Codex both a clear task goal and a documented path for
 the work. The prompt should define the outcome for the current run, while
-`WORKFLOW.md` should describe the repeatable steps an agent follows in the
+`AGENTS.md` should describe the repeatable steps an agent follows in the
 repository.
 
 Use the task goal to state:
@@ -222,7 +216,7 @@ Use the task goal to state:
 - Required tests or docs build commands.
 - Whether Codex should commit, push, or create a PR.
 
-Use `WORKFLOW.md` to make the agent route explicit:
+Use `AGENTS.md` to make the agent route explicit:
 
 - How to inspect the current state before editing.
 - Which implementation steps to take, in order.
@@ -230,10 +224,7 @@ Use `WORKFLOW.md` to make the agent route explicit:
 - Which actions require human approval.
 - What to do when the expected route is blocked.
 
-Keep `WORKFLOW.md` close to the work it governs. A repository-wide workflow can
-live at the root, while a product area or package can have a narrower workflow
-document beside its code. Link the relevant workflow from `AGENTS.md` when the
-agent should always consider it.
+Manage the prompt and hooks for managed runs in [Workflow Configuration](./workflow-configuration).
 
 If the task is long-running, ask Codex to keep a goal and update it as work
 progresses. The combination of a clear task goal and an explicit workflow path

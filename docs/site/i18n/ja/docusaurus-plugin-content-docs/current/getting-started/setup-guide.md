@@ -35,93 +35,56 @@ CI/CD authentication の詳細は、公式の
 エージェントがタスクを確認したり、進捗を更新したり、作業を戻す前にメモを残したりする
 ときの迷いを減らせます。
 
-Tasq をインストールする手順は [インストール](./install) を参照してください。
-コマンドの挙動と API 解決の詳細は [tq CLI](./concepts/tq-cli) を参照してください。
+Tasq をインストールする手順は [インストール](./install.md) を参照してください。
+コマンドの挙動と API 解決の詳細は [tq CLI](./concepts/tq-cli.md) を参照してください。
 
-## Project workflow を追加する
+## Managed Project を登録する
 
-repository root に `WORKFLOW.md` を追加し、その project の Tasq タスクでエージェントが
-たどる作業手順を明確にします。内容は運用に直結するものに絞ります。issue の確認方法、
-変更の進め方、検証コマンド、どの時点で作業を戻すかを書いてください。
+正式版の `tq config` でホームディレクトリ（既定は `~/.tasq`）と設定ファイルの場所を確認します。
 
-例:
-
-```md
-# WORKFLOW.md
-
-## Task Intake
-
-1. Run `tq issue get <issue-id>` and read the title, description, comments, and
-   attachments before editing files.
-2. Run `git status --short` and inspect the current branch.
-3. Restate the goal, scope, and verification commands before making changes.
-
-## Implementation
-
-1. Keep changes scoped to the issue.
-2. Update tests or documentation when behavior or setup instructions change.
-3. Add progress comments with `tq comment add <issue-id> --type progress` when
-   the task takes more than one focused step.
-
-## Verification
-
-1. Run the smallest relevant tests first.
-2. For docs-site changes, run `npm run build` from `docs/site`.
-3. Report any command that could not be run and why.
-
-## Handoff
-
-1. Move the issue to review only after verification passes.
-2. Summarize changed files, verification results, and remaining risks.
-3. If requested, create a pull request and link it from the issue comments.
-```
-
-workflow を repository と一緒に管理する場合は、`WORKFLOW.md` を project に commit
-します。machine-local な override が必要な場合は、Tasq に保存します。
+同じプロファイルでトラッカーと Orchestrator を起動します。Orchestrator の実行ユーザーが SSH または HTTPS で対話なしに fetch できることを確認します。認証情報はホストの SSH エージェントや認証ヘルパーで管理し、URL にトークンを含めないでください。
 
 ```sh
-tq workflow add --project tasq-demo --file WORKFLOW.md
-tq workflow show --project tasq-demo
+tq migrate
+tq service start
+tq migrate orchestrator
+tq orchestrator start
+tq project add git@example.org:team/demo.git --slug demo --base main
+tq project status demo
 ```
 
-解決順序と override の挙動は
-[Workflow Configuration](../guides/workflow-configuration) を参照してください。
+URL とブランチを実際の値に置き換えます。代わりに作業ディレクトリで `tq project add .` を実行すると、Tasq は `origin` だけを参照します。slug の既定値はリポジトリ名で、登録後は変更できません。`--base` を省略するとリモートの既定ブランチを使います。
+
+`project status` で `pending` → `cloning` → `ready` の順に進むことを確認します。Issue を実行できるのは `ready` のときだけです。`failed` の場合は理由を確認し、アクセスの問題を解消して `tq project retry demo` を実行します。Web UI ではプロジェクト追加時に Git URL を入力し、プロジェクト設定で状態確認や再試行ができます。
+
+## 既存プロジェクトを移行する
+
+先に旧ワーカーを停止します。元の作業ディレクトリがあるホストで `legacy` を対象のキーに置き換え、1 行目だけを実行して警告を確認してから進めます。
+
+```sh
+tq project migrate --dry-run --project legacy
+tq project migrate --project legacy
+tq project status legacy
+tq issue list --project legacy
+```
+
+ID、Issue、コメント、履歴を移行前の記録と照合します。変換対象は DB に保存したワークフロー設定だけで、変換できない項目は警告に表示されます。旧 worktree はそのまま残ります。未コミット・未プッシュ の作業は転送されないため、必要な変更は別途保存して push してください。origin がない場合は修正して再移行し、clone 失敗時は `project retry` を使います。
 
 <a id="最小限の-codex-権限設定"></a>
 
 ## 最小限の Codex 権限設定 {#minimal-codex-permissions}
 
-自律実行の詳細なセットアップは
-[Codex 自律実行セットアップ](../guides/codex-autonomy-setup)にまとめます。この
-セットアップガイドでは、Tasq checkout を信頼し、checkout とリポジトリの Git
-metadata に workspace-write access を与える最小限の `~/.codex/config.toml` 例だけを
-示します。
+Orchestrator は既定でホーム配下に `projects/demo/repo.git` と `projects/demo/worktrees/issue-<id>` を作成します。書き込み先は対象 Issue の worktree、必要な Git 管理領域に限定します。別 Issue の worktree、サービスの DB、元の 作業ディレクトリ に書き込み権限を追加しないでください。Git の参照とオブジェクトは共有するため、信頼できるリポジトリと hooks を使います。
 
-```toml
-# ~/.codex/config.toml
+リポジトリの指示は `AGENTS.md` に記載します。管理対象のプロジェクトでは `WORKFLOW.md` を読みません。設定は項目ごとに既定値、グローバル設定、プロジェクト設定の順に上書きし、`null` で継承に戻せます。hook 失敗時の挙動と再試行は[ワークフロー設定](../guides/workflow-configuration.md)を参照してください。
 
-default_permissions = "tasq_workspace"
-
-[projects."/Users/YOU/src/tasq"]
-trust_level = "trusted"
-
-[permissions.tasq_workspace]
-description = "Tasq checkout with Git metadata writes enabled."
-extends = ":workspace"
-
-[permissions.tasq_workspace.filesystem.":workspace_roots"]
-"." = "write"
-
-[permissions.tasq_workspace.workspace_roots]
-"/Users/YOU/src/tasq" = true
-"/Users/YOU/src/tasq/.git" = true
+```sh
+tq project settings --global
+tq project settings --project demo --patch '{"max_concurrent_agents":2}'
+tq project sync demo
 ```
 
-ローカル checkout に合わせて、正確な絶対パスを指定してください。追加の worktree、
-cache directories、SDK tool directories からエージェントを実行する場合は、その
-ワークフローに必要な path だけを追加します。worktree、cache writes、command
-rules、復旧経路を含む完全なチェックリストは
-[Codex 自律実行セットアップ](../guides/codex-autonomy-setup)を参照してください。
+sync は最新の参照を取得します。Issue の再開時には既存の worktree を rebase せず再利用します。**Managed 移行済み**なら `tq project remove demo` でアーカイブし、`tq project restore demo` で再準備できます。未移行の場合は remove でデータが削除されます。アーカイブ後、ローカルデータと履歴を完全に削除する場合に限り `tq project purge demo` を使います。未コミット・未プッシュ の作業があると削除は保留されます。要求後に状態を確認してください。リモートは変更されません。
 
 <a id="コマンド権限のカバレッジを確認する"></a>
 
@@ -141,7 +104,7 @@ python "${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-installer/scripts/insta
 ```
 
 次に、プロジェクトで使う Rules ファイルに対して `tasq-permission-check` を実行するよう
-Codex に依頼してください。Tasq checkout 内で直接確認する場合は、次を実行します。
+Codex に依頼してください。Tasq 作業ディレクトリ 内で直接確認する場合は、次を実行します。
 
 ```sh
 bash .agents/skills/tasq-permission-check/scripts/check-execpolicy.sh \

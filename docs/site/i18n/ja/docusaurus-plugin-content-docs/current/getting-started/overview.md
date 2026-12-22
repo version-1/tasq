@@ -7,9 +7,13 @@ sidebar_position: 1
 
 # 概要
 
-Tasq は、Claude Code、Codex などの AI coding agent で複数の実装タスクを並列実行するための task manager です。
+## v0.6.0 · Managed Projects
 
-タスクごとに独立した workspace を作成し、task registration、agent execution、state management、review、integration までの workflow を支援します。
+Git のリモートを一度登録すると、Tasq がクローンを管理し、課題ごとに独立した作業ツリーを用意します。課題を再開するときは前回の作業を引き継げます。
+
+- 初めて使う場合は[リポジトリを登録](setup-guide.md)し、状態が `ready` になるまで待ちます。
+- v0.5.3 から更新する場合は、課題を実行する前に[既存プロジェクトを移行](../guides/update-tasq.md#managed-projects)します。
+- [プロンプトとフックの設定](../guides/workflow-configuration.md)や[アーカイブと復元](../reference/cli-reference.md)の手順も確認できます。
 
 <video src="/tasq/video/tasq-intro.mp4" controls width="100%">
   <a href="/tasq/video/tasq-intro.mp4">Tasq の紹介動画を見る。</a>

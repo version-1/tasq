@@ -39,8 +39,4 @@ flowchart TD
 
 ## 主な操作面
 
-`tq issue`、`tq artifact`、`tq comment` は Issue Tracker のデータに対して動作します。`tq project` は
-repositories を登録し、workflow setup を validate します。`tq workflow` は project
-workflow overrides を管理します。`tq service`、`tq logs`、`tq migrate` は local
-runtime state に対して動作します。`tq web` は services が起動している状態で local
-Web UI を開きます。
+`tq issue`、`tq artifact`、`tq comment` で課題のデータを操作します。`tq project` でリモートの登録、準備状況の確認、設定の変更ができます。`tq workflow` は旧形式の設定を扱います。ローカルサービスの管理には `tq service`、`tq logs`、`tq migrate` を使います。起動済みの Web UI は `tq web` で開けます。

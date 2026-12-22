@@ -6,61 +6,25 @@ sidebar_position: 1
 
 # Workflow Configuration
 
-## どのワークフローが適用されるか
-
-Tasq は課題を割り当てるたびに、そのプロジェクトのワークフローを次の順で探します。最初に見つかったものを使い、複数の設定を組み合わせることはありません。
-
-1. `file` — 登録したリポジトリのルートにある `WORKFLOW.md`
-2. `db` — データベースに保存したプロジェクト固有の上書き設定
-3. `global` — Tasq のホームにある `WORKFLOW.md`（既定では `~/.tasq/WORKFLOW.md`、`TQ_HOME` を設定した場合は `$TQ_HOME/WORKFLOW.md`）
-
-選択したワークフローへの変更は次回の割り当てから反映されます。実行中のエージェントは開始時の設定を使い続けます。
-
-## リポジトリで設定する
-
-次の例をリポジトリのルートに `WORKFLOW.md` として保存します。2 行の `---` で囲んだ YAML でフックを設定し、その下の Markdown にエージェント向けのプロンプトテンプレートを書きます。
-
-```yaml
----
-hooks:
-  before_run: |
-    echo "Preparing workspace"
-  timeout_ms: 30000
----
-Work on issue {{ issue.id }}: {{ issue.title }}.
-Run the relevant tests and summarize the results.
-```
-
-この例では、各試行の前に課題のワークスペースで `Preparing workspace` を出力します。タイムアウトはフックごとに 30 秒です。`before_run` が失敗するかタイムアウトすると、その試行を中止します。プロンプトを生成するときに、Tasq が課題の ID とタイトルを埋め込みます。
-
-`demo` をプロジェクトキーに置き換えて、選択されたワークフローを確認します。
+Managed Project の実行設定は項目ごとに組み込みの既定値、DB の全体設定、プロジェクト設定の順で適用します。次の実行から変更が反映されます。実行中のエージェントは開始時の設定を使います。
 
 ```sh
-tq workflow show --project demo
+tq project settings --global
+tq project settings --project demo
+tq project settings --project demo --patch '{"before_run":"./scripts/prepare","hook_timeout_ms":30000}'
 ```
 
-先頭に `# Source: file` とリポジトリ内のファイルのパスが表示され、その後にファイルの内容が続きます。
+`null` で上位の設定を継承し、空文字列で hook を無効にします。全体とプロジェクトの両方の同時実行数の上限が適用されます。
 
-## プロジェクト固有の上書き設定を保存する
+## フック
 
-リポジトリに `WORKFLOW.md` がない場合は、上の例を `local-workflow.md` として保存し、次のコマンドを実行します。
+フックは課題の作業ツリーで最小限の環境変数を使って実行します。必要な環境は各スクリプトで準備してください。シェルの export は後続プロセスには引き継がれません。macOS では Seatbelt、Linux では Bubblewrap が必要です。
 
-```sh
-tq workflow add --project demo --file local-workflow.md
-tq workflow show --project demo
-```
+- `after_create` は新規作成・再作成時に実行します。失敗した初期化は同じ作業ツリーで再試行します。正常に初期化した作業ツリーの再利用時は実行しません。
+- `before_run` は再開時にも実行します。失敗すると起動を見送り、次のポーリングから再試行します。
+- `after_run` と自動・手動削除時の `before_remove` の失敗は警告として記録します。削除前には変更の有無を再確認します。
+- タイムアウトも失敗と同じ扱いです。再試行しても安全なスクリプトを用意してください。
 
-出力の先頭に `# Source: db` と表示されます。後からリポジトリに `WORKFLOW.md` を追加すると、そのファイルが優先されます。保存した上書き設定を削除するには `tq workflow remove --project demo` を実行します。リポジトリにファイルがなければ、削除後の `workflow show` にはホームのファイルがある場合は `# Source: global`、ない場合は `workflow not found` と表示されます。
+## 旧設定
 
-## フックの実行と失敗時の挙動
-
-Tasq は課題のワークスペースを作業ディレクトリとして、各フックを `bash -lc` で実行します。`hooks.timeout_ms` にはミリ秒単位で正の整数を指定します。既定値は 60,000 ミリ秒です。0 や負の値を指定すると設定の検証に失敗します。
-
-タイムアウトはスクリプトの失敗と同じ扱いです。
-
-| フック | 実行のタイミング | 失敗またはタイムアウト時の処理 |
-| --- | --- | --- |
-| `after_create` | ワークスペースを新規作成したときのみ | 作成を中止し、作成途中のワークスペースのディレクトリを削除します。 |
-| `before_run` | 各試行でエージェントを起動する前 | エージェントを起動せず、今回の試行を中止します。 |
-| `after_run` | 各試行の終了後 | 警告を記録し、試行結果はそのままにします。 |
-| `before_remove` | ワークスペースのディレクトリが存在する場合、削除する前 | 警告を記録し、削除処理を続けます。 |
+`WORKFLOW.md` は自動生成、読み込み、同期の対象外です。登録時に `.gitignore` や `AGENTS.md` を変更しません。既存の `AGENTS.md` は引き続き利用できます。移行前の DB 設定は保持され、`tq workflow show --project demo` で確認できます。未移行のプロジェクトには実行を割り当てません。

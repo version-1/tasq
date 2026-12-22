@@ -62,36 +62,7 @@ tq project add . --slug tasq-todo
 tq project status tasq-todo
 ```
 
-### Minimal Permission Setup
-
-Before queuing work, allow Codex to write to this tutorial repository and its
-Git metadata. This profile follows the same shape as the
-[Minimal Codex Permissions](setup-guide.md#minimal-codex-permissions) example,
-scoped to this tutorial checkout. Add the following to
-`~/.codex/config.toml`, replacing `/absolute/path/to/tasq-todo` with the path
-of your clone.
-
-```toml
-[projects."/absolute/path/to/tasq-todo"]
-trust_level = "trusted"
-
-default_permissions = "tasq_todo"
-
-[permissions.tasq_todo]
-description = "Allow Codex to work in the Tasq tutorial repository."
-extends = ":workspace"
-
-[permissions.tasq_todo.filesystem.":workspace_roots"]
-"." = "write"
-
-[permissions.tasq_todo.workspace_roots]
-"/absolute/path/to/tasq-todo" = true
-"/absolute/path/to/tasq-todo/.git" = true
-```
-
-This is the smallest setup for the tutorial checkout. Add only the specific
-tool cache directories that your workflow needs; see [Codex Autonomy Setup](../guides/codex-autonomy-setup.md)
-for command permissions and broader configurations.
+Review [worktree permissions](setup-guide.md#minimal-codex-permissions) before queuing work.
 
 ### Allow Tutorial Commands with Rules
 
@@ -132,26 +103,9 @@ as a reference for selecting commands. After configuring the Rules, follow
 [Verify Command Permission Coverage](setup-guide.md#verify-command-permission-coverage)
 to check the complete Tasq lifecycle before queuing the tutorial work.
 
-## 2. Understand `WORKFLOW.md`
+## 2. Check inherited settings
 
-`WORKFLOW.md` is the project-level contract that tells Tasq and its agents how
-to run work in that repository. It combines runtime settings with the task
-instructions given to the agent.
-
-The [tasq-todo `WORKFLOW.md`](https://github.com/version-1/tasq-todo/blob/main/WORKFLOW.md)
-demonstrates both parts:
-
-- Its front matter configures polling, the `.worktrees/agents` workspace root,
-  agent limits, and the Codex app-server command.
-- Its body gives every agent the issue title, description, and a required flow:
-  inspect scope, create an isolated branch or worktree, make a focused change,
-  verify it, create a pull request, leave a handoff comment, and move the issue
-  to `review`.
-
-Copy this file into your own project as a starting point, then replace commands,
-test expectations, and workspace settings with ones that fit your repository.
-Use [Workflow Configuration](../guides/workflow-configuration.md) for
-workflow resolution and override details.
+Run `tq project settings --project tasq-todo` to review the effective prompt and hooks. See [Workflow Configuration](../guides/workflow-configuration.md) before overriding them.
 
 ## 3. Plan Work and Create an Issue
 
