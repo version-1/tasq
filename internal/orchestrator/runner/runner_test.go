@@ -412,7 +412,7 @@ while IFS= read -r line; do
       ;;
     4)
       echo '{"id":3,"result":{"turn":{"id":"turn-1"}}}'
-      echo '{"id":99,"method":"item/fileChange/requestApproval","params":{"threadId":"thread-1","turnId":"turn-1","itemId":"change-1","reason":"needs approval","startedAtMs":1}}'
+      echo '{"id":99,"method":"item/fileChange/requestApproval","params":{"threadId":"thread-1","turnId":"turn-1","itemId":"change-1","reason":"needs approval `+strings.Repeat("a", 4100)+` end","startedAtMs":1}}'
       ;;
     5)
       case "$line" in
@@ -453,6 +453,9 @@ done
 	}
 	if !strings.Contains(result.Error, "approval_required") || !strings.Contains(result.Error, "item/fileChange/requestApproval") || !strings.Contains(result.Error, "needs approval") {
 		t.Fatalf("error = %q", result.Error)
+	}
+	if !strings.Contains(result.Error, "... truncated") || !strings.Contains(result.FailureReportReason, " end") {
+		t.Fatal("expected a bounded run error and a complete approval report")
 	}
 	if !eventTypesContain(events, "item/fileChange/requestApproval") {
 		t.Fatalf("events = %+v", events)

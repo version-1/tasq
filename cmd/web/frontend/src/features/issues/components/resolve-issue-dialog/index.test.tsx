@@ -55,6 +55,58 @@ describe("ResolveIssueDialog", () => {
     }, { silent: true });
   });
 
+  it("renders the approval reason literally while preserving summary Markdown", async () => {
+    const reason = "**Install** [link](https://example.org)\n\n# heading";
+    render(
+      <ResolveIssueDialog
+        issueID={42}
+        issueTitle="Approval required"
+        loadLatestBlocker={async () => ({
+          id: 7,
+          issueId: 42,
+          author: "tasq",
+          type: "blocker",
+          body: "Running `zsh` requires approval.\n\n" + reason,
+          details: "```text\nOperation test failed.\n\nError: approval_required: denied\n```",
+          createdAt: "2026-08-14T00:00:00.000Z",
+        })}
+        onCancel={vi.fn()}
+        onMoveIssueReady={vi.fn()}
+        onSuccess={vi.fn()}
+      />,
+    );
+    expect((await screen.findByText("zsh")).tagName).toBe("CODE");
+    expect(screen.getByText(/\*\*Install\*\*/).textContent).toBe(reason);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("keeps expanded blocker details scrolled when the parent rerenders", async () => {
+    const user = userEvent.setup();
+    const details = "payload: " + "x".repeat(500);
+    const props = {
+      issueID: 42,
+      issueTitle: "Approval required",
+      loadLatestBlocker: async () => ({
+        id: 7,
+        issueId: 42,
+        author: "runner",
+        type: "blocker" as const,
+        body: "Approval needed",
+        details: "```\n" + details + "\n```",
+        createdAt: "2026-08-14T00:00:00.000Z",
+      }),
+      onCancel: vi.fn(),
+      onMoveIssueReady: vi.fn(),
+      onSuccess: vi.fn(),
+    };
+    const { rerender } = render(<ResolveIssueDialog {...props} />);
+    await user.click(await screen.findByRole("button", { name: "Show details" }));
+    const codeBlock = () => screen.getByText(details).closest("pre")!;
+    codeBlock().scrollLeft = 120;
+
+    rerender(<ResolveIssueDialog {...props} />);
+    expect(codeBlock().scrollLeft).toBe(120);
+  });
 
   it("copies the original blocker Markdown without submitting the form", async () => {
     const user = userEvent.setup();

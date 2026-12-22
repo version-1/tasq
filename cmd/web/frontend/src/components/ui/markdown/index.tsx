@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
@@ -41,6 +41,43 @@ const createMarkdownHighlighter = createBundledHighlighter<SupportedShikiLanguag
 });
 const { codeToTokens } = createSingletonShorthands(createMarkdownHighlighter);
 
+const markdownComponents: Components = {
+  a: ({ children, href }) => (
+    <a className={styles.link} href={href}>
+      {children}
+    </a>
+  ),
+  blockquote: ({ children }) => <blockquote className={styles.blockquote}>{children}</blockquote>,
+  code: ({ children, className }) => <MarkdownCode className={className}>{children}</MarkdownCode>,
+  h1: ({ children }) => <h1 className={styles.headingPrimary}>{children}</h1>,
+  h2: ({ children }) => <h2 className={styles.headingSecondary}>{children}</h2>,
+  h3: ({ children }) => <h3 className={styles.headingTertiary}>{children}</h3>,
+  h4: ({ children }) => <h4 className={styles.headingMinor}>{children}</h4>,
+  input: ({ checked, disabled, type }) =>
+    type === "checkbox" ? (
+      <input
+        aria-disabled={disabled || undefined}
+        checked={checked}
+        className={styles.checkbox}
+        readOnly
+        tabIndex={-1}
+        type="checkbox"
+      />
+    ) : null,
+  li: ({ children }) => <li className={styles.listItem}>{children}</li>,
+  ol: ({ children }) => <ol className={styles.list}>{children}</ol>,
+  p: ({ children }) => <p className={styles.paragraph}>{children}</p>,
+  pre: ({ children }) => <pre className={styles.codeBlock}>{children}</pre>,
+  table: ({ children }) => (
+    <div className={styles.tableScroll}>
+      <table className={styles.table}>{children}</table>
+    </div>
+  ),
+  td: ({ children }) => <td className={styles.tableCell}>{children}</td>,
+  th: ({ children }) => <th className={styles.tableHeader}>{children}</th>,
+  ul: ({ children }) => <ul className={styles.list}>{children}</ul>,
+};
+
 export function Markdown({ content, emptyText, className }: MarkdownProps) {
   const markdown = rewriteAttachmentURLs(content.trim());
   if (markdown === "") {
@@ -49,42 +86,7 @@ export function Markdown({ content, emptyText, className }: MarkdownProps) {
   return (
     <div className={[styles.markdown, className].filter(Boolean).join(" ")}>
       <ReactMarkdown
-        components={{
-          a: ({ children, href }) => (
-            <a className={styles.link} href={href}>
-              {children}
-            </a>
-          ),
-          blockquote: ({ children }) => <blockquote className={styles.blockquote}>{children}</blockquote>,
-          code: ({ children, className }) => <MarkdownCode className={className}>{children}</MarkdownCode>,
-          h1: ({ children }) => <h1 className={styles.headingPrimary}>{children}</h1>,
-          h2: ({ children }) => <h2 className={styles.headingSecondary}>{children}</h2>,
-          h3: ({ children }) => <h3 className={styles.headingTertiary}>{children}</h3>,
-          h4: ({ children }) => <h4 className={styles.headingMinor}>{children}</h4>,
-          input: ({ checked, disabled, type }) =>
-            type === "checkbox" ? (
-              <input
-                aria-disabled={disabled || undefined}
-                checked={checked}
-                className={styles.checkbox}
-                readOnly
-                tabIndex={-1}
-                type="checkbox"
-              />
-            ) : null,
-          li: ({ children }) => <li className={styles.listItem}>{children}</li>,
-          ol: ({ children }) => <ol className={styles.list}>{children}</ol>,
-          p: ({ children }) => <p className={styles.paragraph}>{children}</p>,
-          pre: ({ children }) => <pre className={styles.codeBlock}>{children}</pre>,
-          table: ({ children }) => (
-            <div className={styles.tableScroll}>
-              <table className={styles.table}>{children}</table>
-            </div>
-          ),
-          td: ({ children }) => <td className={styles.tableCell}>{children}</td>,
-          th: ({ children }) => <th className={styles.tableHeader}>{children}</th>,
-          ul: ({ children }) => <ul className={styles.list}>{children}</ul>,
-        }}
+        components={markdownComponents}
         rehypePlugins={[rehypeSanitize]}
         remarkPlugins={[remarkGfm]}
       >

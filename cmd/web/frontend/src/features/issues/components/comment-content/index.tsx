@@ -18,9 +18,21 @@ export function CommentContent({
   const detailsID = useId();
   const [expanded, setExpanded] = useState(false);
 
+  // Generated approval comments have a Markdown summary followed by literal app-server text.
+  const separator = comment.author === "tasq" && comment.type === "blocker" &&
+    /\nError: approval(?:_required| required)/.test(comment.details ?? "")
+    ? comment.body.indexOf("\n\n")
+    : -1;
+  const summary = separator < 0 ? comment.body : comment.body.slice(0, separator);
+
   return (
     <div className={styles.content}>
-      <Markdown className={className} content={comment.body} emptyText={emptyText} />
+      <div className={className}>
+        <Markdown content={summary} emptyText={emptyText} />
+        {separator >= 0 ? (
+          <div className={styles.approvalReason}>{comment.body.slice(separator + 2)}</div>
+        ) : null}
+      </div>
       {comment.details?.trim() ? (
         <>
           <Button
