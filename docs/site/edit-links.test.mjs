@@ -4,7 +4,7 @@ import {existsSync, globSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import test from 'node:test';
 
-const base = 'https://github.com/version-1/tasq/tree/main/docs/site/';
+const base = 'https://github.com/version-1/tasq/tree/develop/docs/site/';
 const versions = existsSync('versions.json') ? JSON.parse(readFileSync('versions.json', 'utf8')) : [];
 
 for (const version of ['', ...versions]) {
