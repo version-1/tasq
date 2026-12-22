@@ -8,8 +8,8 @@ const meta = {
 } satisfies Meta<typeof AutoMergeControl>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-export const Idle: Story = {};
+export const Idle: Story = { args: { menu: true } };
 export const Pending: Story = { args: { state: "pending" } };
 export const Running: Story = { args: { state: "running" } };
 export const Stopping: Story = { args: { state: "stopping" } };
-export const Unverified: Story = { args: { state: "unverified" } };
+export const Unverified: Story = { args: { state: "unverified", url: "https://example.com/pull/42" } };

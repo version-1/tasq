@@ -626,7 +626,14 @@ This is the recurring shape for `runs-section`, `comment-list`,
   The blocker is read-only context; free text or the built-in `Ok` / `Retry`
   shortcuts create the change request before the issue moves to `ready`.
 
-The card action dropdown includes the feature-owned `auto-ok-control`, using a
+With agent execution enabled, In Review cards replace Auto OK with Auto Merge.
+Disabled items explain why on hover and focus. While pending, switching off
+and choosing Cancel do the same thing. Hide the item while running or stopping.
+In MSW, open `/dashboard?autoMerge=running` to inspect issue #4. Choose
+`idle`, `pending`, `running`, `stopping`, `unverified`, `busy`, `invalid`, `no_session`
+or `offline`. Issue #6 has no PR.
+
+For other statuses, the card action dropdown includes the feature-owned `auto-ok-control`, using a
 checkable `ContextMenuItem`. Its `menuitemcheckbox` role and `aria-checked` expose
 the saved setting, with a visual toggle and an `n/5` reply count shown in the menu. Reasons
 for automatic shutdown and save errors also appear inside the dropdown. Saving

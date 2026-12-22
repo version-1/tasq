@@ -4,21 +4,48 @@ import { expect, it, vi } from "vitest";
 import "@/lib/i18n";
 import { AutoMergeControl } from "./index";
 
-it("distinguishes a pending request from an active run and prevents duplicate stops", async () => {
+it("starts immediately, cancels from either surface and stops only while running", async () => {
   const user = userEvent.setup();
-  const props = { change: vi.fn(), id: 42, disabled: false };
-  const { rerender } = render(<AutoMergeControl {...props} state="idle" />);
-  await user.click(screen.getByRole("checkbox"));
-  expect(props.change).toHaveBeenCalledWith("start");
-  rerender(<AutoMergeControl {...props} state="pending" />);
-  expect(screen.getByRole("checkbox")).toBeChecked();
-  expect(screen.getByRole("checkbox")).toBeDisabled();
-  rerender(<AutoMergeControl {...props} state="running" />);
+  const change = vi.fn();
+  const view = (state: "idle" | "pending" | "running" | "stopping" | "unverified") => {
+    const props = { change, id: 42, disabled: false, state, url: "https://example.com/pull/42" };
+    return <><AutoMergeControl {...props} menu /><AutoMergeControl {...props} /></>;
+  };
+  const { rerender } = render(view("idle"));
+  const toggle = () => screen.getByRole("menuitemcheckbox");
+  expect(toggle()).toHaveAttribute("aria-checked", "false");
+  await user.click(toggle());
+  rerender(view("pending"));
+  expect(toggle()).toHaveAttribute("aria-checked", "true");
+  expect(screen.getByText("Auto Merge Pending")).toBeInTheDocument();
+  await user.click(toggle());
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  rerender(view("running"));
+  expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
   expect(screen.getByText("Auto Merging")).toBeInTheDocument();
-  await user.click(screen.getByRole("button"));
-  expect(props.change).toHaveBeenCalledWith("stop");
-  rerender(<AutoMergeControl {...props} state="stopping" />);
-  expect(screen.getByRole("button")).toBeDisabled();
-  rerender(<AutoMergeControl {...props} state="no_session" />);
-  expect(screen.getByRole("checkbox")).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Stop" }));
+  rerender(view("stopping"));
+  expect(screen.getByText("Stopping")).toBeInTheDocument();
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
+  rerender(view("unverified"));
+  expect(screen.getByRole("link")).toHaveAttribute("href", "https://example.com/pull/42");
+  await user.click(toggle());
+  expect(change.mock.calls).toEqual([["start"], ["stop"], ["stop"], ["stop"], ["start"]]);
+});
+
+it.each(["invalid", "busy", "no_session", "offline"] as const)("explains %s without allowing activation", async state => {
+  const user = userEvent.setup();
+  const change = vi.fn();
+  render(<AutoMergeControl menu id={42} state={state} disabled={false} change={change} />);
+  const toggle = screen.getByRole("menuitemcheckbox");
+  expect(toggle).toHaveAttribute("aria-disabled", "true");
+  await user.tab();
+  expect(toggle).toHaveFocus();
+  expect(toggle).toHaveAccessibleDescription(/.+/);
+  await user.keyboard("{Enter}");
+  await user.hover(toggle);
+  expect(screen.getByText(toggle.getAttribute("aria-description")!)).toBeInTheDocument();
+  await user.click(toggle);
+  expect(change).not.toHaveBeenCalled();
 });

@@ -621,7 +621,14 @@ gap: 14px;
   表示し、フリーテキストまたは組み込みの `Ok` / `Retry` ショートカットで
   Change Request を作成してから Issue を `ready` へ移動します。
 
-課題カードのプルダウンには、チェック可能な `ContextMenuItem` を使った
+Agent 実行が有効な In Review カードでは Auto OK の代わりに Auto Merge を表示します。
+無効な項目もフォーカスでき、ホバーとフォーカスで理由を表示します。待機中はメニューの OFF と
+カードの Cancel が同じ操作です。実行中と停止中はメニュー項目を隠します。
+MSW では `/dashboard?autoMerge=running` で課題 #4 を確認できます。
+値は `idle`、`pending`、`running`、`stopping`、`unverified`、`busy`、`invalid`、`no_session`、`offline` です。
+課題 #6 は PR 未登録です。
+
+他のステータスでは、チェック可能な `ContextMenuItem` を使った
 `auto-ok-control` を配置します。`menuitemcheckbox` と `aria-checked` で保存済みの設定を
 伝え、トグルと送信成功回数 `n/5` を表示します。自動 OFF の理由と保存エラーも
 プルダウン内に表示します。保存中は項目を無効にし、失敗時は保存済みの値を保ちます。

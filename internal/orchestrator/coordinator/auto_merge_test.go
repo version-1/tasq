@@ -16,7 +16,7 @@ type mergeRunner func(context.Context, runner.Task) runner.Result
 func (r mergeRunner) Run(ctx context.Context, task runner.Task) runner.Result { return r(ctx, task) }
 
 func TestAutoMergeLifecycle(t *testing.T) {
-	for _, outcome := range []string{"done", "timeout", "stop", "unknown", "changed", "restart"} {
+	for _, outcome := range []string{"pending", "queued", "cancel-restart", "preparing", "sending", "done", "timeout", "stop", "unknown", "changed", "restart"} {
 		t.Run(outcome, func(t *testing.T) {
 			ctx := context.Background()
 			store := openTestStore(t)
@@ -36,8 +36,21 @@ func TestAutoMergeLifecycle(t *testing.T) {
 					}
 					return runner.Result{Status: run.StatusSucceeded}
 				}
+				if outcome == "preparing" {
+					close(started)
+					<-ctx.Done()
+					if task.BeforeMerge() == nil {
+						t.Error("cancelled instruction allowed")
+					}
+					return runner.Result{Status: run.StatusCancelled}
+				}
 				if err := task.BeforeMerge(); err != nil {
 					t.Error(err)
+				}
+				if outcome == "sending" {
+					close(started)
+					<-ctx.Done()
+					return runner.Result{Status: run.StatusCancelled}
 				}
 				if err := task.MergeDelivered(); err != nil {
 					t.Error(err)
@@ -78,11 +91,44 @@ func TestAutoMergeLifecycle(t *testing.T) {
 			if outcome == "changed" {
 				tracker.issues[42].Artifacts[0].DataValue = url + "1"
 			}
+			if outcome == "pending" {
+				if state, err := p.AutoMerge(ctx, 42, "stop"); err != nil || state != "idle" {
+					t.Fatal(state, err)
+				}
+				if state, err := p.AutoMerge(ctx, 42, ""); err != nil || state != "idle" {
+					t.Fatal(state, err)
+				}
+				return
+			}
 			r, err := store.CreateRun(ctx, runstore.CreateRunInput{IssueID: 42, Attempt: 2, Workspace: t.TempDir(), AutoMergeURL: url, OrchestratorID: "test"})
 			if err != nil {
 				t.Fatal(err)
 			}
-			if outcome == "restart" {
+			if outcome == "cancel-restart" {
+				// Simulate a restart after stop returns but before the queued
+				// worker has written its terminal status.
+				_, cancel := context.WithCancel(ctx)
+				d.claimed[r.RunID] = runClaim{cancel: cancel}
+				if state, err := p.AutoMerge(ctx, 42, "stop"); err != nil || state != "stopping" {
+					t.Fatal(state, err)
+				}
+				d.release(r.RunID)
+				if err := d.Dispatch(ctx, []run.Run{r}); err != nil {
+					t.Fatal(err)
+				}
+				saved, err := store.RunByIssueID(ctx, 42)
+				if err != nil || saved.Status != run.StatusCancelled {
+					t.Fatal(saved, err)
+				}
+			} else if outcome == "queued" {
+				if state, err := p.AutoMerge(ctx, 42, "stop"); err != nil || state != "idle" {
+					t.Fatal(state, err)
+				}
+				active, err := store.ActiveRuns(ctx)
+				if err != nil || len(active) != 0 {
+					t.Fatal(active, err)
+				}
+			} else if outcome == "restart" {
 				if _, err := store.UpdateRunStatus(ctx, r.RunID, run.StatusRunning, ""); err != nil {
 					t.Fatal(err)
 				}
@@ -92,13 +138,17 @@ func TestAutoMergeLifecycle(t *testing.T) {
 			} else if err = d.Dispatch(ctx, []run.Run{r}); err != nil {
 				t.Fatal(err)
 			}
-			if outcome == "stop" || outcome == "unknown" {
+			if outcome == "stop" || outcome == "unknown" || outcome == "sending" || outcome == "preparing" {
 				select {
 				case <-started:
 				case <-time.After(3 * time.Second):
 					t.Fatal("did not start")
 				}
-				if state, err := p.AutoMerge(ctx, 42, ""); state != "running" || err != nil {
+				want := "running"
+				if outcome == "sending" || outcome == "preparing" {
+					want = "pending"
+				}
+				if state, err := p.AutoMerge(ctx, 42, ""); state != want || err != nil {
 					t.Fatalf("%s %v", state, err)
 				}
 				if state, err := p.AutoMerge(ctx, 42, "stop"); state != "stopping" || err != nil {
@@ -118,7 +168,7 @@ func TestAutoMergeLifecycle(t *testing.T) {
 				}
 			default:
 				state, err := p.AutoMerge(ctx, 42, "")
-				if err != nil || i.Status != entity.StatusReview || (state == "unverified") != (outcome == "unknown") {
+				if err != nil || i.AutoMergeURL != "" || i.Status != entity.StatusReview || (state == "unverified") != (outcome == "unknown" || outcome == "sending") {
 					t.Fatalf("%s %s %v", state, i.Status, err)
 				}
 			}

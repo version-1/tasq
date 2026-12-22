@@ -163,7 +163,8 @@ const resources = {
       },
       issues: {
         autoMerge: {
-          pending: "送信待ち", running: "Auto Merging", stopping: "停止中", stop: "中止",
+          pending: "Auto Merge Pending", running: "Auto Merging", stopping: "Stopping", stop: "Stop",
+          cancel: "Cancel", open: "PR を開く", loading: "状態を確認中です",
           invalid: "GitHub PR が必要です", busy: "Agent が実行中です",
           no_session: "再開可能なセッションがありません", offline: "Orchestrator に接続できません",
           unverified: "マージ結果未確認",
@@ -919,7 +920,8 @@ const resources = {
       },
       issues: {
         autoMerge: {
-          pending: "Pending", running: "Auto Merging", stopping: "Stopping", stop: "Stop",
+          cancel: "Cancel", open: "Open PR", loading: "Checking availability",
+          pending: "Auto Merge Pending", running: "Auto Merging", stopping: "Stopping", stop: "Stop",
           invalid: "GitHub PR required", busy: "Agent busy",
           no_session: "No resumable session", offline: "Orchestrator unavailable",
           unverified: "Merge result unverified",

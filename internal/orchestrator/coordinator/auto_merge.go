@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"sync"
 
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 	"github.com/version-1/tasq/internal/orchestrator/run"
@@ -20,7 +21,16 @@ func (p *Poller) AutoMerge(ctx context.Context, id int64, action string) (string
 	if !ok {
 		return "", errors.New("dispatcher unavailable")
 	}
-	if action == "start" {
+	if action == "stop" {
+		// Interrupt claimed runs without waiting for unrelated poll work.
+		latest, err := p.store.RunByIssueID(ctx, id)
+		if err == nil && latest.AutoMergeURL != "" {
+			if state, err := d.mergeState(latest, true); state == "stopping" || err != nil {
+				return state, err
+			}
+		}
+	}
+	if action == "start" || action == "stop" {
 		p.pollMu.Lock()
 		defer p.pollMu.Unlock()
 	}
@@ -28,19 +38,35 @@ func (p *Poller) AutoMerge(ctx context.Context, id int64, action string) (string
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", err
 	}
-	if latest.AutoMergeURL != "" && latest.Status == run.StatusRunning {
-		state := d.mergeState(latest.RunID, action == "stop")
+	if latest.AutoMergeURL != "" && (latest.Status == run.StatusRunning || latest.Status == run.StatusQueued) {
+		state, err := d.mergeState(latest, action == "stop")
+		if err != nil {
+			return "", err
+		}
 		if action == "" || (action == "stop" && state == "stopping") {
 			return state, nil
 		}
-		return "", errors.New("Auto Merge unavailable: " + state)
-	}
-	if action == "stop" {
-		return "", errors.New("no active Auto Merge run")
+		if action != "stop" || latest.Status == run.StatusRunning {
+			return "", errors.New("Auto Merge unavailable: " + state)
+		}
 	}
 	issue, err := p.tracker.Issue(ctx, id)
 	if err != nil {
 		return "", err
+	}
+	if action == "stop" {
+		if issue.AutoMergeURL == "" {
+			return "", errors.New("no pending Auto Merge request")
+		}
+		if latest.Status == run.StatusQueued && latest.AutoMergeURL != "" {
+			if _, err := d.store.UpdateRunStatus(ctx, latest.RunID, run.StatusCancelled, ""); err != nil {
+				return "", err
+			}
+		}
+		if err := d.clearPendingMerge(ctx, id); err != nil {
+			return "", err
+		}
+		return "idle", nil
 	}
 	state, err := d.mergeAvailability(ctx, issue, latest)
 	if err != nil || action == "" {
@@ -57,24 +83,39 @@ func (p *Poller) AutoMerge(ctx context.Context, id int64, action string) (string
 	return "pending", nil
 }
 
-// Stopping must not wait for unrelated workspace preparation or tracker I/O.
-func (d *Dispatcher) mergeState(runID string, stop bool) string {
+// The stop handler and runner must both observe durable cancellation before
+// acknowledging a stop or releasing the claim for a new request.
+type mergeStop struct {
+	clear func() error
+}
+
+func (d *Dispatcher) mergeState(r run.Run, stop bool) (string, error) {
 	d.mu.Lock()
-	defer d.mu.Unlock()
-	claim := d.claimed[runID]
-	if claim.stopping {
-		return "stopping"
+	claim := d.claimed[r.RunID]
+	if stop && claim.stop == nil && claim.cancel != nil {
+		delivered := claim.delivered
+		claim.stop = &mergeStop{clear: sync.OnceValue(func() error {
+			if delivered {
+				return nil
+			}
+			return d.clearPendingMerge(context.Background(), r.IssueID)
+		})}
+		d.claimed[r.RunID] = claim
+		claim.cancel()
+	}
+	d.mu.Unlock()
+	if claim.stop != nil {
+		if stop {
+			if err := claim.stop.clear(); err != nil {
+				return "", err
+			}
+		}
+		return "stopping", nil
 	}
 	if !claim.delivered {
-		return "pending"
+		return "pending", nil
 	}
-	if stop && claim.cancel != nil {
-		claim.stopping = true
-		d.claimed[runID] = claim
-		claim.cancel()
-		return "stopping"
-	}
-	return "running"
+	return "running", nil
 }
 
 func (d *Dispatcher) mergeAvailability(ctx context.Context, issue entity.Issue, latest run.Run) (string, error) {
@@ -118,6 +159,12 @@ func (p *Poller) RecoverAutoMerges(ctx context.Context) error {
 	return nil
 }
 
+func (d *Dispatcher) clearPendingMerge(ctx context.Context, id int64) error {
+	empty := ""
+	_, err := d.tracker.UpdateIssue(ctx, id, entity.UpdateIssueInput{AutoMergeURL: &empty})
+	return err
+}
+
 func (d *Dispatcher) mergeCallbacks(task *runner.Task) {
 	task.BeforeMerge = func() error {
 		current, err := d.tracker.Issue(context.Background(), task.Issue.ID)
@@ -127,6 +174,15 @@ func (d *Dispatcher) mergeCallbacks(task *runner.Task) {
 		if current.ReviewPR() != task.AutoMergeURL || current.AutoMergeURL != task.AutoMergeURL {
 			return errors.New("Auto Merge target changed")
 		}
+		// After this point startTurn might reach the server even if its reply is lost.
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		claim := d.claimed[task.RunID]
+		if claim.stop != nil {
+			return context.Canceled
+		}
+		claim.sending = true
+		d.claimed[task.RunID] = claim
 		return nil
 	}
 	task.MergeDelivered = func() error {
@@ -154,8 +210,19 @@ func (d *Dispatcher) finishMerge(task runner.Task, result runner.Result) runner.
 	claim.cancel = nil
 	d.claimed[task.RunID] = claim
 	d.mu.Unlock()
-	if claim.stopping {
-		return d.verifyStoppedMerge(task)
+	if claim.stop != nil {
+		err := claim.stop.clear()
+		if !claim.sending {
+			if err != nil {
+				return runner.Result{Status: run.StatusFailed, Error: err.Error()}
+			}
+			return runner.Result{Status: run.StatusCancelled}
+		}
+		verified := d.verifyStoppedMerge(task)
+		if err != nil && !claim.delivered && verified.Status != run.StatusSucceeded {
+			return runner.Result{Status: run.StatusFailed, Error: err.Error()}
+		}
+		return verified
 	}
 	if result.Status != run.StatusSucceeded {
 		return runner.Result{Status: run.StatusFailed, Error: result.Error}
@@ -195,4 +262,15 @@ func (d *Dispatcher) verifyStoppedMerge(task runner.Task) runner.Result {
 		return runner.Result{Status: run.StatusCancelled}
 	}
 	return runner.Result{Status: run.StatusCancelled, Error: unverified}
+}
+
+func (d *Dispatcher) finishMergePreparation(task runner.Task, stored run.Run, cause error) {
+	result := d.finishMerge(task, runner.Result{Status: run.StatusFailed, Error: cause.Error()})
+	if result.Status == run.StatusCancelled {
+		if _, err := d.store.UpdateRunStatus(context.Background(), stored.RunID, result.Status, ""); err != nil {
+			d.failRun(stored, err.Error())
+		}
+		return
+	}
+	d.failRun(stored, result.Error)
 }

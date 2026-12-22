@@ -1,3 +1,4 @@
+import type { AutoMergeState } from "@/lib/api";
 import { mockSettings } from "./settings";
 import { taskHandlers } from "./agent";
 import { http, HttpResponse } from "msw";
@@ -44,7 +45,33 @@ import {
 
 const apiBase = "/tracker/api/v1";
 const orchestratorBase = "/orchestrator/api/v1";
+const scenario = new URLSearchParams(globalThis.location?.search).get("autoMerge");
+const mergeStates = new Map<string, AutoMergeState>();
+const scenarios = ["idle", "busy", "no_session", "pending", "running", "stopping", "unverified", "invalid"] as const;
+const initialMerge = scenarios.find(state => state === scenario) ?? "idle";
+const mergePath = `${orchestratorBase}/:issueIdentifier/auto-merge`;
+
 export const handlers = [
+  http.get(mergePath, ({ params }) => {
+    if (scenario === "offline") return HttpResponse.error();
+    return jsonOk(mergeStates.get(String(params.issueIdentifier)) ?? initialMerge);
+  }),
+  http.post(mergePath, async ({ params, request }) => {
+    const id = String(params.issueIdentifier);
+    const current = mergeStates.get(id) ?? initialMerge;
+    const { action } = await request.json() as { action: string };
+    if (action === "start" && (current === "idle" || current === "unverified")) {
+      mergeStates.set(id, "pending");
+    } else if (action === "stop" && current === "pending") {
+      mergeStates.set(id, "idle");
+    } else if (action === "stop" && current === "running") {
+      mergeStates.set(id, "stopping");
+      setTimeout(() => mergeStates.set(id, "unverified"), 4000);
+    } else {
+      return orchestratorError("unavailable", "Auto Merge unavailable", 400);
+    }
+    return jsonOk(mergeStates.get(id));
+  }),
   ...taskHandlers(),
   http.get(`${apiBase}/health`, () => {
     return jsonOk({ status: "ok" });
