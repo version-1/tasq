@@ -11,7 +11,7 @@ import (
 )
 
 func issueColumns() string {
-	return `issues.id, issues.project_id, projects.key, issues.title, issues.description, issues.status, issues.priority, issues.assignee, issues.created_at, issues.updated_at, issues.auto_ok, issues.auto_ok_count, issues.auto_ok_pending, issues.auto_ok_claimed, issues.auto_ok_generation, issues.auto_ok_stop_reason`
+	return `issues.id, issues.project_id, projects.key, issues.title, issues.description, issues.status, issues.priority, issues.assignee, issues.created_at, issues.updated_at, issues.auto_ok, issues.auto_ok_count, issues.auto_ok_pending, issues.auto_ok_claimed, issues.auto_ok_generation, issues.auto_ok_stop_reason, COALESCE(issues.status_changed_at, issues.created_at)`
 }
 
 func commentColumns() string {
@@ -23,7 +23,7 @@ func changeRequestColumns() string {
 }
 
 func projectColumns() string {
-	return `id, key, name, description, location, COALESCE((SELECT checksum FROM project_workflows WHERE project_workflows.project_id = projects.id), ''), created_at, updated_at`
+	return `id, key, name, description, location, remote, base, status, failure_reason, operation, claimed, revision, COALESCE((SELECT checksum FROM project_workflows WHERE project_workflows.project_id = projects.id), ''), created_at, updated_at`
 }
 
 func projectWorkflowColumns() string {
@@ -40,9 +40,10 @@ type rowScanner interface {
 
 func scanIssue(row rowScanner) (entity.Issue, error) {
 	var item entity.Issue
+	var statusChangedAt string
 	var createdAt string
 	var updatedAt string
-	err := row.Scan(&item.ID, &item.ProjectID, &item.ProjectKey, &item.Title, &item.Description, &item.Status, &item.Priority, &item.Assignee, &createdAt, &updatedAt, &item.AutoOK, &item.AutoOKCount, &item.AutoOKPending, &item.AutoOKClaimed, &item.AutoOKGeneration, &item.AutoOKStopReason)
+	err := row.Scan(&item.ID, &item.ProjectID, &item.ProjectKey, &item.Title, &item.Description, &item.Status, &item.Priority, &item.Assignee, &createdAt, &updatedAt, &item.AutoOK, &item.AutoOKCount, &item.AutoOKPending, &item.AutoOKClaimed, &item.AutoOKGeneration, &item.AutoOKStopReason, &statusChangedAt)
 	if err != nil {
 		return entity.Issue{}, err
 	}
@@ -51,6 +52,10 @@ func scanIssue(row rowScanner) (entity.Issue, error) {
 		return entity.Issue{}, err
 	}
 	parsedUpdatedAt, err := parseTime(updatedAt)
+	if err != nil {
+		return entity.Issue{}, err
+	}
+	item.StatusChangedAt, err = parseTime(statusChangedAt)
 	if err != nil {
 		return entity.Issue{}, err
 	}
@@ -117,7 +122,7 @@ func scanProject(row rowScanner) (entity.Project, error) {
 	var item entity.Project
 	var createdAt string
 	var updatedAt string
-	err := row.Scan(&item.ID, &item.Key, &item.Name, &item.Description, &item.Location, &item.WorkflowChecksum, &createdAt, &updatedAt)
+	err := row.Scan(&item.ID, &item.Key, &item.Name, &item.Description, &item.Location, &item.Remote, &item.Base, &item.Status, &item.FailureReason, &item.Operation, &item.Claimed, &item.Revision, &item.WorkflowChecksum, &createdAt, &updatedAt)
 	if err != nil {
 		return entity.Project{}, err
 	}

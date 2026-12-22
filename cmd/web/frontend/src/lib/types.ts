@@ -81,3 +81,5 @@ export type {
   QueueStatus,
   Summary,
 };
+
+export type { GlobalSettingsPatch, SettingsResponseData, ResolvedSettings } from "@/lib/generated/issue-tracker";

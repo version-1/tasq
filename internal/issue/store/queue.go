@@ -13,6 +13,7 @@ type dependencyStatus struct {
 }
 
 func (s *Store) Queue(ctx context.Context, filter IssueFilter) (entity.Queue, error) {
+	filter.readyProjectOnly = true
 	ready := entity.StatusReady
 	filter.States = []entity.Status{ready}
 	list, err := s.issuesByFilterOrder(ctx, filter, queueIssueOrderClause())

@@ -31,6 +31,12 @@ func NewClient(baseURL string) *Client {
 	}
 }
 
+func (c *Client) AllProjects(ctx context.Context) ([]entity.Project, error) {
+	var output []entity.Project
+	err := c.request(ctx, http.MethodGet, "/api/v1/projects?includeArchived=true", nil, &output)
+	return output, err
+}
+
 func (c *Client) Projects(ctx context.Context) ([]entity.Project, error) {
 	var output []entity.Project
 	if err := c.request(ctx, http.MethodGet, "/api/v1/projects", nil, &output); err != nil {
@@ -130,6 +136,12 @@ func (c *Client) UpdateChangeRequest(ctx context.Context, id int64, input entity
 		return entity.ChangeRequest{}, err
 	}
 	return output, nil
+}
+
+func (c *Client) ProjectIssues(ctx context.Context, id int64) ([]entity.Issue, error) {
+	var output []entity.Issue
+	err := c.request(ctx, http.MethodGet, fmt.Sprintf("/api/v1/issues?project_id=%d", id), nil, &output)
+	return output, err
 }
 
 func (c *Client) Issues(ctx context.Context) ([]entity.Issue, error) {
@@ -258,6 +270,58 @@ func decodeData(body io.Reader, output any) error {
 		}
 	}
 	return nil
+}
+
+func (c *Client) ProjectAction(ctx context.Context, id int64, action entity.ProjectAction) (entity.Project, error) {
+	path := fmt.Sprintf("/api/v1/projects/%d/operations", id)
+	resp, err := c.do(ctx, http.MethodPost, path, action)
+	if err != nil {
+		return entity.Project{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusConflict || resp.StatusCode == http.StatusNotFound {
+		return entity.Project{}, entity.ErrProjectTransition
+	}
+	if resp.StatusCode != http.StatusOK {
+		return entity.Project{}, responseError(http.MethodPost, path, resp)
+	}
+	var project entity.Project
+	err = decodeData(resp.Body, &project)
+	return project, err
+}
+
+func (c *Client) MaxConcurrentAgents(ctx context.Context) (int, error) {
+	var view entity.SettingsView
+	if err := c.request(ctx, http.MethodGet, "/api/v1/settings", nil, &view); err != nil {
+		return 0, err
+	}
+	var limit int
+	if json.Unmarshal(view.Effective["max_concurrent_agents"], &limit) != nil || limit <= 0 {
+		return 0, fmt.Errorf("invalid concurrency")
+	}
+	return limit, nil
+}
+
+func (c *Client) ManagedRoot(ctx context.Context) (string, error) {
+	var settings struct {
+		Effective struct {
+			Root string `json:"managed_root"`
+		} `json:"effective"`
+	}
+	err := c.request(ctx, http.MethodGet, "/api/v1/settings", nil, &settings)
+	if err != nil {
+		return "", err
+	}
+	if settings.Effective.Root == "" {
+		return "", fmt.Errorf("missing managed_root setting")
+	}
+	return settings.Effective.Root, nil
+}
+
+func (c *Client) ProjectSettings(ctx context.Context, id int64) (entity.SettingsView, error) {
+	var view entity.SettingsView
+	err := c.request(ctx, http.MethodGet, fmt.Sprintf("/api/v1/projects/%d/settings", id), nil, &view)
+	return view, err
 }
 
 func (c *Client) DeletedIssueIDs(ctx context.Context, ids []int64) ([]int64, error) {

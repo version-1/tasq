@@ -10,6 +10,28 @@ Use `tq update` to replace the installed Tasq CLI and local service binaries
 with GitHub Release artifacts. By default, the command installs the latest
 formal release.
 
+## Upgrade from v0.5.3 to Managed Projects {#managed-projects}
+
+Wait for active runs to finish, stop services with `tq service stop`, and back up the entire Tasq home. Check that each checkout has an accessible Git origin. Uncommitted files and unpushed commits stay in the original checkout. Save any work needed in the managed clone to the remote first.
+
+`tq update` migrates the tracker and starts the tracker and Web. Migrate the Orchestrator separately and preview the project changes.
+
+```sh
+tq update --tag v0.6.0
+tq migrate orchestrator
+tq project migrate --dry-run
+```
+
+Review warnings and skipped settings before continuing. Replace `my-app` with your project key. Repeat the migration for each project, then start the Orchestrator once.
+
+```sh
+tq project migrate --project my-app
+tq orchestrator start
+tq project status my-app
+```
+
+Wait for `ready` before queuing work. Check prompts and hooks with `tq project settings --project my-app`. If preparation fails, correct Git access and run `tq project retry my-app`.
+
 ## Migrate from v0.4.x or earlier to v0.5.x {#migration}
 
 Use these steps once for a local installation. They install v0.5.0 before running migrations so the new CLI applies the full set of changes. An older `tq update` can run the old CLI's migrations.

@@ -6,7 +6,7 @@ Tasq uses the Symphony specification as the direction for orchestration, workspa
 
 ## Managed Project target (#89)
 
-The [Managed Project design](../design/managed-project.md) applies after cutover. The deletion and workflow descriptions below remain current until then.
+Execution follows the [Managed Project design](../design/managed-project.md). Legacy settings remain in the DB until migration.
 
 - Sections 5–6 and 12. DB settings and prompts replace repository workflow files and file reload. Each dispatch resolves defaults, global settings and project overrides.
 - Sections 7–9. A separate project readiness check gates dispatch. The Orchestrator provisions a bare clone and linked worktrees, retains terminal work by default for seven days and protects local changes. Archive and guarded purge replace immediate project deletion requests.
@@ -41,7 +41,7 @@ remain owned by the same boundary.
 
 ## Workflow Front Matter Contract
 
-Tasq's `WORKFLOW.md` front matter is intentionally a smaller, Tasq-specific contract layered on top
+Legacy DB front matter is intentionally a smaller, Tasq-specific contract layered on top
 of the Symphony front matter schema. [WORKFLOW_CONTRACT.md](WORKFLOW_CONTRACT.md) is the canonical
 source for every supported field, validation rule, and runtime behavior.
 
@@ -57,7 +57,7 @@ support.
 
 Intentional differences from Symphony:
 
-- The effective `WORKFLOW.md` is resolved per project when an issue is queued or dispatched.
+- The effective DB configuration is resolved per project when an issue is queued or dispatched.
   Dynamic watch/reload of already-running work is deferred.
 - Workflow path selection does not use a process-level explicit workflow path or cwd default.
   Tasq resolves the effective workflow per project; see [Workflow Configuration](../site/docs/guides/workflow-configuration.md).
@@ -213,20 +213,16 @@ without project partitioning.
 
 Project-specific behavior is resolved per-issue at dispatch time:
 
-- **Workspace path**: resolved via `Issue.ProjectID → Project.Location` plus the relative
-  `workspace.root` suffix (documented in "Workspace Creation Strategy" above).
-- **Prompt and hooks**: each project owns its own `WORKFLOW.md`. The orchestrator loads the
-  project-local workflow file when building the prompt and executing hooks for a given issue.
+- Each issue gets a managed worktree. Prompts and hooks come from the DB.
 - **Polling**: a single poll tick fetches candidates from all projects. Per-project
   `polling.interval_ms` is not supported; the orchestrator uses one global interval.
-- **Concurrency**: `agent.max_concurrent_agents` is a global limit across all projects.
-  Per-project concurrency limits are not currently supported.
+- Global and project concurrency limits come from the DB.
 
 This deviates from the following SPEC.md sections:
 
 | Section | Symphony assumption | Tasq behavior |
 | --- | --- | --- |
-| §5.1–5.2 | One `WORKFLOW.md` per process | One `WORKFLOW.md` per project, resolved per-issue |
+| §5.1–5.2 | One `WORKFLOW.md` per process | DB settings resolved per issue |
 | §5.3.1 | `tracker.project_slug` (singular) | Not used; issue-tracker returns issues across projects |
 | §4.1.8, §8.3 | Runtime state and concurrency are implicitly single-project scoped | Flat global state; no per-project partitioning |
 | §8.1 | One poll interval from one workflow | One global poll interval; per-project intervals ignored |

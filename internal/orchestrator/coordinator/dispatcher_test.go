@@ -2,7 +2,9 @@ package coordinator
 
 import (
 	"context"
+	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -13,6 +15,7 @@ import (
 	"github.com/version-1/tasq/internal/orchestrator/runner"
 	"github.com/version-1/tasq/internal/orchestrator/runstore"
 	"github.com/version-1/tasq/internal/orchestrator/workflow"
+	"github.com/version-1/tasq/internal/orchestrator/workspace"
 )
 
 func TestDispatcherDoesNothingWithoutQueuedRuns(t *testing.T) {
@@ -133,11 +136,47 @@ func TestDispatcherPassesLatestResumeThreadIDToRunner(t *testing.T) {
 	testRunner := &recordingRunner{result: runner.Result{Status: run.StatusSucceeded}}
 	dispatcher := newTestDispatcher(t, store, testRunner, []entity.Issue{{ID: 42, Status: entity.StatusReady, Title: "Run task"}})
 
-	if err := dispatcher.Dispatch(ctx, []run.Run{storedRun}); err != nil {
-		t.Fatalf("dispatch: %v", err)
+	path, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
 	}
+	if runtime.GOOS == "linux" && workspace.RunRemovalHook(ctx, "true", path, time.Second) != nil {
+		if err := dispatcher.Dispatch(ctx, []run.Run{storedRun}); err != nil {
+			t.Fatal(err)
+		}
+		shutdownDispatcher(t, dispatcher)
+		if testRunner.firstTask(t).ResumeThreadID != "thread-previous" {
+			t.Fatal("missing resume thread")
+		}
+		t.Skip("bubblewrap unavailable for hook checks")
+	}
+	storedRun.Workspace = path
+	def := testWorkflowDefinition()
+	def.Config.HookTimeout = time.Second
+	def.Config.HookBeforeRun = "exit 1"
+	dispatcher.workflowResolver = staticWorkflowResolver(def)
+	if err := dispatcher.Dispatch(ctx, []run.Run{storedRun}); err != nil {
+		t.Fatal(err)
+	}
+	dispatcher.wg.Wait()
+	active, err := store.ActiveRuns(ctx)
+	if err != nil || len(active) != 1 || active[0].Status != run.StatusQueued || active[0].Error == "" || testRunner.runCount() != 0 {
+		t.Fatal(active, err)
+	}
+	def.Config.HookBeforeRun = "touch started"
+	def.Config.HookAfterRun = "test -f started && touch finished; exit 1"
+	dispatcher.workflowResolver = staticWorkflowResolver(def)
+	if err := dispatcher.Dispatch(ctx, []run.Run{storedRun}); err != nil {
+		t.Fatal(err)
+	}
+	dispatcher.wg.Wait()
 	shutdownDispatcher(t, dispatcher)
-
+	if _, err := os.Stat(filepath.Join(path, "finished")); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.RunByRunID(ctx, storedRun.RunID); err != nil || got.Status != run.StatusSucceeded {
+		t.Fatal(got, err)
+	}
 	task := testRunner.firstTask(t)
 	if task.ResumeThreadID != "thread-previous" {
 		t.Fatalf("resume thread id = %q, want thread-previous", task.ResumeThreadID)
@@ -615,5 +654,134 @@ func testWorkflowDefinition() workflow.Definition {
 			CodexTurnTimeout: time.Second,
 		},
 		PromptTemplate: "Do the task",
+	}
+}
+
+func TestDispatcherRechecksProjectForPersistedRuns(t *testing.T) {
+	for _, project := range []entity.Project{
+		{ID: 1, Status: entity.ProjectReady},
+		{ID: 1, Status: entity.ProjectPending},
+		{ID: 1, Status: entity.ProjectCloning},
+		{ID: 1, Status: entity.ProjectFailed},
+		{ID: 1, Status: entity.ProjectArchived},
+		{ID: 1, Status: entity.ProjectDeleting},
+		{ID: 1, Status: entity.ProjectReady, Remote: "https://example.org/repo"},
+	} {
+		t.Run(string(project.Status), func(t *testing.T) {
+			store := openTestStore(t)
+			queued := createQueuedRun(t, store, 42)
+			tracker := newFakeTracker([]entity.Issue{{ID: 42, ProjectID: 1, Status: entity.StatusReady}})
+			tracker.setProject(project)
+			testRunner := &recordingRunner{}
+			d := newTestDispatcherWithTracker(t, store, testRunner, tracker, 1)
+			if project.Remote == "" {
+				d.managed = &retryWorkspaces{}
+			}
+			if err := d.Dispatch(t.Context(), []run.Run{queued}); err != nil {
+				t.Fatal(err)
+			}
+			shutdownDispatcher(t, d)
+			got, err := store.RunByRunID(t.Context(), queued.RunID)
+			if err != nil || got.Status != run.StatusCancelled || testRunner.runCount() != 0 {
+				t.Fatal(got, err)
+			}
+		})
+	}
+}
+
+type waitingRunner struct{ started chan struct{} }
+
+func (r waitingRunner) Run(ctx context.Context, _ runner.Task) runner.Result {
+	close(r.started)
+	<-ctx.Done()
+	return runner.Result{Status: run.StatusFailed}
+}
+
+func TestStopArchivedProject(t *testing.T) {
+	ctx := t.Context()
+	db := openTestStore(t)
+	tracker := newFakeTracker([]entity.Issue{{ID: 1, ProjectID: 1, Status: entity.StatusReady}})
+	tracker.setProject(entity.Project{ID: 1, Status: entity.ProjectReady})
+	r := waitingRunner{make(chan struct{})}
+	d := newTestDispatcherWithTracker(t, db, r, tracker, 1)
+	defer shutdownDispatcher(t, d)
+	p := Poller{tracker: tracker, store: db, dispatcher: d}
+	active := createQueuedRun(t, db, 1)
+	queued := createQueuedRun(t, db, 2)
+	other := createQueuedRun(t, db, 3)
+	if err := d.Dispatch(ctx, []run.Run{active}); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-r.started:
+	case <-time.After(time.Second):
+		t.Fatal("runner did not start")
+	}
+	project := entity.Project{ID: 1, Revision: 2, Status: entity.ProjectArchived}
+	tracker.setProject(project)
+	if stopped, err := p.StopProject(ctx, project, []int64{1, 2}); err != nil || stopped {
+		t.Fatal(stopped, err)
+	}
+	d.wg.Wait()
+	if stopped, err := p.StopProject(ctx, project, []int64{1, 2}); err != nil || !stopped {
+		t.Fatal(stopped, err)
+	}
+	for id, want := range map[string]run.Status{active.RunID: run.StatusCancelled, queued.RunID: run.StatusCancelled, other.RunID: run.StatusQueued} {
+		if got, err := db.RunByRunID(ctx, id); err != nil || got.Status != want {
+			t.Fatal(got, err)
+		}
+	}
+}
+
+func TestInvalidManagedRootsStopLaunchAndSkipCleanup(t *testing.T) {
+	store := openTestStore(t)
+	stored := createQueuedRun(t, store, 42)
+	agent := &recordingRunner{result: runner.Result{Status: run.StatusSucceeded}}
+	d := newTestDispatcher(t, store, agent, []entity.Issue{{ID: 42, Status: entity.StatusReady}})
+	d.managed = &retryWorkspaces{}
+	defer shutdownDispatcher(t, d)
+	p := entity.Project{ID: 1, Remote: "remote"}
+	path, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	task := runner.Task{RunID: stored.RunID, Issue: entity.Issue{ID: 42}, Workspace: workspace.Workspace{Path: path}, Hooks: workspace.HookConfig{BeforeRun: "true", AfterRun: "touch unsafe", Timeout: time.Second}}
+	d.wg.Add(1)
+	d.startRun(t.Context(), stored, task, p)
+	if agent.runCount() != 0 {
+		t.Fatal("started with invalid Git roots")
+	}
+	if result := d.runAgent(t.Context(), task, p); result.Status != run.StatusSucceeded {
+		t.Fatal(result)
+	}
+	if _, err := os.Stat(filepath.Join(path, "unsafe")); !os.IsNotExist(err) {
+		t.Fatal("unsafe cleanup")
+	}
+	events, err := store.RunnerEvents(t.Context(), task.RunID, 10)
+	if err != nil || !strings.Contains(strings.Join(eventTypes(events), ","), "after_run_failed") {
+		t.Fatal(events, err)
+	}
+}
+
+func TestBeforeRunRetryYieldsSlot(t *testing.T) {
+	store := openTestStore(t)
+	ctx := t.Context()
+	retry := createQueuedRun(t, store, 1)
+	if _, err := store.UpdateRunStatus(ctx, retry.RunID, run.StatusQueued, "before_run: timed out"); err != nil {
+		t.Fatal(err)
+	}
+	tracker := newFakeTracker([]entity.Issue{{ID: 1, Status: entity.StatusReady}, {ID: 2, Status: entity.StatusReady}})
+	poller := newTestPollerWithTracker(t, store, newTestWorkspaceManager(t), tracker)
+	tracker.setProjectLocation(1, newTestProjectRepo(t))
+	poller.maxActiveRuns = 1
+	agent := &recordingRunner{result: runner.Result{Status: run.StatusSucceeded}}
+	d := newTestDispatcherWithTracker(t, store, agent, tracker, 1)
+	poller.dispatcher = d
+	if err := poller.Poll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	shutdownDispatcher(t, d)
+	if agent.runCount() != 1 || agent.firstTask(t).Issue.ID != 2 {
+		t.Fatal("retry monopolized slot")
 	}
 }

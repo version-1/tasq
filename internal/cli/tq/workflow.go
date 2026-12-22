@@ -2,13 +2,9 @@ package tq
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 
-	tqconfig "github.com/version-1/tasq/internal/config"
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 	"gopkg.in/yaml.v3"
 )
@@ -21,7 +17,6 @@ type workflowShowResult struct {
 
 type workflowShowSource struct {
 	Type      string `json:"type"`
-	Path      string `json:"path,omitempty"`
 	ProjectID int64  `json:"projectId,omitempty"`
 }
 
@@ -54,19 +49,6 @@ func (a app) workflowShow(ctx context.Context, args []string, cfg config) error 
 }
 
 func (a app) resolveWorkflow(ctx context.Context, project entity.Project) (workflowShowResult, error) {
-	filePath := filepath.Join(project.Location, workflowFileName)
-	content, err := os.ReadFile(filePath)
-	if err == nil {
-		return workflowShowResult{
-			Project: project,
-			Source:  workflowShowSource{Type: "file", Path: filePath},
-			Content: string(content),
-		}, nil
-	}
-	if !errors.Is(err, os.ErrNotExist) {
-		return workflowShowResult{}, fmt.Errorf("read workflow file: %w", err)
-	}
-
 	dbWorkflow, found, err := a.client.projectWorkflow(ctx, project.ID)
 	if err != nil {
 		return workflowShowResult{}, err
@@ -83,23 +65,7 @@ func (a app) resolveWorkflow(ctx context.Context, project entity.Project) (workf
 		}, nil
 	}
 
-	home, err := tqconfig.Home()
-	if err != nil {
-		return workflowShowResult{}, err
-	}
-	globalPath := tqconfig.WorkflowPath(home)
-	content, err = os.ReadFile(globalPath)
-	if err == nil {
-		return workflowShowResult{
-			Project: project,
-			Source:  workflowShowSource{Type: "global", Path: globalPath},
-			Content: string(content),
-		}, nil
-	}
-	if errors.Is(err, os.ErrNotExist) {
-		return workflowShowResult{}, cliError{message: "workflow not found", code: 1}
-	}
-	return workflowShowResult{}, fmt.Errorf("read global workflow file: %w", err)
+	return workflowShowResult{}, cliError{message: "workflow not found", code: 1}
 }
 
 func formatStoredWorkflow(workflow entity.ProjectWorkflow) (string, error) {
@@ -114,19 +80,8 @@ func formatStoredWorkflow(workflow entity.ProjectWorkflow) (string, error) {
 }
 
 func writeWorkflowShow(w io.Writer, result workflowShowResult) error {
-	switch result.Source.Type {
-	case "file", "global":
-		if _, err := fmt.Fprintf(w, "# Source: %s (%s)\n\n", result.Source.Type, result.Source.Path); err != nil {
-			return err
-		}
-	case "db":
-		if _, err := fmt.Fprintf(w, "# Source: db (project %s, id %d)\n\n", result.Project.Key, result.Source.ProjectID); err != nil {
-			return err
-		}
-	default:
-		if _, err := fmt.Fprintf(w, "# Source: %s\n\n", result.Source.Type); err != nil {
-			return err
-		}
+	if _, err := fmt.Fprintf(w, "# Source: db (project %s, id %d)\n\n", result.Project.Key, result.Source.ProjectID); err != nil {
+		return err
 	}
 	_, err := io.WriteString(w, result.Content)
 	return err

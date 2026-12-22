@@ -20,8 +20,8 @@ type HeaderProps = {
   language: SupportedLanguage;
   onLanguageChange: (language: SupportedLanguage) => void;
   onAddTask: () => void;
-  onDeleteProject?: () => void;
-  canDeleteProject?: boolean;
+  onManageProject?: () => void;
+  canManageProject?: boolean;
   showViewNavigation?: boolean;
   showAddTaskButton?: boolean;
   agentExecutionEnabled?: boolean;
@@ -33,9 +33,9 @@ export function Header({
   language,
   onLanguageChange,
   onAddTask,
-  onDeleteProject,
+  onManageProject,
   projectName,
-  canDeleteProject = false,
+  canManageProject = false,
   showViewNavigation = true,
   showAddTaskButton = true,
   agentExecutionEnabled = true,
@@ -99,9 +99,9 @@ export function Header({
     setIsSearchFocused(false);
   }
 
-  function handleDeleteProjectSelect() {
+  function handleManageProjectSelect() {
     setIsProjectMenuOpen(false);
-    onDeleteProject?.();
+    onManageProject?.();
   }
 
   return (
@@ -183,7 +183,7 @@ export function Header({
       <div className={styles.titleRow}>
         <div className={styles.titleGroup}>
           <h1>{title}</h1>
-          {activePage === "issues" && canDeleteProject ? (
+          {activePage === "issues" && canManageProject ? (
             <ContextMenu
               id={projectMenuID}
               isOpen={isProjectMenuOpen}
@@ -202,11 +202,10 @@ export function Header({
               )}
             >
               <ContextMenuItem
-                label={t("header.deleteProject")}
-                onSelect={handleDeleteProjectSelect}
-                variant="danger"
+                label={t("header.manageProject")}
+                onSelect={handleManageProjectSelect}
               >
-                {t("header.deleteProject")}
+                {t("header.manageProject")}
               </ContextMenuItem>
             </ContextMenu>
           ) : null}

@@ -98,34 +98,19 @@ PNG, JPEG, GIF, or WebP image.
 
 | Command | Purpose |
 | --- | --- |
-| `tq project add [--key KEY] [path]` | Register a local directory. The path defaults to `.`. |
-| `tq project check [KEY]` | Validate `WORKFLOW.md` in the registered directory. |
-| `tq project list` | List registered projects. |
-| `tq project remove [-y] KEY` | Delete the project. Enter its key to confirm or use `-y` to skip confirmation. |
-| `tq workflow add --project <key> (--file <path> \| --body <text>)` | Store a workflow override. |
-| `tq workflow remove --project <key>` | Remove the stored override. |
-| `tq workflow show --project <key> [--json]` | Show the resolved workflow. |
+| `tq project add [URL\|path] [--slug KEY] [--base BRANCH]` | Register a remote or the origin of a checkout (default `.`). The slug defaults to the repository name. |
+| `tq project status [KEY]` | Show preparation status and errors. Alias `check`. |
+| `tq project list [--all]` | Include archived projects with `--all`. |
+| `tq project use KEY` | Set the fallback project. |
+| `tq project sync [KEY]` | Fetch changes from the remote. |
+| `tq project retry [KEY]` | Retry failed preparation. |
+| `tq project migrate [--dry-run] [--project KEY]` | Convert legacy projects. Preview with `--dry-run`. |
+| `tq project settings [--global\|--project KEY] [--patch JSON]` | Read or update settings. Use JSON null to restore inheritance. |
+| `tq project remove [-y] KEY` | Archive a managed project. **Permanently delete a legacy project.** |
+| `tq project restore KEY` | Prepare an archived project again. |
+| `tq project purge [-y] KEY` | Request permanent deletion of an archived project. |
 
-In v0.5.0, run these commands from a local directory that you have not yet registered.
-
-```sh
-tq project add --key my-app .
-tq project check my-app
-tq project list
-```
-
-`add` registers the current directory as `my-app`. If you omit `--key`, it derives the key from the directory name. It creates `WORKFLOW.md` if missing and adds `.worktrees` to `.gitignore` if needed.
-
-`check` reports whether `WORKFLOW.md` exists and whether its front matter and `tq` usage pass validation. You can omit the key when running `check` from the registered directory. The output of `list` includes `my-app`.
-
-`workflow show` resolves sources in this order: the registered project's
-`WORKFLOW.md`, the stored project override, then `$TQ_HOME/WORKFLOW.md`.
-
-### Removing a project
-
-**Before you confirm**, check the project key for `tq project remove KEY`. This permanently deletes the project, its issues, issue dependencies, comments, attachment records and files under the tracker home, and stored workflow overrides. The registered project directory and Git worktrees remain unchanged.
-
-Enter the exact project key at the prompt. A mismatch cancels deletion. The `-y` flag skips only the prompt. The [API checks for project deletion](./api.md#project-deletion) still apply.
+Managed projects use database settings. The `tq workflow` commands apply to legacy workflows. See [upgrade steps](../guides/update-tasq.md#managed-projects).
 
 ## Runtime Commands
 

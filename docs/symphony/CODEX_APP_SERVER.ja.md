@@ -95,3 +95,22 @@ Issue Tracker に送信成功を通知します。上記の JSON-RPC 承認拒�
 
 Runner progress は SQLite の `runner_events` に保存されます。現在の実装は filesystem に
 別個の大きなトランスクリプト artifact を書きません。
+
+## Managed Issue の書き込み範囲
+
+Dispatcher は起動前に保存済みの作業ディレクトリと Git 管理領域からの逆参照を検証します。
+新規開始と再開で workspace-write を指定します。各ターンでは対象 worktree を cwd とし、
+一時領域の自動許可を除外します。追加で許可するのは対象の Git 管理ディレクトリ、
+bare リポジトリの objects・refs・logs、プロジェクト内の専用キャッシュ
+`cache-issue-<id>` です。ネットワーク設定はスレッドから継承します。push と PR 作成には
+コマンドの実行権限と認証情報が必要です。clone・fetch・worktree とブランチの作成削除は
+Orchestrator が担当します。オブジェクト・参照・reflog を共有するため、他ブランチへの
+変更は可能です。この役割分担だけでは信頼関係のないエージェント間の完全な隔離や
+すべてのブランチ操作の禁止は保証できません。
+
+検証には sandbox が動作するホストで
+`go test ./internal/orchestrator/runner -run TestManagedSandbox -v -args -codex-sandbox`
+を実行します。macOS と Codex CLI 0.179.0 ではターンのポリシーを使った app-server の
+`command/exec` で add と commit が成功し、別 Issue のファイルと検証用 SQLite ファイル
+2 個への書き込みは拒否され、内容も変わりませんでした。Git の保守処理で packed-refs.lock
+の作成も拒否されましたが、bare リポジトリ全体への許可を与えずに commit できました。

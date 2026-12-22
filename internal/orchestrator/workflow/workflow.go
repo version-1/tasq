@@ -42,6 +42,7 @@ type Config struct {
 	CodexReadTimeout         time.Duration
 	CodexTurnTimeout         time.Duration
 	ServerPort               int
+	Model, ReasoningEffort   string
 	HookAfterCreate          string
 	HookBeforeRun            string
 	HookAfterRun             string
@@ -51,21 +52,6 @@ type Config struct {
 
 type TasqConfig struct {
 	TaskWorkPrompt *bool
-}
-
-func Load(path string) (Definition, error) {
-	if path == "" {
-		path = "WORKFLOW.md"
-	}
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return Definition{}, fmt.Errorf("missing_workflow_file: %w", err)
-	}
-	absPath, err := filepath.Abs(path)
-	if err != nil {
-		return Definition{}, fmt.Errorf("resolve workflow path: %w", err)
-	}
-	return ParseDefinition(absPath, raw, filepath.Dir(absPath))
 }
 
 func ParseDefinition(path string, raw []byte, workflowDir string) (Definition, error) {

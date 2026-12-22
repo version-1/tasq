@@ -147,17 +147,19 @@ Attachment records live in SQLite, while file bytes are stored under `$TQ_HOME/s
 
 ### Project
 
+Existing rows keep their IDs, relationships and location. They remain ready with an empty remote for legacy workers. Managed registration supplies remote instead of location. Empty base selects the remote default branch. Keys remain unique while archived. Multiple keys may share a remote. Rollback is refused while managed registrations exist.
+
 | Field       | Go Type    | Required (Create) | Required (Update) | Default     | Constraints                                                        |
 |-------------|------------|--------------------|--------------------|-------------|--------------------------------------------------------------------|
 | ID          | `int64`    | auto               | path param         | autoincrement | `> 0`                                                            |
-| Key         | `string`   | yes                | optional (`*string`) | —          | regex: `^([A-Z][A-Z0-9_]{0,19}\|[a-z][a-z0-9-]{0,63})$` — 1-20 chars uppercase legacy key (`A-Z`, `0-9`, `_`) or 1-64 chars lowercase kebab-case key |
+| Key         | `string`   | yes                | immutable (`*string`) | —          | regex: `^([A-Z][A-Z0-9_]{0,19}\|[a-z][a-z0-9-]{0,63})$` — 1-20 chars uppercase legacy key (`A-Z`, `0-9`, `_`) or 1-64 chars lowercase kebab-case key |
 | Name        | `string`   | yes                | optional (`*string`) | —          | min 1, max 200 chars                                              |
 | Description | `string`   | no                 | optional (`*string`) | `""`       | max 10,000 chars                                                  |
-| Location    | `string`   | yes                | optional (`*string`) | —          | absolute path (`/` prefix), max 1,000 chars, `os.Stat` directory existence check on set |
+| Location    | `string`   | legacy only                | optional (`*string`) | —          | absolute path (`/` prefix), max 1,000 chars, `os.Stat` directory existence check on set |
 | CreatedAt   | `time.Time`| auto               | —                  | `now()`     | —                                                                  |
 | UpdatedAt   | `time.Time`| auto               | auto               | `now()`     | —                                                                  |
 
-Deleting a project cascades through issue-tracker-owned descendants: issues, issue dependency edges that reference those issues, comments, change requests, attachment records and attachment files under `$TQ_HOME/system/data/attachments`, and stored project workflow overrides. The tracker records deleted issue IDs atomically with project deletion. The orchestrator checks those IDs on startup and each poll and removes the corresponding runtime records. Both processes use project locks under the same `$TQ_HOME/system` to prevent deletion during execution. Project deletion does not delete or modify `Location` on disk or any worktrees.
+Deleting a legacy project cascades through issue-tracker-owned descendants: issues, issue dependency edges that reference those issues, comments, change requests, attachment records and attachment files under `$TQ_HOME/system/data/attachments`, and stored project workflow overrides. The tracker records deleted issue IDs atomically with project deletion. The orchestrator checks those IDs on startup and each poll and removes the corresponding runtime records. Both processes use project locks under the same `$TQ_HOME/system` to prevent deletion during execution. Project deletion does not delete or modify `Location` on disk or any worktrees.
 
 ### ProjectWorkflow
 

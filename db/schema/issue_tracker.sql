@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS issues (
 	title TEXT NOT NULL,
 	description TEXT NOT NULL DEFAULT '',
 	status TEXT NOT NULL,
+	status_changed_at TEXT,
 	priority TEXT NOT NULL,
 	assignee TEXT NOT NULL DEFAULT '',
 	auto_ok INTEGER NOT NULL DEFAULT 0,
@@ -16,6 +17,13 @@ CREATE TABLE IF NOT EXISTS issues (
 	updated_at TEXT NOT NULL,
 	FOREIGN KEY(project_id) REFERENCES projects(id)
 );
+
+CREATE TRIGGER IF NOT EXISTS record_issue_status_change
+AFTER UPDATE OF status ON issues
+WHEN OLD.status <> NEW.status
+BEGIN
+    UPDATE issues SET status_changed_at = NEW.updated_at WHERE id = NEW.id;
+END;
 
 CREATE INDEX IF NOT EXISTS issues_project_id_idx ON issues(project_id);
 CREATE INDEX IF NOT EXISTS issues_status_idx ON issues(status);
@@ -111,9 +119,22 @@ CREATE TABLE IF NOT EXISTS projects (
 	name TEXT NOT NULL,
 	description TEXT NOT NULL DEFAULT '',
 	location TEXT NOT NULL DEFAULT '',
+	remote TEXT NOT NULL DEFAULT '',
+	base TEXT NOT NULL DEFAULT '',
+	status TEXT NOT NULL DEFAULT 'ready' CHECK(status IN ('pending','cloning','ready','failed','archived','deleting')),
+	failure_reason TEXT NOT NULL DEFAULT '',
+	operation TEXT NOT NULL DEFAULT '' CHECK(operation IN ('','clone','sync','purge')),
+	claimed INTEGER NOT NULL DEFAULT 0 CHECK(claimed IN (0,1)),
+	revision INTEGER NOT NULL DEFAULT 1,
 	created_at TEXT NOT NULL,
 	updated_at TEXT NOT NULL
 );
+
+CREATE TRIGGER projects_immutable_key
+BEFORE UPDATE OF key ON projects WHEN OLD.key <> NEW.key
+BEGIN
+    SELECT RAISE(ABORT, 'project key is immutable');
+END;
 
 CREATE INDEX IF NOT EXISTS projects_key_idx ON projects(key);
 
@@ -144,4 +165,15 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 	version TEXT PRIMARY KEY,
 	name TEXT NOT NULL,
 	applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS global_settings (
+	id INTEGER PRIMARY KEY CHECK (id = 1),
+	settings TEXT NOT NULL CHECK (json_type(settings) = 'object')
+);
+INSERT OR IGNORE INTO global_settings VALUES (1, '{}');
+
+CREATE TABLE IF NOT EXISTS project_settings (
+	project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+	settings TEXT NOT NULL CHECK (json_type(settings) = 'object')
 );

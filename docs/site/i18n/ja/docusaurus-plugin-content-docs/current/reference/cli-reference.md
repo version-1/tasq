@@ -89,33 +89,19 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 | コマンド | 用途 |
 | --- | --- |
-| `tq project add [--key KEY] [path]` | ローカルディレクトリを登録します。パスの既定値は `.` です。 |
-| `tq project check [KEY]` | 登録先の `WORKFLOW.md` を検証します。 |
-| `tq project list` | 登録済みのプロジェクトを一覧表示します。 |
-| `tq project remove [-y] KEY` | プロジェクトを削除します。確認時にキーを入力します。`-y` で確認を省略できます。 |
-| `tq workflow add --project <key> (--file <path> \| --body <text>)` | ワークフローの上書きを保存します。 |
-| `tq workflow remove --project <key>` | 保存済みの上書きを削除します。 |
-| `tq workflow show --project <key> [--json]` | 解決済みワークフローを表示します。 |
+| `tq project add [URL\|path] [--slug KEY] [--base BRANCH]` | URL または作業ディレクトリ（既定は `.`）の origin を登録します。既定のキーはリポジトリ名です。 |
+| `tq project status [KEY]` | 準備状況とエラーを確認します。`check` も使えます。 |
+| `tq project list [--all]` | `--all` でアーカイブ済みも表示します。 |
+| `tq project use KEY` | 既定のプロジェクトを指定します。 |
+| `tq project sync [KEY]` | リモートの変更を取得します。 |
+| `tq project retry [KEY]` | 準備を再試行します。 |
+| `tq project migrate [--dry-run] [--project KEY]` | 旧形式のプロジェクトを移行します。`--dry-run` で事前確認できます。 |
+| `tq project settings [--global\|--project KEY] [--patch JSON]` | 設定を表示・更新します。JSON の null で継承に戻します。 |
+| `tq project remove [-y] KEY` | 管理対象をアーカイブします。**旧形式のプロジェクトは完全に削除します。** |
+| `tq project restore KEY` | アーカイブから復元します。 |
+| `tq project purge [-y] KEY` | アーカイブ済みプロジェクトの完全削除を要求します。 |
 
-v0.5.0 で、未登録のローカルディレクトリを開き、次のコマンドを実行します。
-
-```sh
-tq project add --key my-app .
-tq project check my-app
-tq project list
-```
-
-`add` は現在のディレクトリを `my-app` として登録します。`--key` を省略すると、ディレクトリ名からキーを生成します。`WORKFLOW.md` がなければ作成し、必要に応じて `.gitignore` に `.worktrees` を追加します。
-
-`check` は `WORKFLOW.md` の有無、フロントマター、`tq` の使い方を検証し、項目ごとに結果を表示します。登録したディレクトリで実行する場合はキーを省略できます。`list` の一覧に `my-app` が表示されます。
-
-`workflow show` は、登録済みプロジェクトの `WORKFLOW.md`、保存済みプロジェクト上書き、`$TQ_HOME/WORKFLOW.md` の順に解決します。
-
-### プロジェクトの削除
-
-**削除前に確認してください。** `tq project remove KEY` はプロジェクトと、その配下の課題、課題間の依存関係、コメント、添付ファイルの記録と Issue Tracker のホーム配下にある添付ファイル本体、保存済みのワークフロー上書き設定を完全に削除します。登録先のディレクトリと Git の作業ツリーは変更しません。
-
-確認時にプロジェクトキーを正確に入力してください。一致しない場合は削除を中止します。`-y` で省略できるのは入力確認だけです。[API が削除を拒否する条件](./api.md#project-deletion)は変わりません。
+管理対象のプロジェクトは DB の設定を使います。`tq workflow` は旧形式のワークフロー用です。[移行手順](../guides/update-tasq.md#managed-projects)を参照してください。
 
 <a id="実行環境のコマンド"></a>
 

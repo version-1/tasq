@@ -54,7 +54,17 @@ func TestOrchestratorThreadIDMigrationRollsBack(t *testing.T) {
 		t.Fatal("runs.thread_id column does not exist after migrate up")
 	}
 
-	rolledBack, err := migration.NewManager(store.db, migrations.Files, "orchestrator").Down(ctx)
+	manager := migration.NewManager(store.db, migrations.Files, "orchestrator")
+	if _, err := manager.Down(ctx); err != nil || schemaColumnExists(t, store, "issue_worktrees", "creation_pending") {
+		t.Fatalf("rollback creation: %v", err)
+	}
+	if !schemaColumnExists(t, store, "issue_worktrees", "branch") {
+		t.Fatal("missing issue worktrees")
+	}
+	if _, err := manager.Down(ctx); err != nil || schemaColumnExists(t, store, "issue_worktrees", "branch") {
+		t.Fatalf("rollback worktrees: %v", err)
+	}
+	rolledBack, err := manager.Down(ctx)
 	if err != nil {
 		t.Fatalf("migration down: %v", err)
 	}

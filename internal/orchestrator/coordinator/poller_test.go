@@ -66,7 +66,7 @@ func TestPollQueuesWorkspaceUnderIssueProjectLocation(t *testing.T) {
 	tracker := newFakeTracker([]entity.Issue{
 		{ID: 42, ProjectID: 7, ProjectKey: "OTHER", Status: entity.StatusReady, Title: "Build in project repo"},
 	})
-	tracker.setProject(entity.Project{
+	tracker.setProject(entity.Project{Status: entity.ProjectReady,
 		ID:       7,
 		Key:      "OTHER",
 		Name:     "Other project",
@@ -104,7 +104,7 @@ func TestPollUsesResolvedWorkflowForWorkspaceRootAndHooks(t *testing.T) {
 	tracker := newFakeTracker([]entity.Issue{
 		{ID: 42, ProjectID: 7, ProjectKey: "OTHER", Status: entity.StatusReady, Title: "Build in project repo"},
 	})
-	tracker.setProject(entity.Project{
+	tracker.setProject(entity.Project{Status: entity.ProjectReady,
 		ID:       7,
 		Key:      "OTHER",
 		Name:     "Other project",
@@ -362,7 +362,7 @@ func newFakeTracker(issues []entity.Issue) *fakeTracker {
 		}
 		tracker.issues[issue.ID] = issue
 		if _, ok := tracker.projects[issue.ProjectID]; !ok {
-			tracker.projects[issue.ProjectID] = entity.Project{
+			tracker.projects[issue.ProjectID] = entity.Project{Status: entity.ProjectReady,
 				ID:  issue.ProjectID,
 				Key: issue.ProjectKey,
 			}
@@ -664,6 +664,66 @@ func workflowResolverForManager(manager *testWorkspaceManager) WorkflowResolver 
 	definition.Path = filepath.Join(manager.RepoRoot(), "WORKFLOW.md")
 	definition.Config.WorkspaceRoot = manager.Root()
 	return staticWorkflowResolver(definition)
+}
+
+func TestLegacyPollerSkipsManagedProjects(t *testing.T) {
+	store := openTestStore(t)
+	tracker := newFakeTracker([]entity.Issue{{ID: 1, ProjectID: 1, Status: entity.StatusReady}, {ID: 2, ProjectID: 2, Status: entity.StatusReady}, {ID: 3, ProjectID: 3, Status: entity.StatusReady}})
+	tracker.setProject(entity.Project{ID: 1, Status: entity.ProjectFailed})
+	tracker.setProject(entity.Project{ID: 2, Status: entity.ProjectReady, Remote: "https://example.org/repo"})
+	tracker.setProject(entity.Project{ID: 3, Status: entity.ProjectReady, Location: newTestProjectRepo(t)})
+	poller := newTestPollerWithTracker(t, store, newTestWorkspaceManager(t), tracker)
+	if err := poller.Poll(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	runs, err := store.ActiveRuns(t.Context())
+	if err != nil || len(runs) != 1 || runs[0].IssueID != 3 {
+		t.Fatal(runs, err)
+	}
+}
+
+type retryWorkspaces struct{ failed bool }
+
+func (w *retryWorkspaces) Prepare(_ context.Context, _ entity.Project, id int64) (workspace.Workspace, error) {
+	if id == 1 && !w.failed {
+		w.failed = true
+		return workspace.Workspace{}, os.ErrPermission
+	}
+	key := issueIdentifier(id)
+	return workspace.Workspace{WorkspaceKey: key, Path: filepath.Join("/managed", key)}, nil
+}
+
+func (*retryWorkspaces) Validate(context.Context, entity.Project, int64, string) error { return nil }
+
+func TestManagedPollExcludesUnmigratedProjects(t *testing.T) {
+	store := openTestStore(t)
+	tracker := newFakeTracker([]entity.Issue{{ID: 1, ProjectID: 1, Status: entity.StatusReady}})
+	tracker.setProject(entity.Project{ID: 1, Status: entity.ProjectReady, Location: newTestProjectRepo(t)})
+	poller := newTestPollerWithTracker(t, store, newTestWorkspaceManager(t), tracker)
+	poller.managed = &retryWorkspaces{}
+	if err := poller.Poll(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if runs, err := store.ActiveRuns(t.Context()); err != nil || len(runs) != 0 {
+		t.Fatal(runs, err)
+	}
+}
+
+func TestManagedPollRetriesWithoutBlockingOtherIssues(t *testing.T) {
+	store := openTestStore(t)
+	tracker := newFakeTracker([]entity.Issue{{ID: 1, ProjectID: 1, Status: entity.StatusReady}, {ID: 2, ProjectID: 1, Status: entity.StatusReady}})
+	tracker.setProject(entity.Project{ID: 1, Status: entity.ProjectReady, Remote: "https://example.org/repo"})
+	poller := newTestPollerWithTracker(t, store, newTestWorkspaceManager(t), tracker)
+	poller.managed = &retryWorkspaces{}
+	for count := 1; count <= 2; count++ {
+		if err := poller.Poll(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		runs, err := store.ActiveRuns(t.Context())
+		if err != nil || len(runs) != count || count == 1 && runs[0].IssueID != 2 {
+			t.Fatal(runs, err)
+		}
+	}
 }
 
 func (t *fakeTracker) ReportFailure(ctx context.Context, id int64, report entity.FailureReport) error {

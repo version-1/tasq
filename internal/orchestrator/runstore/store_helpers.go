@@ -61,6 +61,9 @@ func (s *Store) deleteIssueData(ctx context.Context, issueIDs []int64, confirmed
 		WHERE issue_id IN (`+placeholders+`)`, args...); err != nil {
 		return fmt.Errorf("delete project workspace metadata: %w", err)
 	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM issue_worktrees WHERE issue_id IN (`+placeholders+`)`, args...); err != nil {
+		return fmt.Errorf("delete project worktrees: %w", err)
+	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM runs
 		WHERE issue_id IN (`+placeholders+`)`, args...); err != nil {
 		return fmt.Errorf("delete project runs: %w", err)

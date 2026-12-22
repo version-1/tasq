@@ -25,6 +25,17 @@ type Tracker interface {
 	Queue(ctx context.Context) (entity.Queue, error)
 }
 
+type concurrencyReader interface {
+	MaxConcurrentAgents(context.Context) (int, error)
+}
+
+func currentLimit(ctx context.Context, tracker any, fallback int) (int, error) {
+	if reader, ok := tracker.(concurrencyReader); ok {
+		return reader.MaxConcurrentAgents(ctx)
+	}
+	return fallback, nil
+}
+
 type Store interface {
 	ActiveRuns(ctx context.Context) ([]run.Run, error)
 	RunByIssueID(ctx context.Context, issueID int64) (run.Run, error)
@@ -42,6 +53,7 @@ type Poller struct {
 	locks          projectlock.Directory
 	reconcile      func(context.Context) error
 	pollMu         sync.Mutex
+	managed        ManagedWorkspaces
 	tracker        Tracker
 	store          Store
 	workspaces     WorkspaceManager
@@ -60,6 +72,7 @@ type PollDispatcher interface {
 type PollerConfig struct {
 	ProjectLockDir string
 	Reconcile      func(context.Context) error
+	Managed        ManagedWorkspaces
 	Tracker        Tracker
 	Store          Store
 	Workspaces     WorkspaceManager
@@ -95,6 +108,7 @@ func NewPoller(config PollerConfig) (*Poller, error) {
 	return &Poller{
 		locks:          projectlock.Directory(config.ProjectLockDir),
 		reconcile:      config.Reconcile,
+		managed:        config.Managed,
 		tracker:        config.Tracker,
 		store:          config.Store,
 		workspaces:     config.Workspaces,
@@ -140,7 +154,16 @@ func (p *Poller) Poll(ctx context.Context) error {
 	}
 
 	created := 0
-	availableSlots := p.maxActiveRuns - len(activeRuns)
+	limit, err := currentLimit(ctx, p.tracker, p.maxActiveRuns)
+	if err != nil {
+		return err
+	}
+	availableSlots := limit
+	for _, active := range activeRuns {
+		if active.Status != run.StatusQueued || active.Error == "" {
+			availableSlots--
+		}
+	}
 	if availableSlots > 0 {
 		for _, queuedIssue := range queue.Queued {
 			issue := queuedIssue.Issue
@@ -150,7 +173,9 @@ func (p *Poller) Poll(ctx context.Context) error {
 			if created >= availableSlots {
 				break
 			}
-			if _, err := p.queueIssue(ctx, issue); err != nil {
+			if _, err := p.queueIssue(ctx, issue); errors.Is(err, errSkipProject) {
+				continue
+			} else if err != nil {
 				if issue.AutoOKPending {
 					if resultErr := completeAutoOK(ctx, p.tracker, issue, err); resultErr != nil {
 						return errors.Join(err, resultErr)
@@ -170,7 +195,7 @@ func (p *Poller) Poll(ctx context.Context) error {
 			return fmt.Errorf("dispatch active runs: %w", err)
 		}
 	}
-	log.Printf("orchestrator poll complete queued_available=%d pending=%d queued=%d active=%d max_active=%d", len(queue.Queued), len(queue.Pending), created, len(activeRuns), p.maxActiveRuns)
+	log.Printf("orchestrator poll complete queued_available=%d pending=%d queued=%d active=%d max_active=%d", len(queue.Queued), len(queue.Pending), created, len(activeRuns), limit)
 	return nil
 }
 
@@ -196,6 +221,13 @@ func (p *Poller) runPoll(ctx context.Context, reason string) {
 	}
 }
 
+type ManagedWorkspaces interface {
+	Prepare(context.Context, entity.Project, int64) (workspace.Workspace, error)
+	Validate(context.Context, entity.Project, int64, string) error
+}
+
+var errSkipProject = errors.New("project or workspace unavailable")
+
 func (p *Poller) queueIssue(ctx context.Context, issue entity.Issue) (run.Run, error) {
 	if p.locks != "" {
 		lock, err := p.locks.Use(issue.ProjectID)
@@ -209,19 +241,18 @@ func (p *Poller) queueIssue(ctx context.Context, issue entity.Issue) (run.Run, e
 	if err != nil {
 		return run.Run{}, fmt.Errorf("fetch project %d for %s: %w", issue.ProjectID, identifier, err)
 	}
-	definition, err := p.workflow.Resolve(ctx, project.ID)
-	if err != nil {
-		_ = p.store.RecordWorkspaceSetupFailure(ctx, issue.ID, identifier, "", err.Error())
-		return run.Run{}, fmt.Errorf("resolve workflow for project %d: %w", project.ID, err)
+	if project.Status != entity.ProjectReady || (project.Remote != "") != (p.managed != nil) {
+		return run.Run{}, errSkipProject
 	}
-	workspaceRoot, err := projectWorkspaceRoot(definition, project.Location)
+	workspaceInfo, err := p.prepare(ctx, project, issue.ID)
 	if err != nil {
-		_ = p.store.RecordWorkspaceSetupFailure(ctx, issue.ID, identifier, "", err.Error())
-		return run.Run{}, fmt.Errorf("resolve workspace root for %s: %w", identifier, err)
-	}
-	workspaceInfo, err := p.workspaces.CreateForIssueInProjectLocationWithConfig(identifier, project.Location, workspaceRoot, hookConfig(definition.Config))
-	if err != nil {
-		_ = p.store.RecordWorkspaceSetupFailure(ctx, issue.ID, identifier, "", err.Error())
+		if recordErr := p.store.RecordWorkspaceSetupFailure(ctx, issue.ID, identifier, "", err.Error()); recordErr != nil {
+			return run.Run{}, recordErr
+		}
+		if project.Remote != "" {
+			log.Printf("holding %s for workspace retry: %v", identifier, err)
+			return run.Run{}, errSkipProject
+		}
 		return run.Run{}, fmt.Errorf("create workspace for %s: %w", identifier, err)
 	}
 	if err := p.store.UpsertWorkspaceMetadata(ctx, runstore.WorkspaceMetadataInput{
@@ -290,4 +321,69 @@ func hookConfig(config workflow.Config) workspace.HookConfig {
 		BeforeRemove: config.HookBeforeRemove,
 		Timeout:      config.HookTimeout,
 	}
+}
+
+func (p *Poller) prepare(ctx context.Context, project entity.Project, id int64) (workspace.Workspace, error) {
+	if project.Remote != "" {
+		return p.managed.Prepare(ctx, project, id)
+	}
+	identifier := issueIdentifier(id)
+	definition, err := p.workflow.Resolve(ctx, project.ID)
+	if err != nil {
+		return workspace.Workspace{}, fmt.Errorf("resolve workflow for project %d: %w", project.ID, err)
+	}
+	workspaceRoot, err := projectWorkspaceRoot(definition, project.Location)
+	if err != nil {
+		return workspace.Workspace{}, fmt.Errorf("resolve workspace root for %s: %w", identifier, err)
+	}
+	return p.workspaces.CreateForIssueInProjectLocationWithConfig(identifier, project.Location, workspaceRoot, hookConfig(definition.Config))
+}
+
+// StopProject serializes the drain with queue preparation and dispatch.
+// A cancelled runner remains claimed until its final event has been recorded.
+func (p *Poller) StopProject(ctx context.Context, project entity.Project, ids []int64) (bool, error) {
+	p.pollMu.Lock()
+	defer p.pollMu.Unlock()
+	current, err := p.tracker.Project(ctx, project.ID)
+	if err != nil || current.Revision != project.Revision {
+		return false, err
+	}
+	d, ok := p.dispatcher.(*Dispatcher)
+	if !ok {
+		return false, errors.New("project cancellation requires a dispatcher")
+	}
+	selected := make(map[int64]bool, len(ids))
+	for _, id := range ids {
+		selected[id] = true
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	active, err := p.store.ActiveRuns(ctx)
+	if err != nil {
+		return false, err
+	}
+	stopped := true
+	for _, claim := range d.claimed {
+		if selected[claim.issueID] && claim.cancel != nil {
+			claim.cancel()
+			stopped = false
+		}
+	}
+	for _, r := range active {
+		if !selected[r.IssueID] {
+			continue
+		}
+		if _, ok := d.claimed[r.RunID]; ok {
+			stopped = false
+			continue
+		}
+		if r.Status == run.StatusRunning {
+			stopped = false
+			continue
+		}
+		if _, err := d.store.UpdateRunStatus(ctx, r.RunID, run.StatusCancelled, "project archived"); err != nil {
+			return false, err
+		}
+	}
+	return stopped, nil
 }

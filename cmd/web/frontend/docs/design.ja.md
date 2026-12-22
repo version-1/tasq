@@ -25,7 +25,7 @@ scoped resource と detail page には path parameter を使います。
 - `/projects/:projectKey/issues` は単一 project の issue を表示します。
 - `/projects/:projectKey/table` は単一 project の issue をページング付き table で表示します。
 - `/projects/:projectKey` は `/projects/:projectKey/issues` に redirect します。
-- `/projects/:projectKey/settings` は project workflow settings を表示します。
+- `/projects/:projectKey/settings` は Managed Project settings を表示します。
 - `/projects/:projectKey/artifacts` は成果物タブにプロジェクトの文書一覧を表示する。
 - `/projects/:projectKey/artifacts/:documentId` は文書専用ページを表示する。パンくずリストから一覧へ戻り、プロジェクトの文書 API を通じてタイトルと Markdown 本文を編集できる。
 - `/issues/:id` は issue detail page を表示します。
@@ -145,7 +145,8 @@ features/
     hooks/
     context/
     components/
-      workflow-settings-view/
+      managed-project/
+      settings-editor/
   settings/
     api/
     hooks/
@@ -231,13 +232,9 @@ Feature view は layout shell の中に render できますが、layout componen
 実行時のテーマ状態を所有し、解決した値を `html[data-theme]` に反映します。決定順序と
 pre-mount/runtime の同期契約は [UI デザインシステム](ui-design-system.ja.md) を参照してください。
 
-## Project Workflow Settings
+## Managed Project
 
-Project workflow settings は `src/features/projects/components/workflow-settings-view/` 配下の feature component で表示します。
-
-settings route は read-only で、`GET /api/v1/projects/{id}/workflow` から取得した同期済み `ProjectWorkflow` を表示します。frontend code で local `WORKFLOW.md` file を読んではいけません。
-
-Workflow frontmatter は tree-friendly な table として表示します。Workflow body content は `src/components/ui/markdown` の shared Markdown renderer を使います。
+全体設定画面ではアーカイブ済みを含む一覧と全体設定を表示します。個別設定画面では準備状態と操作、継承後の値を表示します。変更した項目だけを PATCH し、上書きの解除には null を送ります。完全削除はアーカイブ後にキーを入力して確認します。
 
 ## Storybook
 

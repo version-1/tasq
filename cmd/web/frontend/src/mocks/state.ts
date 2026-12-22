@@ -101,10 +101,11 @@ export function listProjects(): Project[] {
 export function createProject(input: CreateProjectInput): Project | null {
   const key = input.key.trim();
   const name = input.name.trim();
-  const location = input.location.trim();
+  const location = input.location?.trim() ?? "";
+  const remote = input.remote?.trim() ?? "";
   const description = input.description?.trim() ?? "";
 
-  if (key === "" || name === "" || location === "") {
+  if (key === "" || name === "" || Boolean(location) === Boolean(remote)) {
     return null;
   }
 
@@ -119,6 +120,13 @@ export function createProject(input: CreateProjectInput): Project | null {
     name,
     description,
     location,
+    remote,
+    base: input.base ?? "",
+    status: remote ? "pending" : "ready",
+    operation: remote ? "clone" : "",
+    claimed: false,
+    revision: 1,
+    failureReason: "",
     workflowChecksum: "",
     createdAt: now,
     updatedAt: now,
@@ -126,6 +134,7 @@ export function createProject(input: CreateProjectInput): Project | null {
 
   nextProjectID += 1;
   projects = [...projects, project];
+  if (remote) simulateWork(project);
   return clone(project);
 }
 
@@ -936,4 +945,51 @@ function clone<T>(value: T): T {
 
 function nextNumericID(items: Array<{ id: number }>): number {
   return Math.max(0, ...items.map((item) => item.id)) + 1;
+}
+
+export function mockOperation(id: number, { action, revision }: import("@/lib/generated/issue-tracker").ProjectAction) {
+  const project = projects.find(item => item.id === id);
+  if (!project || project.revision !== revision || project.claimed) return null;
+  switch (action) {
+    case "archive":
+      project.status = "archived";
+      project.operation = "";
+      break;
+    case "restore":
+    case "retry":
+      project.status = "pending";
+      project.operation = "clone";
+      break;
+    case "sync":
+    case "purge":
+      project.operation = action;
+      break;
+    default:
+      return null;
+  }
+  project.revision++;
+  project.failureReason = "";
+  if (project.operation) simulateWork(project);
+  return clone(project);
+}
+
+function simulateWork(project: Project) {
+  const revision = project.revision;
+  setTimeout(() => {
+    if (project.revision !== revision) return;
+    project.claimed = true;
+    project.revision++;
+    if (project.operation === "clone") project.status = "cloning";
+    if (project.operation === "purge") project.status = "deleting";
+    setTimeout(() => {
+      if (project.operation === "purge") {
+        projects = projects.filter(item => item.id !== project.id);
+        return;
+      }
+      project.status = "ready";
+      project.operation = "";
+      project.claimed = false;
+      project.revision++;
+    }, 4000);
+  }, 1500);
 }

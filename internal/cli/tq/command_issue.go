@@ -47,7 +47,7 @@ func (a app) routeIssue(ctx context.Context, args []string, cfg config) error {
 
 func (a app) issueList(ctx context.Context, args []string, cfg config) error {
 	fs := newFlagSet("issue list")
-	projectKey := fs.String("project", "", "project key")
+	projectKey := projectFlag(fs)
 	if err := fs.Parse(args); err != nil {
 		return usageError("%s", err)
 	}
@@ -55,11 +55,11 @@ func (a app) issueList(ctx context.Context, args []string, cfg config) error {
 		return usageError("issue list does not accept positional arguments")
 	}
 	var projectID *int64
-	if *projectKey != "" {
-		project, err := a.client.projectByKey(ctx, *projectKey)
-		if err != nil {
-			return err
-		}
+	project, err := a.resolveProject(ctx, *projectKey, false)
+	if err != nil && err != errNoProject {
+		return err
+	}
+	if err == nil {
 		projectID = &project.ID
 	}
 	issues, err := a.client.listIssues(ctx, projectID)
@@ -93,7 +93,7 @@ func (a app) issueCreate(ctx context.Context, args []string, cfg config) error {
 	assignee := fs.String("assignee", "", "issue assignee")
 	attach := fs.String("attach", "", "image attachment path")
 	dependency := fs.String("dependency", "", "comma-separated dependency issue IDs")
-	projectKey := fs.String("project", "", "project key")
+	projectKey := projectFlag(fs)
 	if err := fs.Parse(args); err != nil {
 		return usageError("%s", err)
 	}
@@ -103,9 +103,7 @@ func (a app) issueCreate(ctx context.Context, args []string, cfg config) error {
 	if *title == "" {
 		return usageError("title is required")
 	}
-	if *projectKey == "" {
-		return usageError("project is required")
-	}
+
 	dependencySet := false
 	fs.Visit(func(f *flag.Flag) {
 		if f.Name == "dependency" {
@@ -120,7 +118,7 @@ func (a app) issueCreate(ctx context.Context, args []string, cfg config) error {
 			return err
 		}
 	}
-	project, err := a.client.projectByKey(ctx, *projectKey)
+	project, err := a.resolveProject(ctx, *projectKey, false)
 	if err != nil {
 		return err
 	}

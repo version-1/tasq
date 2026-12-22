@@ -11,6 +11,13 @@ const project: Project = {
   key: "product",
   location: "/workspace/product",
   name: "Product Website",
+  remote: "",
+  base: "",
+  status: "ready",
+  operation: "",
+  claimed: false,
+  revision: 1,
+  failureReason: "",
   workflowChecksum: "",
   updatedAt: "2026-06-08T00:00:00Z",
 };

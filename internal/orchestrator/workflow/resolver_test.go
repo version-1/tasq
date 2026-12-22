@@ -11,47 +11,22 @@ import (
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 )
 
-func TestResolverLoadsPhysicalProjectWorkflowFirst(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	writeWorkflow(t, filepath.Join(dir, workflowFileName), `---
-agent:
-  max_turns: 4
-codex:
-  command: codex app-server --physical
-  read_timeout_ms: 2000
-  turn_timeout_ms: 3000
----
-Physical workflow`)
-	client := &fakeWorkflowClient{
-		project: entity.Project{ID: 7, Location: dir},
-		workflow: entity.ProjectWorkflow{
-			Frontmatter: map[string]any{
-				"agent": map[string]any{"max_turns": 9},
-				"codex": map[string]any{
-					"command":         "codex app-server --stored",
-					"read_timeout_ms": 9000,
-					"turn_timeout_ms": 10000,
-				},
-			},
-			Body: "Stored workflow",
-		},
-		workflowFound: true,
-	}
-	definition, err := NewResolver(client, fallbackDefinition()).Resolve(context.Background(), 7)
-	if err != nil {
-		t.Fatalf("resolve: %v", err)
-	}
-
-	if definition.PromptTemplate != "Physical workflow" {
-		t.Fatalf("prompt = %q", definition.PromptTemplate)
-	}
-	if definition.Config.MaxTurns != 4 || definition.Config.CodexCommand != "codex app-server --physical" {
-		t.Fatalf("config = %+v", definition.Config)
-	}
+func (c *fakeWorkflowClient) ProjectSettings(context.Context, int64) (entity.SettingsView, error) {
+	s := entity.DefaultSettings("")
+	s["prompt"] = []byte(`"managed"`)
+	s["before_run"] = []byte(`"prepare"`)
+	return entity.SettingsView{Effective: s}, nil
 }
 
+func TestResolverUsesSettings(t *testing.T) {
+	dir := t.TempDir()
+	writeWorkflow(t, filepath.Join(dir, "WORKFLOW.md"), "ignore")
+	client := &fakeWorkflowClient{project: entity.Project{ID: 7, Remote: "remote", Location: dir}, workflowFound: true}
+	d, err := NewResolver(client, fallbackDefinition()).Resolve(t.Context(), 7)
+	if err != nil || d.PromptTemplate != "managed" || d.Config.HookBeforeRun != "prepare" || d.Config.HookTimeout != time.Minute {
+		t.Fatal(d, err)
+	}
+}
 func TestResolverLoadsStoredProjectWorkflowWhenPhysicalFileMissing(t *testing.T) {
 	t.Parallel()
 

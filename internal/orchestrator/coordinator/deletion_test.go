@@ -16,7 +16,6 @@ import (
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 	"github.com/version-1/tasq/internal/issue/store"
 	"github.com/version-1/tasq/internal/orchestrator/run"
-	"github.com/version-1/tasq/internal/orchestrator/runner"
 	"github.com/version-1/tasq/internal/orchestrator/tracker"
 	"github.com/version-1/tasq/internal/orchestrator/workflow"
 	"github.com/version-1/tasq/internal/projectlock"
@@ -98,17 +97,11 @@ func TestProjectDeletionDuringAndAfterDispatch(t *testing.T) {
 	}
 }
 
-type waitingRunner struct{ started chan struct{} }
-
-func (r waitingRunner) Run(ctx context.Context, _ runner.Task) runner.Result {
-	close(r.started)
-	<-ctx.Done()
-	return runner.Result{Status: run.StatusFailed}
-}
-
 func TestQueueIssueLocksProjectDuringSetup(t *testing.T) {
 	manager := newTestWorkspaceManager(t)
-	poller := newTestPoller(t, openTestStore(t), manager, nil)
+	tracker := newFakeTracker(nil)
+	tracker.setProject(entity.Project{ID: 1, Status: entity.ProjectReady, Location: manager.RepoRoot()})
+	poller := newTestPollerWithTracker(t, openTestStore(t), manager, tracker)
 	poller.locks = projectlock.Directory(t.TempDir())
 	setupFailed := errors.New("setup failed")
 	poller.workflow = workflowResolverFunc(func(_ context.Context, id int64) (workflow.Definition, error) {

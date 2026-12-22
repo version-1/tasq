@@ -56,3 +56,10 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 	name TEXT NOT NULL,
 	applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS issue_worktrees (
+    issue_id INTEGER PRIMARY KEY,
+    project_id INTEGER NOT NULL,
+    path TEXT NOT NULL UNIQUE,
+    branch TEXT NOT NULL, creation_pending INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(project_id, branch)
+);

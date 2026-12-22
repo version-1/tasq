@@ -55,16 +55,12 @@ easy to recognize in Tasq.
 
 ### Add the Project to Tasq
 
-Register the repository and validate its workflow.
+Register the origin and wait for the Orchestrator to report `ready`.
 
 ```sh
-tq project add --key tasq-todo .
-tq project check tasq-todo
+tq project add . --slug tasq-todo
+tq project status tasq-todo
 ```
-
-`tq project add` links the current repository to the project key. It also
-creates a default `WORKFLOW.md` only when the repository does not already have
-one.
 
 ### Minimal Permission Setup
 
