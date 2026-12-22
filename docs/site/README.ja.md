@@ -90,16 +90,11 @@ Docusaurus page では、英語 source を `docs/site/docs/` に置き、日本�
 
 文書間のリンクには `[インストール](install.md)` のような相対 Markdown リンクを使います。Docusaurus が同じ言語・版の文書を参照できます。`npm run build` は HTML 生成後に文書間のリンクを検査し、言語や版の変化とフラグメントの欠落を検出します。
 
-v0.5.x の更新先は `docs/`、`sidebars.ts`、`i18n/ja/docusaurus-plugin-content-docs/current/` と `current.json` です。
-`current` は `/tasq/` と `/tasq/ja/` で公開します。固定した v0.4.x はそれぞれの直後に `0.4.x/` が入ります。
-ヘッダーで同じページのまま版と言語を切り替えられるよう、文書 ID を揃えます。ブログ記事は全版で共通です。
+`main` では `docs/` と `i18n/ja/docusaurus-plugin-content-docs/current/` に v0.6.x の日英ページを置きます。`develop` では同じ場所に未リリース機能を含む開発版のページを置きます。各ブランチの既定のページは `/tasq/` と `/tasq/ja/` で表示します。
 
-v0.6.x の開始前に v0.5.x を固定する場合は、`docs/site/` で次の手順を実行します。
+どちらのブランチでも v0.5.3 時点の v0.5.x と従来の v0.4.x を選べます。`develop` で正式版を読むには、`main` から複製した v0.6.x を選択します。旧版のパスは言語別の接頭辞の後に `0.5.x/` などを追加します。
 
-1. リリース対象コミットに未コミットの変更がない状態で、`npx docusaurus docs:version 0.5.x` を一度だけ実行します。
-2. `versions.json`、`versioned_docs/`、`versioned_sidebars/`、日本語の `version-0.5.x/` と `version-0.5.x.json` を確認します。既存の旧版は変更しません。
-3. `docusaurus.config.ts` に `'0.5.x': {label: 'v0.5.x', path: '0.5.x'}` を追加します。`lastVersion: 'current'` とルートパスを維持し、current のラベルを `v0.6.x` に変更します。日本語の両版の `version.label` も各ラベルに揃えます。
-4. `npm run build` と `npm run serve` を実行します。英日で直接アクセス、ヘッダーの切替、サイドバーとフッターのリンクを確認し、スナップショットと設定をまとめてコミットします。
+次の系列を開始する前に、リリース時点のソースで `npx docusaurus docs:version <series>` を実行します。日本語のページ、翻訳 JSON、サイドバーも揃え、`versions.json` と `docusaurus.config.ts` の版表示を確認します。`npm run build` と `node --test edit-links.test.mjs` で両言語を検証します。
 
 ## ブログ記事
 
