@@ -77,14 +77,18 @@ func TestDefaultHomeProfileRejectsInvalidValue(t *testing.T) {
 }
 
 func TestTasqCommandUsesBuildProfile(t *testing.T) {
+	userHome := t.TempDir()
+	t.Setenv("HOME", userHome)
+	t.Setenv(EnvHome, "")
 	tests := []struct {
 		name    string
 		profile string
+		home    string
 		want    string
 		wantErr bool
 	}{
-		{name: "production", profile: "", want: "tq"},
-		{name: "development", profile: "dev", want: "tqdev"},
+		{name: "production", profile: "", want: "tq", home: ".tasq"},
+		{name: "development", profile: "dev", want: "tqdev", home: ".tasq-dev"},
 		{name: "unsupported", profile: "preview", wantErr: true},
 	}
 	for _, tt := range tests {
@@ -102,6 +106,9 @@ func TestTasqCommandUsesBuildProfile(t *testing.T) {
 			}
 			if err != nil {
 				t.Fatalf("TasqCommand: %v", err)
+			}
+			if home, err := Home(); err != nil || home != filepath.Join(userHome, tt.home) {
+				t.Fatalf("Home() = %q, %v, want %s under HOME", home, err, tt.home)
 			}
 			if got != tt.want {
 				t.Fatalf("TasqCommand() = %q, want %q", got, tt.want)
@@ -140,12 +147,8 @@ func TestEnsureHomeCreatesLayout(t *testing.T) {
 			t.Fatalf("%s is not dir", path)
 		}
 	}
-	content, err := os.ReadFile(WorkflowPath(home))
-	if err != nil {
-		t.Fatalf("read workflow: %v", err)
-	}
-	if string(content) != DefaultWorkflowTemplate() {
-		t.Fatalf("workflow content=%q", content)
+	if _, err := os.Stat(filepath.Join(home, "WORKFLOW.md")); !os.IsNotExist(err) {
+		t.Fatalf("unexpected workflow: %v", err)
 	}
 }
 
@@ -156,13 +159,13 @@ func TestEnsureHomePreservesExistingWorkflow(t *testing.T) {
 	if err := os.MkdirAll(home, 0o755); err != nil {
 		t.Fatalf("mkdir home: %v", err)
 	}
-	if err := os.WriteFile(WorkflowPath(home), []byte(existing), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(home, "WORKFLOW.md"), []byte(existing), 0o644); err != nil {
 		t.Fatalf("write workflow: %v", err)
 	}
 	if _, err := EnsureHome(); err != nil {
 		t.Fatalf("ensure home: %v", err)
 	}
-	content, err := os.ReadFile(WorkflowPath(home))
+	content, err := os.ReadFile(filepath.Join(home, "WORKFLOW.md"))
 	if err != nil {
 		t.Fatalf("read workflow: %v", err)
 	}
@@ -171,13 +174,9 @@ func TestEnsureHomePreservesExistingWorkflow(t *testing.T) {
 	}
 }
 
-func TestDefaultWorkflowTemplateIncludesAgentTaskInstructions(t *testing.T) {
-	template := DefaultWorkflowTemplate()
+func TestDefaultTaskPromptIncludesAgentTaskInstructions(t *testing.T) {
+	template := DefaultTaskPrompt()
 	for _, want := range []string{
-		"  root: .worktrees/agents\n",
-		"  max_concurrent_agents: 5\n",
-		"  command: codex --sandbox workspace-write app-server\n",
-		"  read_timeout_ms: 15000\n",
 		"# Task\n",
 		"Issue ID: {{ issue.id }}\n",
 		"Write agent plan files, pull request summary drafts, and other temporary\n",

@@ -158,7 +158,15 @@ func (a app) routeProject(ctx context.Context, args []string, cfg config) error 
 		return nil
 	}
 	action := args[0]
+	if len(args) == 2 && (args[1] == "--help" || args[1] == "-help" || args[1] == "help") && action != "remove" {
+		printProjectHelp(a.stdout)
+		return nil
+	}
 	switch action {
+	case "status", "sync", "restore", "retry", "purge", "use", "settings":
+		return a.managedCommand(ctx, action, args[1:], cfg)
+	case "migrate":
+		return a.projectMigrate(ctx, args[1:], cfg)
 	case "add":
 		return a.projectAdd(ctx, args[1:], cfg)
 	case "remove":

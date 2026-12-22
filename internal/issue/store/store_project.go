@@ -15,28 +15,32 @@ func (s *Store) CreateProject(ctx context.Context, input entity.CreateProjectInp
 		return entity.Project{}, err
 	}
 	now := nowString()
-	result, err := s.db.ExecContext(ctx, `INSERT INTO projects (
-		key, name, description, location, created_at, updated_at
-	) VALUES (?, ?, ?, ?, ?, ?)`,
+	status, operation := entity.ProjectReady, entity.ProjectOperation("")
+	if normalized.Remote != "" {
+		status, operation = entity.ProjectPending, entity.OpClone
+	}
+	row := s.db.QueryRowContext(ctx, `INSERT INTO projects (
+		key, name, description, location, remote, base, status, operation, created_at, updated_at
+	) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING `+projectColumns(),
 		normalized.Key,
 		normalized.Name,
 		normalized.Description,
-		normalized.Location,
+		normalized.Location, normalized.Remote, normalized.Base, status, operation,
 		now,
 		now,
 	)
+	created, err := scanProject(row)
 	if err != nil {
 		return entity.Project{}, fmt.Errorf("create project: %w", err)
 	}
-	id, err := result.LastInsertId()
-	if err != nil {
-		return entity.Project{}, fmt.Errorf("read created project id: %w", err)
-	}
-	return s.Project(ctx, id)
+	return created, nil
 }
 
 func (s *Store) Projects(ctx context.Context) ([]entity.Project, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT `+projectColumns()+` FROM projects ORDER BY updated_at DESC, id DESC`)
+	return s.ListProjects(ctx, false)
+}
+func (s *Store) ListProjects(ctx context.Context, includeArchived bool) ([]entity.Project, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT `+projectColumns()+` FROM projects WHERE ? OR status NOT IN ('archived','deleting') ORDER BY updated_at DESC, id DESC`, includeArchived)
 	if err != nil {
 		return nil, fmt.Errorf("list projects: %w", err)
 	}
@@ -100,8 +104,16 @@ func (s *Store) UpdateProject(ctx context.Context, id int64, input entity.Update
 	if err != nil {
 		return entity.Project{}, err
 	}
-	if normalized.Key != nil {
-		current.Key = *normalized.Key
+	if normalized.Key != nil && current.Key != *normalized.Key {
+		return entity.Project{}, errors.New("project key is immutable")
+	}
+	if normalized.Location != nil && current.Remote != "" {
+		return entity.Project{}, errors.New("managed projects have no location")
+	}
+	if normalized.Base != nil {
+		if current.Remote == "" || !entity.ValidBase(*normalized.Base) {
+			return entity.Project{}, errors.New("invalid base")
+		}
 	}
 	if normalized.Name != nil {
 		current.Name = *normalized.Name
@@ -113,9 +125,9 @@ func (s *Store) UpdateProject(ctx context.Context, id int64, input entity.Update
 		current.Location = *normalized.Location
 	}
 	_, err = s.db.ExecContext(ctx, `UPDATE projects SET
-		key = ?, name = ?, description = ?, location = ?, updated_at = ?
+		base = COALESCE(?, base), name = ?, description = ?, location = ?, updated_at = ?
 		WHERE id = ?`,
-		current.Key,
+		normalized.Base,
 		current.Name,
 		current.Description,
 		current.Location,
@@ -137,6 +149,10 @@ func (s *Store) DeleteProject(ctx context.Context, id int64) error {
 }
 
 func (s *Store) DeleteProjectWithCleanup(ctx context.Context, id int64, cleanup DeleteProjectIssueData) error {
+	return s.deleteProject(ctx, id, cleanup, 0)
+}
+
+func (s *Store) deleteProject(ctx context.Context, id int64, cleanup DeleteProjectIssueData, purgeRevision int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -159,6 +175,15 @@ func (s *Store) DeleteProjectWithCleanup(ctx context.Context, id int64, cleanup 
 	if affected == 0 {
 		return sql.ErrNoRows
 	}
+	var allowed bool
+	if err := tx.QueryRowContext(ctx, `SELECT (remote='' AND ?=0) OR
+ (remote<>'' AND status='deleting' AND operation='purge' AND claimed AND revision=?)
+ FROM projects WHERE id=?`, purgeRevision, purgeRevision, id).Scan(&allowed); err != nil {
+		return err
+	}
+	if !allowed {
+		return entity.ErrProjectTransition
+	}
 	var hasExternalLinks bool
 	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (
 		SELECT 1 FROM document_artifacts a
@@ -180,8 +205,10 @@ func (s *Store) DeleteProjectWithCleanup(ctx context.Context, id int64, cleanup 
 			return err
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO deleted_issues(issue_id) SELECT id FROM issues WHERE project_id=?`, id); err != nil {
-		return fmt.Errorf("record deleted issues: %w", err)
+	if purgeRevision == 0 {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO deleted_issues(issue_id) SELECT id FROM issues WHERE project_id=?`, id); err != nil {
+			return fmt.Errorf("record deleted issues: %w", err)
+		}
 	}
 	if err := s.deleteProjectTx(ctx, tx, id); err != nil {
 		return err
@@ -413,4 +440,29 @@ func (s *Store) DeleteProjectWorkflow(ctx context.Context, projectID int64) erro
 		return fmt.Errorf("delete project workflow: %w", err)
 	}
 	return nil
+}
+
+func (s *Store) ApplyProjectAction(ctx context.Context, id int64, a entity.ProjectAction) (entity.Project, error) {
+	p, err := s.Project(ctx, id)
+	if err != nil {
+		return entity.Project{}, err
+	}
+	if a.Action == "complete" && p.Operation == entity.OpPurge && p.Claimed && a.Revision == p.Revision && a.FailureReason == "" {
+		// Return the last snapshot only after the guarded deletion commits.
+		return p, s.deleteProject(ctx, id, nil, a.Revision)
+	}
+	next, err := p.ApplyAction(a)
+	if err != nil {
+		return entity.Project{}, err
+	}
+	row := s.db.QueryRowContext(ctx, `UPDATE projects SET status=?, operation=?, claimed=?, failure_reason=?, revision=?, updated_at=?
+ WHERE id=? AND revision=? AND NOT (? AND EXISTS (
+ SELECT 1 FROM document_artifacts a JOIN document_artifact_links l ON l.document_artifact_id=a.id
+ JOIN issues i ON i.id=l.target_id WHERE a.project_id=projects.id AND i.project_id<>projects.id
+ )) RETURNING `+projectColumns(), next.Status, next.Operation, next.Claimed, next.FailureReason, next.Revision, nowString(), id, a.Revision, next.Operation == entity.OpPurge && next.Claimed)
+	updated, err := scanProject(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return entity.Project{}, entity.ErrProjectTransition
+	}
+	return updated, err
 }

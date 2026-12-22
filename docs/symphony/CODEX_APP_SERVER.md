@@ -97,3 +97,22 @@ not change the JSON-RPC approval-denial policy above.
 
 Runner progress is persisted to SQLite in `runner_events`. The current implementation does not write
 separate large transcript artifacts to the filesystem.
+
+## Managed issue writes
+
+The dispatcher validates the saved checkout and its Git backlink before launch.
+Start and resume request workspace-write. Every turn uses the checkout as cwd,
+excludes automatic temporary roots and grants only the linked Git admin directory,
+bare objects, refs and logs, and the project’s separate `cache-issue-<id>`.
+The runner inherits the thread’s network setting. Push and PR creation still
+require applicable command permissions and credentials. The Orchestrator owns
+clone, fetch and worktree and branch creation and removal. Shared objects, refs
+and reflogs allow cross-branch changes. This division of responsibilities cannot
+isolate mutually untrusted agents or prevent every branch operation.
+
+Run `go test ./internal/orchestrator/runner -run TestManagedSandbox -v -args -codex-sandbox`
+on a sandbox-capable host. On macOS with Codex CLI 0.179.0, app-server
+`command/exec` using the turn policy allowed add and commit and denied writes to
+a sibling checkout and two disposable SQLite files. Their bytes were unchanged.
+Git also reported a denied packed-refs.lock during maintenance. The commit
+succeeded without granting the bare repository root.

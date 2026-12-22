@@ -1,0 +1,25 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.identity {
+  display: grid;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.identity small {
+  color: var(--muted);
+}
+
+.row [role="alert"] {
+  color: var(--danger);
+  width: 100%;
+}

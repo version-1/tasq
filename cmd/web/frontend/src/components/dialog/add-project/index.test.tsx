@@ -1,50 +1,26 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import { projectFixtures } from "@/mocks/fixtures/projects";
 import { AddProjectDialog } from "./index";
 
-const projectAddCommand = "tq project add --key tasq .";
+afterEach(() => vi.unstubAllGlobals());
 
-function renderAddProjectDialog({ onCancel = vi.fn() }: { onCancel?: () => void } = {}) {
-  render(<AddProjectDialog onCancel={onCancel} />);
-
-  return { onCancel };
-}
-
-describe("AddProjectDialog", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
-  it("shows a copyable tq project add command", () => {
-    renderAddProjectDialog();
-
-    expect(screen.getByRole("heading", { name: "Add project" })).toBeInTheDocument();
-    expect(screen.getByText(projectAddCommand)).toBeInTheDocument();
-  });
-
-  it("copies the command to the clipboard", async () => {
-    const user = userEvent.setup();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-    renderAddProjectDialog();
-
-    await user.click(screen.getByRole("button", { name: "Copy command" }));
-
-    await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith(projectAddCommand);
-    });
-    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
-  });
-
-  it("calls onCancel from the close button", async () => {
-    const user = userEvent.setup();
-    const onCancel = vi.fn();
-    renderAddProjectDialog({ onCancel });
-
-    await user.click(screen.getAllByRole("button", { name: "Close" })[0]);
-
-    expect(onCancel).toHaveBeenCalledTimes(1);
+it("warns about archived duplicates and registers another slug", async () => {
+  const user = userEvent.setup();
+  const fetch = vi.fn().mockResolvedValue(Response.json({ data: { status: "pending" } }, { status: 201 }));
+  vi.stubGlobal("fetch", fetch);
+  const close = vi.fn();
+  render(<AddProjectDialog onCancel={close} projects={[
+    { ...projectFixtures[0], status: "archived", remote: "git@example.org:org/demo.git" },
+  ]} />);
+  await user.type(screen.getByLabelText(/Git URL/), "https://example.org/org/demo.git");
+  expect(screen.getByRole("alert")).toHaveTextContent(/already registered/);
+  expect(screen.getByLabelText("Key")).toHaveValue("demo");
+  await user.type(screen.getByLabelText("Key"), "-2");
+  await user.click(screen.getByRole("button", { name: "Add" }));
+  await waitFor(() => expect(close).toHaveBeenCalled());
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({
+    key: "demo-2", name: "demo-2", remote: "https://example.org/org/demo.git",
   });
 });

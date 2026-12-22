@@ -12,11 +12,13 @@ import (
 
 	"github.com/version-1/tasq/internal/issue/domain/entity"
 	"github.com/version-1/tasq/internal/issue/store"
+	"github.com/version-1/tasq/internal/managed"
+
 	"gopkg.in/yaml.v3"
 )
 
 func (s *Server) projects(w http.ResponseWriter, r *http.Request) {
-	items, err := s.store.Projects(r.Context())
+	items, err := s.store.ListProjects(r.Context(), r.URL.Query().Get("includeArchived") == "true")
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "projects.list.internal_error", err)
 		return
@@ -26,7 +28,7 @@ func (s *Server) projects(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) createProject(w http.ResponseWriter, r *http.Request) {
 	var input entity.CreateProjectInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+	if err := decodeProjectInput(r, &input); err != nil {
 		writeError(w, http.StatusBadRequest, "projects.create.invalid_request", err)
 		return
 	}
@@ -57,7 +59,7 @@ func (s *Server) updateProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input entity.UpdateProjectInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+	if err := decodeProjectInput(r, &input); err != nil {
 		writeError(w, http.StatusBadRequest, "projects.update.invalid_request", err)
 		return
 	}
@@ -87,6 +89,10 @@ func (s *Server) deleteProject(w http.ResponseWriter, r *http.Request) {
 		defer lock.Close()
 	}
 	err := s.store.DeleteProject(r.Context(), id)
+	if errors.Is(err, entity.ErrProjectTransition) {
+		writeError(w, 409, "projects.delete.managed", err)
+		return
+	}
 	if errors.Is(err, store.ErrProjectHasExternalDocumentArtifactLinks) {
 		writeError(w, http.StatusConflict, "projects.delete.document_artifact_external_links", err)
 		return
@@ -229,4 +235,76 @@ func workflowDisablesTaskWorkPrompt(content string) bool {
 		return false
 	}
 	return parsed.Tasq.TaskWorkPrompt != nil && !*parsed.Tasq.TaskWorkPrompt
+}
+
+func decodeProjectInput(r *http.Request, input any) error {
+	d := json.NewDecoder(r.Body)
+	d.DisallowUnknownFields()
+	if err := d.Decode(input); err != nil {
+		return err
+	}
+	if d.Decode(new(any)) != io.EOF {
+		return errors.New("expected one JSON object")
+	}
+	return nil
+}
+
+func (s *Server) projectOperation(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "project", "projects.operation")
+	if !ok {
+		return
+	}
+	var input entity.ProjectAction
+	if err := decodeProjectInput(r, &input); err != nil {
+		writeError(w, http.StatusBadRequest, "projects.operation.invalid_request", err)
+		return
+	}
+	p, err := s.store.ApplyProjectAction(r.Context(), id, input)
+	if errors.Is(err, entity.ErrProjectTransition) {
+		writeError(w, http.StatusConflict, "projects.operation.conflict", err)
+		return
+	}
+	if err != nil {
+		writeStoreError(w, err, "projects.operation", "project")
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
+func (s *Server) migrateProject(w http.ResponseWriter, r *http.Request) {
+	const op = "projects.migrate"
+	id, ok := pathID(w, r, "project", op)
+	if !ok {
+		return
+	}
+	var request struct {
+		Location string  `json:"location"`
+		Remote   *string `json:"remote"`
+		DryRun   *bool   `json:"dryRun"`
+	}
+	if err := decodeProjectInput(r, &request); err != nil {
+		writeError(w, http.StatusBadRequest, op+".invalid_request", err)
+		return
+	}
+	if request.Location == "" || request.Remote == nil || request.DryRun == nil {
+		writeError(w, http.StatusBadRequest, op+".invalid_request", errors.New("location, remote and dryRun are required"))
+		return
+	}
+	in := entity.MigrationRequest{Location: request.Location, Remote: *request.Remote, DryRun: *request.DryRun}
+	if in.Remote != "" {
+		if _, err := managed.Repository(in.Remote); err != nil {
+			writeError(w, http.StatusBadRequest, op+".invalid_remote", err)
+			return
+		}
+	}
+	report, err := s.store.MigrateProject(r.Context(), id, in)
+	if errors.Is(err, entity.ErrProjectTransition) {
+		writeError(w, http.StatusConflict, op+".conflict", err)
+		return
+	}
+	if err != nil {
+		writeStoreError(w, err, op, "project")
+		return
+	}
+	writeJSON(w, http.StatusOK, report)
 }

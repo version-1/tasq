@@ -12,7 +12,11 @@ API changes must update the OpenAPI document and generated clients as described 
 
 Every issue belongs to exactly one project. Project responses identify the project by both numeric ID and key, while commands generally accept the project key.
 
-`DELETE /api/v1/projects/{id}` deletes the project and all issue-tracker descendants it owns:
+Managed registration takes an SSH or HTTPS `remote` and optional `base` and returns `pending` with `operation=clone`. The queue admits only `ready` projects. Legacy workers skip managed registrations. List with `includeArchived=true` to include archived and deleting projects.
+
+Send `action` and the current `revision` to `POST /api/v1/projects/{id}/operations`. Invalid transitions and stale revisions return 409. Workers use `claim` to acquire a request once. Clone enters cloning, then `complete` sets ready or `fail` sets failed with a required, sanitized `failureReason`. Use `retry` to return to pending. A `sync` request from ready keeps ready on success or failure. Use `archive` on unclaimed pending, ready or failed projects and `restore` to prepare again from pending. Request `purge` from archived, then claim after safety checks to enter deleting. Failure returns to archived. Physical purge is deferred. Direct DELETE returns 409 for managed projects.
+
+For legacy projects, `DELETE /api/v1/projects/{id}` deletes the project and all issue-tracker descendants it owns:
 
 - issues and dependency edges that reference those issues;
 - comments and change requests;

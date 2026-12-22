@@ -10,6 +10,250 @@ JSON error responses use `{ "error": { "code": "...", "message": "..." }, "meta"
 
  * OpenAPI spec version: 0.1.0
  */
+export type GlobalSettingsPatchModel = string | null;
+
+export type GlobalSettingsPatchReasoningEffort = string | null;
+
+export type GlobalSettingsPatchPrompt = string | null;
+
+export type GlobalSettingsPatchBase = string | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type GlobalSettingsPatchMaxConcurrentAgents = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type GlobalSettingsPatchReadTimeoutMs = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type GlobalSettingsPatchTurnTimeoutMs = number | null;
+
+/**
+ * Non-positive values disable stall detection.
+ * @minimum -2147483648
+ * @maximum 2147483647
+ */
+export type GlobalSettingsPatchStallTimeoutMs = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type GlobalSettingsPatchHookTimeoutMs = number | null;
+
+export type GlobalSettingsPatchAfterCreate = string | null;
+
+export type GlobalSettingsPatchBeforeRun = string | null;
+
+export type GlobalSettingsPatchAfterRun = string | null;
+
+export type GlobalSettingsPatchBeforeRemove = string | null;
+
+export type GlobalSettingsPatchManagedRoot = string | null;
+
+/**
+ * @pattern \{issue_id\}
+ */
+export type GlobalSettingsPatchBranchTemplate = string | null;
+
+/**
+ * @minimum 0
+ * @maximum 106751
+ */
+export type GlobalSettingsPatchRetentionDays = number | null;
+
+export interface GlobalSettingsPatch {
+  model?: GlobalSettingsPatchModel;
+  reasoning_effort?: GlobalSettingsPatchReasoningEffort;
+  prompt?: GlobalSettingsPatchPrompt;
+  base?: GlobalSettingsPatchBase;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  max_concurrent_agents?: GlobalSettingsPatchMaxConcurrentAgents;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  read_timeout_ms?: GlobalSettingsPatchReadTimeoutMs;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  turn_timeout_ms?: GlobalSettingsPatchTurnTimeoutMs;
+  /**
+   * Non-positive values disable stall detection.
+   * @minimum -2147483648
+   * @maximum 2147483647
+   */
+  stall_timeout_ms?: GlobalSettingsPatchStallTimeoutMs;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  hook_timeout_ms?: GlobalSettingsPatchHookTimeoutMs;
+  after_create?: GlobalSettingsPatchAfterCreate;
+  before_run?: GlobalSettingsPatchBeforeRun;
+  after_run?: GlobalSettingsPatchAfterRun;
+  before_remove?: GlobalSettingsPatchBeforeRemove;
+  managed_root?: GlobalSettingsPatchManagedRoot;
+  /** @pattern \{issue_id\} */
+  branch_template?: GlobalSettingsPatchBranchTemplate;
+  /**
+   * @minimum 0
+   * @maximum 106751
+   */
+  retention_days?: GlobalSettingsPatchRetentionDays;
+}
+
+export interface ResolvedSettings {
+  model: string;
+  reasoning_effort: string;
+  prompt: string;
+  base: string;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  max_concurrent_agents: number;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  read_timeout_ms: number;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  turn_timeout_ms: number;
+  /**
+   * Non-positive values disable stall detection.
+   * @minimum -2147483648
+   * @maximum 2147483647
+   */
+  stall_timeout_ms: number;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  hook_timeout_ms: number;
+  after_create: string;
+  before_run: string;
+  after_run: string;
+  before_remove: string;
+  managed_root: string;
+  /** @pattern \{issue_id\} */
+  branch_template: string;
+  /**
+   * @minimum 0
+   * @maximum 106751
+   */
+  retention_days: number;
+}
+
+export type ProjectSettingsPatchModel = string | null;
+
+export type ProjectSettingsPatchReasoningEffort = string | null;
+
+export type ProjectSettingsPatchPrompt = string | null;
+
+export type ProjectSettingsPatchBase = string | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type ProjectSettingsPatchMaxConcurrentAgents = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type ProjectSettingsPatchReadTimeoutMs = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type ProjectSettingsPatchTurnTimeoutMs = number | null;
+
+/**
+ * Non-positive values disable stall detection.
+ * @minimum -2147483648
+ * @maximum 2147483647
+ */
+export type ProjectSettingsPatchStallTimeoutMs = number | null;
+
+/**
+ * @minimum 1
+ * @maximum 2147483647
+ */
+export type ProjectSettingsPatchHookTimeoutMs = number | null;
+
+export type ProjectSettingsPatchAfterCreate = string | null;
+
+export type ProjectSettingsPatchBeforeRun = string | null;
+
+export type ProjectSettingsPatchAfterRun = string | null;
+
+export type ProjectSettingsPatchBeforeRemove = string | null;
+
+export interface ProjectSettingsPatch {
+  model?: ProjectSettingsPatchModel;
+  reasoning_effort?: ProjectSettingsPatchReasoningEffort;
+  prompt?: ProjectSettingsPatchPrompt;
+  base?: ProjectSettingsPatchBase;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  max_concurrent_agents?: ProjectSettingsPatchMaxConcurrentAgents;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  read_timeout_ms?: ProjectSettingsPatchReadTimeoutMs;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  turn_timeout_ms?: ProjectSettingsPatchTurnTimeoutMs;
+  /**
+   * Non-positive values disable stall detection.
+   * @minimum -2147483648
+   * @maximum 2147483647
+   */
+  stall_timeout_ms?: ProjectSettingsPatchStallTimeoutMs;
+  /**
+   * @minimum 1
+   * @maximum 2147483647
+   */
+  hook_timeout_ms?: ProjectSettingsPatchHookTimeoutMs;
+  after_create?: ProjectSettingsPatchAfterCreate;
+  before_run?: ProjectSettingsPatchBeforeRun;
+  after_run?: ProjectSettingsPatchAfterRun;
+  before_remove?: ProjectSettingsPatchBeforeRemove;
+}
+
+export type SettingsResponseData = {
+  overrides: GlobalSettingsPatch;
+  effective: ResolvedSettings;
+};
+
+export interface SettingsResponse {
+  meta: ApiMeta;
+  data: SettingsResponseData;
+}
+
 /**
  * Response metadata. Currently empty, reserved for future extensions.
  */
@@ -132,6 +376,30 @@ export const AttachmentEntityType = {
   comment: 'comment',
 } as const;
 
+export type ProjectStatus = typeof ProjectStatus[keyof typeof ProjectStatus];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const ProjectStatus = {
+  pending: 'pending',
+  cloning: 'cloning',
+  ready: 'ready',
+  failed: 'failed',
+  archived: 'archived',
+  deleting: 'deleting',
+} as const;
+
+export type ProjectOperation = typeof ProjectOperation[keyof typeof ProjectOperation];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const ProjectOperation = {
+  '': '',
+  clone: 'clone',
+  sync: 'sync',
+  purge: 'purge',
+} as const;
+
 export interface Project {
   id: number;
   /** @pattern ^([A-Z][A-Z0-9_]{0,19}|[a-z][a-z0-9-]{0,63})$ */
@@ -139,22 +407,71 @@ export interface Project {
   name: string;
   description: string;
   location: string;
+  remote: string;
+  base: string;
+  status: ProjectStatus;
+  operation: ProjectOperation;
+  claimed: boolean;
+  revision: number;
+  failureReason: string;
   workflowChecksum: string;
   createdAt: string;
   updatedAt: string;
 }
 
+/**
+ * Supply either legacy location or a credential-free HTTPS or SSH remote. Managed projects start pending. Key is the immutable slug.
+ */
 export interface CreateProjectInput {
+  remote?: string;
+  base?: string;
   /** @pattern ^([A-Z][A-Z0-9_]{0,19}|[a-z][a-z0-9-]{0,63})$ */
   key: string;
   name: string;
   description?: string;
+  location?: string;
+}
+
+export interface MigrationRequest {
   location: string;
+  remote: string;
+  dryRun: boolean;
+}
+
+export type MigrationResponseData = {
+  converted: string[];
+  skipped: string[];
+};
+
+export interface MigrationResponse {
+  data: MigrationResponseData;
+  meta: ApiMeta;
+}
+
+export type ProjectActionAction = typeof ProjectActionAction[keyof typeof ProjectActionAction];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const ProjectActionAction = {
+  claim: 'claim',
+  complete: 'complete',
+  fail: 'fail',
+  retry: 'retry',
+  sync: 'sync',
+  archive: 'archive',
+  restore: 'restore',
+  purge: 'purge',
+} as const;
+
+export interface ProjectAction {
+  action: ProjectActionAction;
+  /** @minimum 1 */
+  revision: number;
+  failureReason?: string;
 }
 
 export interface UpdateProjectInput {
-  /** @pattern ^([A-Z][A-Z0-9_]{0,19}|[a-z][a-z0-9-]{0,63})$ */
-  key?: string;
+  base?: string;
   name?: string;
   description?: string;
   location?: string;
@@ -229,6 +546,8 @@ export interface Issue {
   artifacts: Artifact[];
   createdAt: string;
   updatedAt: string;
+  /** Time of the last status transition or creation. Migrated issues use the pre-migration update time. */
+  statusChangedAt?: string;
 }
 
 export type ArtifactType = typeof ArtifactType[keyof typeof ArtifactType];
@@ -630,6 +949,13 @@ export interface AttachmentListResponse {
   meta: ApiMeta;
 }
 
+export type GetApiV1ProjectsParams = {
+/**
+ * Include archived and deleting projects.
+ */
+includeArchived?: boolean;
+};
+
 export type GetApiV1IssuesParams = {
 /**
  * Comma-separated issue statuses. Omit this parameter or pass an empty value to list all issues.
@@ -751,6 +1077,209 @@ export type PostApiV1AttachmentsBody = {
   file: Blob;
 };
 
+export type getGlobalSettingsResponse200 = {
+  data: SettingsResponse
+  status: 200
+}
+
+export type getGlobalSettingsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getGlobalSettingsResponseSuccess = (getGlobalSettingsResponse200) & {
+  headers: Headers;
+};
+export type getGlobalSettingsResponseError = (getGlobalSettingsResponse400) & {
+  headers: Headers;
+};
+
+export type getGlobalSettingsResponse = (getGlobalSettingsResponseSuccess | getGlobalSettingsResponseError)
+
+export const getGetGlobalSettingsUrl = () => {
+
+
+
+
+  return `/tracker/api/v1/settings`
+}
+
+export const getGlobalSettings = async ( options?: RequestInit): Promise<getGlobalSettingsResponse> => {
+
+  const res = await fetch(getGetGlobalSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getGlobalSettingsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getGlobalSettingsResponse
+}
+
+
+
+/**
+ * Omit a field to keep it or send null to restore inheritance.
+ */
+export type patchGlobalSettingsResponse200 = {
+  data: SettingsResponse
+  status: 200
+}
+
+export type patchGlobalSettingsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type patchGlobalSettingsResponseSuccess = (patchGlobalSettingsResponse200) & {
+  headers: Headers;
+};
+export type patchGlobalSettingsResponseError = (patchGlobalSettingsResponse400) & {
+  headers: Headers;
+};
+
+export type patchGlobalSettingsResponse = (patchGlobalSettingsResponseSuccess | patchGlobalSettingsResponseError)
+
+export const getPatchGlobalSettingsUrl = () => {
+
+
+
+
+  return `/tracker/api/v1/settings`
+}
+
+export const patchGlobalSettings = async (globalSettingsPatch: GlobalSettingsPatch, options?: RequestInit): Promise<patchGlobalSettingsResponse> => {
+
+  const res = await fetch(getPatchGlobalSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      globalSettingsPatch,)
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: patchGlobalSettingsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as patchGlobalSettingsResponse
+}
+
+
+
+export type getProjectSettingsResponse200 = {
+  data: SettingsResponse
+  status: 200
+}
+
+export type getProjectSettingsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getProjectSettingsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getProjectSettingsResponseSuccess = (getProjectSettingsResponse200) & {
+  headers: Headers;
+};
+export type getProjectSettingsResponseError = (getProjectSettingsResponse400 | getProjectSettingsResponse404) & {
+  headers: Headers;
+};
+
+export type getProjectSettingsResponse = (getProjectSettingsResponseSuccess | getProjectSettingsResponseError)
+
+export const getGetProjectSettingsUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/projects/${id}/settings`
+}
+
+export const getProjectSettings = async (id: number, options?: RequestInit): Promise<getProjectSettingsResponse> => {
+
+  const res = await fetch(getGetProjectSettingsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getProjectSettingsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getProjectSettingsResponse
+}
+
+
+
+/**
+ * Omit a field to keep it or send null to restore inheritance.
+ */
+export type patchProjectSettingsResponse200 = {
+  data: SettingsResponse
+  status: 200
+}
+
+export type patchProjectSettingsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type patchProjectSettingsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type patchProjectSettingsResponseSuccess = (patchProjectSettingsResponse200) & {
+  headers: Headers;
+};
+export type patchProjectSettingsResponseError = (patchProjectSettingsResponse400 | patchProjectSettingsResponse404) & {
+  headers: Headers;
+};
+
+export type patchProjectSettingsResponse = (patchProjectSettingsResponseSuccess | patchProjectSettingsResponseError)
+
+export const getPatchProjectSettingsUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/projects/${id}/settings`
+}
+
+export const patchProjectSettings = async (id: number,
+    projectSettingsPatch: ProjectSettingsPatch, options?: RequestInit): Promise<patchProjectSettingsResponse> => {
+
+  const res = await fetch(getPatchProjectSettingsUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      projectSettingsPatch,)
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: patchProjectSettingsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as patchProjectSettingsResponse
+}
+
+
+
 /**
  * @summary Check API health.
  */
@@ -864,17 +1393,24 @@ export type getApiV1ProjectsResponseError = (getApiV1ProjectsResponse500) & {
 
 export type getApiV1ProjectsResponse = (getApiV1ProjectsResponseSuccess | getApiV1ProjectsResponseError)
 
-export const getGetApiV1ProjectsUrl = () => {
+export const getGetApiV1ProjectsUrl = (params?: GetApiV1ProjectsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/tracker/api/v1/projects`
+  return stringifiedParams.length > 0 ? `/tracker/api/v1/projects?${stringifiedParams}` : `/tracker/api/v1/projects`
 }
 
-export const getApiV1Projects = async ( options?: RequestInit): Promise<getApiV1ProjectsResponse> => {
+export const getApiV1Projects = async (params?: GetApiV1ProjectsParams, options?: RequestInit): Promise<getApiV1ProjectsResponse> => {
 
-  const res = await fetch(getGetApiV1ProjectsUrl(),
+  const res = await fetch(getGetApiV1ProjectsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -1107,6 +1643,130 @@ export const deleteApiV1ProjectsId = async (id: number, options?: RequestInit): 
 
   const data: deleteApiV1ProjectsIdResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as deleteApiV1ProjectsIdResponse
+}
+
+
+
+/**
+ * Supply the current checkout location and its validated origin. An empty remote records a retryable failure. A dry run never writes. Successful migration queues a clone and preserves existing settings.
+ * @summary Preview or migrate a legacy project in place.
+ */
+export type postApiV1ProjectsIdMigrateResponse200 = {
+  data: MigrationResponse
+  status: 200
+}
+
+export type postApiV1ProjectsIdMigrateResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type postApiV1ProjectsIdMigrateResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type postApiV1ProjectsIdMigrateResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type postApiV1ProjectsIdMigrateResponseSuccess = (postApiV1ProjectsIdMigrateResponse200) & {
+  headers: Headers;
+};
+export type postApiV1ProjectsIdMigrateResponseError = (postApiV1ProjectsIdMigrateResponse400 | postApiV1ProjectsIdMigrateResponse404 | postApiV1ProjectsIdMigrateResponse409) & {
+  headers: Headers;
+};
+
+export type postApiV1ProjectsIdMigrateResponse = (postApiV1ProjectsIdMigrateResponseSuccess | postApiV1ProjectsIdMigrateResponseError)
+
+export const getPostApiV1ProjectsIdMigrateUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/projects/${id}/migrate`
+}
+
+export const postApiV1ProjectsIdMigrate = async (id: number,
+    migrationRequest: MigrationRequest, options?: RequestInit): Promise<postApiV1ProjectsIdMigrateResponse> => {
+
+  const res = await fetch(getPostApiV1ProjectsIdMigrateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      migrationRequest,)
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiV1ProjectsIdMigrateResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as postApiV1ProjectsIdMigrateResponse
+}
+
+
+
+/**
+ * Use the current revision. Workers claim clone, sync or purge once. Complete reports clone or sync success or finalizes a claimed purge and returns the last snapshot. Fail requires a sanitized failureReason. Purge requires an archived project and claim follows safety checks.
+ * @summary Request or report a managed project operation.
+ */
+export type postApiV1ProjectsIdOperationsResponse200 = {
+  data: ProjectResponse
+  status: 200
+}
+
+export type postApiV1ProjectsIdOperationsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type postApiV1ProjectsIdOperationsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type postApiV1ProjectsIdOperationsResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type postApiV1ProjectsIdOperationsResponseSuccess = (postApiV1ProjectsIdOperationsResponse200) & {
+  headers: Headers;
+};
+export type postApiV1ProjectsIdOperationsResponseError = (postApiV1ProjectsIdOperationsResponse400 | postApiV1ProjectsIdOperationsResponse404 | postApiV1ProjectsIdOperationsResponse409) & {
+  headers: Headers;
+};
+
+export type postApiV1ProjectsIdOperationsResponse = (postApiV1ProjectsIdOperationsResponseSuccess | postApiV1ProjectsIdOperationsResponseError)
+
+export const getPostApiV1ProjectsIdOperationsUrl = (id: number,) => {
+
+
+
+
+  return `/tracker/api/v1/projects/${id}/operations`
+}
+
+export const postApiV1ProjectsIdOperations = async (id: number,
+    projectAction: ProjectAction, options?: RequestInit): Promise<postApiV1ProjectsIdOperationsResponse> => {
+
+  const res = await fetch(getPostApiV1ProjectsIdOperationsUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      projectAction,)
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiV1ProjectsIdOperationsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as postApiV1ProjectsIdOperationsResponse
 }
 
 

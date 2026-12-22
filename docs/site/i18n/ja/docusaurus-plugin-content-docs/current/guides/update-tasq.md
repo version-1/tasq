@@ -8,6 +8,28 @@ sidebar_position: 5
 
 `tq update` を使うと、インストール済みの Tasq CLI とローカルサービスのバイナリを GitHub Release の成果物で更新できます。既定では最新の正式リリースをインストールします。
 
+## v0.5.3 から Managed Projects に移行する {#managed-projects}
+
+実行中の作業が終わったら、`tq service stop` でサービスを停止し、Tasq ホーム全体をバックアップします。各リポジトリの origin にアクセスできるか確認してください。未コミットのファイルや未プッシュのコミットは元の作業場所に残ります。管理用クローンに必要な変更は先にリモートに反映してください。
+
+`tq update` は Tracker の DB を移行し、Tracker と Web を起動します。Orchestrator の DB は別途移行し、プロジェクトの移行内容を確認します。
+
+```sh
+tq update --tag v0.6.0
+tq migrate orchestrator
+tq project migrate --dry-run
+```
+
+警告と移行対象外の設定を確認してから進めます。`my-app` を実際のキーに置き換え、各プロジェクトの移行後に Orchestrator を一度起動します。
+
+```sh
+tq project migrate --project my-app
+tq orchestrator start
+tq project status my-app
+```
+
+状態が `ready` になったら、作業を開始する前に `tq project settings --project my-app` でプロンプトとフックを確認します。準備に失敗した場合は Git のアクセス設定を直し、`tq project retry my-app` を実行します。
+
 ## v0.4.x 以前から v0.5.x に移行する {#migration}
 
 ローカル環境で初めて v0.5.x に移行する際は、以下の手順で先に v0.5.0 をインストールします。旧版の `tq update` では旧版の移行処理が実行されることがあるため、新しい CLI で必要な変更をすべて適用します。

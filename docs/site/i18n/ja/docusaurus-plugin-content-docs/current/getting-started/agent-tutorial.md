@@ -47,14 +47,12 @@ cd tasq-todo
 
 ### Tasq にプロジェクトを追加する
 
-リポジトリを登録し、ワークフローを検証します。
+origin を登録し、Orchestrator による準備が完了して `ready` になるまで待ちます。
 
 ```sh
-tq project add --key tasq-todo .
-tq project check tasq-todo
+tq project add . --slug tasq-todo
+tq project status tasq-todo
 ```
-
-`tq project add` は、現在のリポジトリとプロジェクトキーを関連付けます。リポジトリに `WORKFLOW.md` が存在しない場合に限り、既定の `WORKFLOW.md` も作成します。
 
 ### 最小権限の設定
 

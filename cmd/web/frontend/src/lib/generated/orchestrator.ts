@@ -5,8 +5,8 @@
  * Optional loopback HTTP API exposed by the orchestrator for runtime inspection
 and manual refresh requests.
 
-The server binds to `127.0.0.1` when enabled with `--port` or `server.port`
-in `WORKFLOW.md`. Responses are returned as direct JSON payloads and do not
+The server binds to `127.0.0.1` when enabled with `--port`.
+Responses are returned as direct JSON payloads and do not
 use the issue-tracker `{ "data": ..., "meta": {} }` envelope.
 
  * OpenAPI spec version: 0.1.0
@@ -297,6 +297,7 @@ export const getApiV1State = async ( options?: RequestInit): Promise<getApiV1Sta
 
 /**
  * Queues a coalesced refresh request when a worker refresher is available.
+Also requests a managed worktree cleanup sweep with normal retention and safety checks.
 In builds without the worker coordinator this endpoint returns 503.
 
  * @summary Request an immediate poll and reconciliation cycle.

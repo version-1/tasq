@@ -27,7 +27,7 @@ Use path parameters for scoped resources and detail pages:
 - `/projects/:projectKey/issues` lists issues for one project.
 - `/projects/:projectKey/table` renders a paginated issue table for one project.
 - `/projects/:projectKey` redirects to `/projects/:projectKey/issues`.
-- `/projects/:projectKey/settings` renders project workflow settings.
+- `/projects/:projectKey/settings` renders Managed Project settings.
 - `/projects/:projectKey/artifacts` lists project document artifacts in the Artifacts tab.
 - `/projects/:projectKey/artifacts/:documentId` renders a standalone document page with a breadcrumb back to the list. The page edits the title and Markdown body through the project document API.
 - `/issues/:id` renders an issue detail page.
@@ -158,7 +158,8 @@ features/
     hooks/
     context/
     components/
-      workflow-settings-view/
+      managed-project/
+      settings-editor/
   settings/
     api/
     hooks/
@@ -272,17 +273,9 @@ layout sidebar switch and applies the resolved value through `html[data-theme]`.
 For the resolution order and the pre-mount/runtime synchronization contract, see
 [UI Design System](ui-design-system.md).
 
-## Project Workflow Settings
+## Managed Project
 
-Project workflow settings are rendered by feature components under
-`src/features/projects/components/workflow-settings-view/`.
-
-The settings route is read-only and renders the synchronized `ProjectWorkflow`
-from `GET /api/v1/projects/{id}/workflow`. Frontend code must not read local
-`WORKFLOW.md` files.
-
-Workflow frontmatter should be shown as a tree-friendly table. Workflow body
-content should use the shared Markdown renderer from `src/components/ui/markdown`.
+Global settings lists all projects including archives. Project settings shows preparation, available actions and effective values. PATCH only changed fields and send null to clear an override. Purge requires archiving first and confirming the project key.
 
 ## Storybook
 

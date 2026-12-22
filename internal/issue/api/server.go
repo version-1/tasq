@@ -29,10 +29,16 @@ func NewServerWithAttachmentStorage(issueStore *store.Store, attachmentStorage *
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	for _, method := range []string{"GET ", "PATCH "} {
+		mux.HandleFunc(method+"/api/v1/settings", s.settings)
+		mux.HandleFunc(method+"/api/v1/projects/{id}/settings", s.settings)
+	}
 	mux.HandleFunc("GET /api/v1/health", s.health)
 	mux.HandleFunc("GET /api/v1/summary", s.summary)
 	mux.HandleFunc("GET /api/v1/projects", s.projects)
 	mux.HandleFunc("POST /api/v1/projects", s.createProject)
+	mux.HandleFunc("POST /api/v1/projects/{id}/operations", s.projectOperation)
+	mux.HandleFunc("POST /api/v1/projects/{id}/migrate", s.migrateProject)
 	mux.HandleFunc("GET /api/v1/projects/{id}", s.project)
 	mux.HandleFunc("PATCH /api/v1/projects/{id}", s.updateProject)
 	mux.HandleFunc("DELETE /api/v1/projects/{id}", s.deleteProject)

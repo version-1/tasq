@@ -727,18 +727,9 @@ Auto OK の設定はプルダウン内だけで行います。
   `--primary-black` の塗り。
 - 実行 table はカード形状と標準 table 慣習を再利用します。
 
-### Workflow Settings
+### Managed Project
 
-`features/projects/components/workflow-settings-view`:
-
-- 最大 `960px` の単一カラム `panelGrid`。
-- `workflow-meta-panel`: ラベル/値ペアの flex chip 行、padding `12px 16px`。
-- `frontmatter-section` と `workflow-body-section`: `18px` 見出しを持つ
-  標準カード。
-- `frontmatter-table`: radius `8px` のラッパー内の `1px` border 付き table、
-  等幅キーに `padding-inline-start: calc(var(--frontmatter-depth, 0) * 20px)`
-  を適用してネストキーを視覚的にインデント。ヘッダーセルは
-  `--extra-light-gray` を使用。
+状態と操作を折り返し可能な行にまとめ、失敗理由を行内に表示します。設定欄は最大幅 960px とし、適用値と上書き解除ボタンを各項目に添えます。900px 以下では縦に並べます。
 
 ### Issue レイアウト
 

@@ -6,26 +6,8 @@ const (
 	DefaultWebPort          = 37653
 )
 
-func DefaultWorkflowTemplate() string {
-	return `---
-polling:
-  interval_ms: 30000
-workspace:
-  root: .worktrees/agents
-agent:
-  max_concurrent_agents: 5
-  max_turns: 20
-  continuation_turns_enabled: false
-  max_retry_attempts: 3
-  max_retry_backoff_ms: 300000
-codex:
-  command: codex --sandbox workspace-write app-server
-  read_timeout_ms: 15000
-  turn_timeout_ms: 3600000
-  stall_timeout_ms: 300000
----
-
-# Task
+func DefaultTaskPrompt() string {
+	return `# Task
 
 Issue ID: {{ issue.id }}
 Title: {{ issue.title }}

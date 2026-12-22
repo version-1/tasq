@@ -1,11 +1,6 @@
 # Tasq Symphony Workflow Contract
 
-Tasq は実行の割り当て時に、プロジェクトごとの有効なワークフローを解決します。既に割り当て済みの
-実行に対する実行時の再読み込みは意図的に無効化されています。ワークフローの実行時設定を変更した場合は、
-実行を再起動または再割り当てしてください。
-
-フロントマターのパーサーは YAML を使用し、以下の Tasq 固有フィールドをサポートします。未知のフィールドは
-前方互換性のために無視されます。
+Managed Project は [DB の設定とフック](../site/i18n/ja/docusaurus-plugin-content-docs/current/guides/workflow-configuration.md) を使います。以下の YAML は移行前の DB データの形式です。
 
 ## サポートされるフィールド
 
