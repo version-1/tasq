@@ -2,7 +2,6 @@ package entity
 
 import (
 	"cmp"
-	"encoding/json"
 	"fmt"
 	"path"
 	"regexp"
@@ -22,14 +21,24 @@ func (i Issue) blockerText(en, ja string) string {
 }
 
 func (f FailureReport) Comment(issue Issue) CreateCommentInput {
-	reason := []rune(f.Reason)
+	message := f.Reason
+	first, _, _ := strings.Cut(message, "\n")
+	var summary string
+	if isApprovalFailure(first) {
+		var params map[string]any
+		message, params = maskApproval(message)
+		summary = issue.approvalSummary(message, params)
+	} else {
+		summary = issue.failureSummary(first)
+	}
+	reason := []rune(message)
 	if len(reason) > 4000 {
 		reason = append(reason[:4000], []rune("... truncated")...)
 	}
 	return CreateCommentInput{
 		Author:  "tasq",
 		Type:    CommentBlocker,
-		Body:    issue.failureSummary(f.Reason),
+		Body:    summary,
 		Details: errorBlock(fmt.Sprintf("Operation %s failed.\n\nError: %s", f.OperationID, string(reason))),
 	}
 }
@@ -55,11 +64,8 @@ func errorBlock(message string) string {
 	return fence + "text\n" + message + "\n" + fence
 }
 
-func (i Issue) failureSummary(reason string) string {
-	first, rest, _ := strings.Cut(reason, "\n")
+func (i Issue) failureSummary(first string) string {
 	switch {
-	case strings.HasPrefix(first, "approval_required"), first == "approval required":
-		return i.approvalSummary(rest)
 	case strings.HasPrefix(first, "startup_failed:"), first == "startup failed", first == "codex command is required":
 		return i.blockerText("Codex failed to start.", "Codex を起動できませんでした。")
 	case strings.HasPrefix(first, "turn_failed:"):
@@ -85,22 +91,32 @@ func (i Issue) failureSummary(reason string) string {
 	return summary + i.blockerText(".", "。")
 }
 
-func (i Issue) approvalSummary(rest string) string {
-	method, payload, _ := strings.Cut(strings.TrimSpace(rest), "\npayload: ")
-	var params struct{ Command, Path, FilePath string }
-	valid := json.Unmarshal([]byte(payload), &params) == nil
+func (i Issue) approvalSummary(message string, params map[string]any) string {
+	_, rest, _ := strings.Cut(message, "\n")
+	method, _, _ := strings.Cut(strings.TrimSpace(rest), "\npayload: ")
+	summary := i.approvalTarget(method, params)
+	if reason, _ := params["reason"].(string); strings.TrimSpace(reason) != "" {
+		return summary + "\n\n" + reason
+	}
+	return summary
+}
+
+func (i Issue) approvalTarget(method string, params map[string]any) string {
 	switch method {
 	case "method: item/commandExecution/requestApproval":
 		// Only consider the executable. Never search arguments for a command.
-		if words := strings.Fields(params.Command); valid && len(words) > 0 && executablePath.MatchString(words[0]) {
+		command, _ := params["command"].(string)
+		if words := strings.Fields(command); len(words) > 0 && executablePath.MatchString(words[0]) {
 			if name := path.Base(words[0]); validTarget(name) {
 				return fmt.Sprintf(i.blockerText("Running `%s` requires approval.", "`%s` の実行には承認が必要です。"), name)
 			}
 		}
 		return i.blockerText("Command execution requires approval.", "コマンドの実行には承認が必要です。")
 	case "method: item/fileChange/requestApproval":
-		name := path.Base(strings.ReplaceAll(cmp.Or(params.Path, params.FilePath), "\\", "/"))
-		if valid && validTarget(name) {
+		file, _ := params["path"].(string)
+		filePath, _ := params["filePath"].(string)
+		name := path.Base(strings.ReplaceAll(cmp.Or(file, filePath), "\\", "/"))
+		if validTarget(name) {
 			return fmt.Sprintf(i.blockerText("Changing `%s` requires approval.", "`%s` の変更には承認が必要です。"), name)
 		}
 		return i.blockerText("A file change requires approval.", "ファイルの変更には承認が必要です。")

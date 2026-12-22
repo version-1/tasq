@@ -297,7 +297,7 @@ func (s *session) waitTurn(ctx context.Context, timeout time.Duration, task Task
 					}); err != nil {
 						return err
 					}
-					return approvalRequestDeniedError(message.Method, payload)
+					return &approvalDenied{method: message.Method, payload: payload}
 				}
 				_ = s.write(map[string]any{
 					"id": message.ID,
@@ -319,12 +319,16 @@ func (s *session) waitTurn(ctx context.Context, timeout time.Duration, task Task
 	}
 }
 
-func approvalRequestDeniedError(method string, payload string) error {
-	return fmt.Errorf(
-		"approval_required: tasq denied app-server approval request by policy\n\nmethod: %s\npayload: %s",
-		method,
-		truncateText(payload, 4000),
-	)
+type approvalDenied struct {
+	method, payload string
+}
+
+func (e *approvalDenied) Error() string {
+	return e.report(truncateText(e.payload, 4000))
+}
+
+func (e *approvalDenied) report(payload string) string {
+	return fmt.Sprintf("approval_required: tasq denied app-server approval request by policy\n\nmethod: %s\npayload: %s", e.method, payload)
 }
 
 func isApprovalRequest(method string) bool {
