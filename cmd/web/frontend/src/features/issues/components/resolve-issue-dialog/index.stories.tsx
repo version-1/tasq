@@ -25,3 +25,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const WithDetails: Story = {
+  args: {
+    loadLatestBlocker: async () => ({
+      ...await meta.args.loadLatestBlocker(),
+      details: ["- Check CI permissions", "- Retry deployment", "", "```", "error ".repeat(100), "```"].join("\n"),
+    }),
+  },
+};

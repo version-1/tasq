@@ -90,6 +90,17 @@ operator can decide whether a future retry should allow the requested action. Ap
 user-input behavior should be
 revisited before enabling wider production usage.
 
+The dispatcher sends the run ID and error via `report-failure`. The tracker summarizes the cause
+in Japanese if the issue title or description contains hiragana, katakana, or kanji, and in English
+otherwise. The body can include a safe executable or file name and a known timeout duration.
+For approval failures, the tracker appends the full nonblank payload `reason` after a blank
+line. Activity and Resolve display it as wrapping plain text. Before saving the comment, the
+tracker masks recognizable credentials in both the summary and details, including nested
+commands. It withholds malformed payloads. Detection is best effort and does not cover run logs.
+The fenced `details` block keeps the run ID and up to 4,000 characters of the error.
+Existing comments are unchanged.
+Auto OK delivery failures also separate the summary from the original error.
+
 Issue-scoped [Auto OK](../design/status.md#issue-auto-ok) can schedule a new
 single-turn resume after `blocked`, with exactly `ok` as the text input.
 Acceptance of `turn/start` acknowledges delivery to the tracker. Auto OK does

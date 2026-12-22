@@ -15,7 +15,7 @@ func issueColumns() string {
 }
 
 func commentColumns() string {
-	return `id, issue_id, author, type, body, created_at`
+	return `id, issue_id, author, type, body, details, created_at`
 }
 
 func changeRequestColumns() string {
@@ -67,7 +67,7 @@ func scanIssue(row rowScanner) (entity.Issue, error) {
 func scanComment(row rowScanner) (entity.Comment, error) {
 	var item entity.Comment
 	var createdAt string
-	err := row.Scan(&item.ID, &item.IssueID, &item.Author, &item.Type, &item.Body, &createdAt)
+	err := row.Scan(&item.ID, &item.IssueID, &item.Author, &item.Type, &item.Body, &item.Details, &createdAt)
 	if err != nil {
 		return entity.Comment{}, err
 	}

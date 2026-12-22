@@ -43,6 +43,8 @@ type Task struct {
 type Result struct {
 	Status run.Status
 	Error  string
+	// Keep the complete approval JSON out of the bounded run log.
+	FailureReportReason string
 }
 
 type Event struct {
@@ -109,7 +111,7 @@ func (r CodexRunner) Run(ctx context.Context, task Task) Result {
 	session, err := startSession(ctx, task)
 	if err != nil {
 		emit(task, "startup_failed", err.Error(), "")
-		return Result{Status: run.StatusFailed, Error: err.Error()}
+		return Result{Status: run.StatusFailed, Error: "startup_failed: " + err.Error()}
 	}
 	defer session.close()
 	emit(task, "process_started", session.identifier(), "")
@@ -163,7 +165,11 @@ func (r CodexRunner) Run(ctx context.Context, task Task) Result {
 		}
 		emit(task, "turn_started", fmt.Sprintf("turn_id=%s turn_number=%d", turnID, turnNumber), "")
 		if err := session.waitTurn(ctx, task.TurnTimeout, task, threadID, turnID); err != nil {
-			return Result{Status: run.StatusFailed, Error: err.Error()}
+			result := Result{Status: run.StatusFailed, Error: err.Error()}
+			if denied, ok := err.(*approvalDenied); ok {
+				result.FailureReportReason = denied.report(denied.payload)
+			}
+			return result
 		}
 	}
 	return Result{Status: run.StatusSucceeded}

@@ -82,24 +82,22 @@ func (s *Store) CompleteAutoOK(ctx context.Context, id int64, input entity.AutoO
 	if issue.AutoOKPending && issue.AutoOKGeneration == input.Generation && (input.Error != "" || issue.AutoOKClaimed) {
 		issue.AutoOKPending = false
 		issue.AutoOKClaimed = false
-		body := ""
-		commentType := entity.CommentProgress
+		comment := entity.CreateCommentInput{Author: "tasq-auto-ok", Type: entity.CommentProgress}
 		if input.Error != "" {
 			issue.AutoOK = false
 			issue.AutoOKStopReason = "error"
 			issue.Status = entity.StatusBlocked
-			commentType = entity.CommentBlocker
-			body = "Auto OK disabled: could not send ok and resume.\n\n" + input.Error
+			comment = issue.AutoOKFailure(input.Error)
 		} else {
 			issue.AutoOKCount++
 			if issue.Status == entity.StatusReady {
 				issue.Status = entity.StatusInProgress
 			}
-			body = fmt.Sprintf("Auto OK: sent `ok` and resumed (%d/%d).", issue.AutoOKCount, entity.AutoOKLimit)
+			comment.Body = fmt.Sprintf("Auto OK: sent `ok` and resumed (%d/%d).", issue.AutoOKCount, entity.AutoOKLimit)
 			if issue.AutoOKCount == entity.AutoOKLimit {
 				issue.AutoOK = false
 				issue.AutoOKStopReason = "limit"
-				body += " Auto OK disabled after 5 replies."
+				comment.Body += " Auto OK disabled after 5 replies."
 			} else if issue.Status == entity.StatusBlocked && issue.AutoOK {
 				issue.AutoOKGeneration++
 				issue.AutoOKPending = true
@@ -110,7 +108,7 @@ func (s *Store) CompleteAutoOK(ctx context.Context, id int64, input entity.AutoO
 		if err != nil {
 			return entity.Issue{}, err
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO comments (issue_id, author, type, body, created_at) VALUES (?, ?, ?, ?, ?)`, id, "tasq-auto-ok", commentType, body, nowString())
+		_, err = tx.ExecContext(ctx, `INSERT INTO comments (issue_id, author, type, body, details, created_at) VALUES (?, ?, ?, ?, ?, ?)`, id, comment.Author, comment.Type, comment.Body, comment.Details, nowString())
 		if err != nil {
 			return entity.Issue{}, err
 		}

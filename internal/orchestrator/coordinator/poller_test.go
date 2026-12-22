@@ -484,6 +484,7 @@ func (t *fakeTracker) CreateComment(ctx context.Context, issueID int64, input en
 		Author:  input.Author,
 		Type:    input.Type,
 		Body:    input.Body,
+		Details: input.Details,
 	}
 	t.comments[issueID] = append(t.comments[issueID], comment)
 	return comment, nil
@@ -738,6 +739,6 @@ func (t *fakeTracker) ReportFailure(ctx context.Context, id int64, report entity
 	if _, err = t.UpdateIssue(ctx, id, input); err != nil {
 		return err
 	}
-	_, err = t.CreateComment(ctx, id, report.Comment())
+	_, err = t.CreateComment(ctx, id, report.Comment(issue))
 	return err
 }

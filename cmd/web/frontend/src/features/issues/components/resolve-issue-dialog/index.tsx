@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Markdown } from "@/components/ui/markdown";
+import { CommentContent } from "@/features/issues/components/comment-content";
 import type { Comment } from "@/lib/types";
 import { builtInChangeRequestShortcuts } from "@/features/issues/change-request-shortcuts";
 import { fetchLatestBlockerComment } from "@/features/issues/latest-blocker-comment";
@@ -75,9 +75,10 @@ export function ResolveIssueDialog({
         </div>
       ) : null}
       {blockerState.kind === "ready" ? (
-        <Markdown
+        <CommentContent
+          key={blockerState.comment.id}
           className={styles.blockerBody}
-          content={blockerState.comment.body}
+          comment={blockerState.comment}
           emptyText={t("issues.resolve.emptyBlocker")}
         />
       ) : null}

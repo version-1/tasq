@@ -70,6 +70,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH /api/v1/issues/{issueId}/artifacts/documents/{documentId}", s.updateIssueDocumentArtifact)
 	mux.HandleFunc("GET /api/v1/issues/{issueId}/comments", s.comments)
 	mux.HandleFunc("POST /api/v1/issues/{issueId}/comments", s.createComment)
+	mux.HandleFunc("GET /api/v1/comments/{id}", s.comment)
 	mux.HandleFunc("PATCH /api/v1/comments/{id}", s.updateComment)
 	mux.HandleFunc("GET /api/v1/issues/{issueId}/change-requests", s.changeRequests)
 	mux.HandleFunc("POST /api/v1/issues/{issueId}/change-requests", s.createChangeRequest)

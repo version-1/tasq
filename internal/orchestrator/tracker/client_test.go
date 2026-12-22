@@ -292,9 +292,19 @@ func TestUpsertWorkflowPutsProjectWorkflow(t *testing.T) {
 	}
 }
 
+type handlerTransport struct{ http.Handler }
+
+func (h handlerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	defer r.Body.Close()
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w.Result(), nil
+}
+
 func TestReportFailure(t *testing.T) {
-	report := entity.FailureReport{OperationID: "run-1", Reason: "run failed"}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	report := entity.FailureReport{OperationID: "run-1", Reason: "approval_required: denied\n\nmethod: item/commandExecution/requestApproval\npayload: {\"command\":\"make test\"}"}
+	client := NewClient("http://tracker.test")
+	client.client = &http.Client{Transport: handlerTransport{http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/issues/42/actions/report-failure" {
 			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
 		}
@@ -303,9 +313,8 @@ func TestReportFailure(t *testing.T) {
 			t.Errorf("report=%+v err=%v", got, err)
 		}
 		writeTestData(t, w, entity.Issue{ID: 42, Status: entity.StatusBlocked})
-	}))
-	defer server.Close()
-	if err := NewClient(server.URL).ReportFailure(t.Context(), 42, report); err != nil {
+	})}}
+	if err := client.ReportFailure(t.Context(), 42, report); err != nil {
 		t.Fatal(err)
 	}
 }

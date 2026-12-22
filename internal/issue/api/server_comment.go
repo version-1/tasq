@@ -63,6 +63,19 @@ func (s *Server) comments(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) comment(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "comment", "comments.get")
+	if !ok {
+		return
+	}
+	item, err := s.store.Comment(r.Context(), id)
+	if err != nil {
+		writeStoreError(w, err, "comments.get", "comment")
+		return
+	}
+	writeJSON(w, http.StatusOK, item)
+}
+
 func (s *Server) updateComment(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r, "comment", "comments.update")
 	if !ok {

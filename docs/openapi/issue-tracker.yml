@@ -934,6 +934,21 @@ paths:
   /api/v1/comments/{id}:
     parameters:
       - $ref: "#/components/parameters/CommentID"
+    get:
+      tags:
+        - Comments
+      summary: Get a comment.
+      responses:
+        "200":
+          description: Comment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentResponse"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
     patch:
       tags:
         - Comments
@@ -1902,6 +1917,9 @@ components:
           $ref: "#/components/schemas/CommentType"
         body:
           type: string
+        details:
+          type: string
+          description: Optional Markdown preserved verbatim. Empty details are omitted from responses.
         createdAt:
           type: string
           format: date-time
@@ -2000,6 +2018,9 @@ components:
           type: string
           minLength: 1
           maxLength: 10000
+        details:
+          type: string
+          description: Optional Markdown preserved verbatim. Empty details are omitted from responses.
     UpdateCommentInput:
       type: object
       properties:

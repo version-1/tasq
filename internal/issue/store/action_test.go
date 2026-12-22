@@ -43,7 +43,7 @@ func TestFailureReportTransaction(t *testing.T) {
 		}
 	}
 	comments, err := s.CommentsByIssueID(ctx, i.ID, 0, 10)
-	if err != nil || len(comments) != 1 || comments[0].Type != entity.CommentBlocker || !strings.Contains(comments[0].Body, "timeout") {
+	if err != nil || len(comments) != 1 || comments[0].Type != entity.CommentBlocker || comments[0].Body != "The task failed." || !strings.Contains(comments[0].Details, "Operation first failed.\n\nError: timeout") {
 		t.Fatalf("comments=%v err=%v", comments, err)
 	}
 }

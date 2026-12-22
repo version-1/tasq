@@ -14,6 +14,100 @@ vi.mock("@/lib/api", () => ({
 describe("ResolveIssueDialog", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("toggles blocker details by keyboard without changing or submitting the draft", async () => {
+    const user = userEvent.setup();
+    vi.mocked(createChangeRequest).mockResolvedValue({} as never);
+    render(
+      <ResolveIssueDialog
+        issueID={42}
+        issueTitle="Deployment blocked"
+        loadLatestBlocker={async () => ({
+          id: 7,
+          issueId: 42,
+          author: "runner",
+          type: "blocker",
+          body: "**Approval needed**",
+          details: "- Check CI",
+          createdAt: "2026-08-14T00:00:00.000Z",
+        })}
+        onCancel={vi.fn()}
+        onMoveIssueReady={vi.fn()}
+        onSuccess={vi.fn()}
+      />,
+    );
+    expect(await screen.findByText("Approval needed")).toBeVisible();
+    expect(screen.queryByText("Check CI")).toBeNull();
+    const input = screen.getByRole("textbox", { name: "Change request" });
+    await user.type(input, "Approved");
+    const toggle = screen.getByRole("button", { name: "Show details", expanded: false });
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("listitem")).toHaveTextContent("Check CI");
+    expect(toggle).toHaveAccessibleName("Hide details");
+    await user.keyboard(" ");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(input).toHaveValue("Approved");
+    expect(createChangeRequest).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Continue with comment" }));
+    expect(createChangeRequest).toHaveBeenCalledWith(42, {
+      author: "reviewer",
+      body: "Approved",
+    }, { silent: true });
+  });
+
+  it("renders the approval reason literally while preserving summary Markdown", async () => {
+    const reason = "**Install** [link](https://example.org)\n\n# heading";
+    render(
+      <ResolveIssueDialog
+        issueID={42}
+        issueTitle="Approval required"
+        loadLatestBlocker={async () => ({
+          id: 7,
+          issueId: 42,
+          author: "tasq",
+          type: "blocker",
+          body: "Running `zsh` requires approval.\n\n" + reason,
+          details: "```text\nOperation test failed.\n\nError: approval_required: denied\n```",
+          createdAt: "2026-08-14T00:00:00.000Z",
+        })}
+        onCancel={vi.fn()}
+        onMoveIssueReady={vi.fn()}
+        onSuccess={vi.fn()}
+      />,
+    );
+    expect((await screen.findByText("zsh")).tagName).toBe("CODE");
+    expect(screen.getByText(/\*\*Install\*\*/).textContent).toBe(reason);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("keeps expanded blocker details scrolled when the parent rerenders", async () => {
+    const user = userEvent.setup();
+    const details = "payload: " + "x".repeat(500);
+    const props = {
+      issueID: 42,
+      issueTitle: "Approval required",
+      loadLatestBlocker: async () => ({
+        id: 7,
+        issueId: 42,
+        author: "runner",
+        type: "blocker" as const,
+        body: "Approval needed",
+        details: "```\n" + details + "\n```",
+        createdAt: "2026-08-14T00:00:00.000Z",
+      }),
+      onCancel: vi.fn(),
+      onMoveIssueReady: vi.fn(),
+      onSuccess: vi.fn(),
+    };
+    const { rerender } = render(<ResolveIssueDialog {...props} />);
+    await user.click(await screen.findByRole("button", { name: "Show details" }));
+    const codeBlock = () => screen.getByText(details).closest("pre")!;
+    codeBlock().scrollLeft = 120;
+
+    rerender(<ResolveIssueDialog {...props} />);
+    expect(codeBlock().scrollLeft).toBe(120);
+  });
+
   it("shows the latest blocker and immediately submits a shortcut", async () => {
     const user = userEvent.setup();
     const onMoveIssueReady = vi.fn().mockResolvedValue(undefined);

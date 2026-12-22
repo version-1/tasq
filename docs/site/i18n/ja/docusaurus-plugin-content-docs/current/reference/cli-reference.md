@@ -80,8 +80,10 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 | コマンド | 用途 |
 | --- | --- |
-| `tq comment add <issue-id> --body <body>` | コメントを追加します。 |
+| `tq comment add <issue-id> --body <body> [--details <markdown>]` | コメントを追加します。 |
 | `tq comment list <issue-id>` | 課題のコメントを一覧表示します。 |
+
+すべてのコメント種別で、必須の `--body` とは別に `--details` で Markdown の詳細を指定できます。改行やコードフェンスはそのまま保存されます。詳細を確認するには `tq --output json comment list <issue-id>` を使います。
 
 `comment add` には、`--type`（既定値は `general`。指定できる値は `progress`、`blocker`、`handoff`、`general`）、`--author`（`TQ_AUTHOR`、設定ファイルの `author`、`USER` の順に解決）、PNG、JPEG、GIF、WebP の画像を指定する `--attach` があります。
 
