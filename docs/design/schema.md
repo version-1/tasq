@@ -109,6 +109,7 @@ Queue state is derived from this table and issue status. `queued` means the issu
 | Author      | `string`      | yes                | —                  | —           | min 1                                                              |
 | Type        | `CommentType` | no                 | —                  | `general`   | enum, see [Enum fields](#enum-fields)                              |
 | Body        | `string`      | yes                | optional (`*string`) | —         | min 1, max 10,000 chars; may contain Markdown attachment refs      |
+| Details | `string` | no | — | `""` | Markdown preserved verbatim, including line breaks and code fences. Body edits preserve details. |
 | CreatedAt   | `time.Time`   | auto               | —                  | `now()`     | —                                                                  |
 
 ### ChangeRequest

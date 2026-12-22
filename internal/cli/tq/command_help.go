@@ -78,6 +78,7 @@ func printCommentHelp(w io.Writer) {
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Actions:")
 	fmt.Fprintln(w, "  add      Add a comment to an issue")
+	fmt.Fprintln(w, "           tq comment add <issue-id> --body TEXT [--details MARKDOWN] [--type TYPE] [--author NAME] [--attach PATH]")
 	fmt.Fprintln(w, "  list     List comments for an issue")
 }
 

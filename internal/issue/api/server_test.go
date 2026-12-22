@@ -1433,8 +1433,63 @@ func TestCreateComment(t *testing.T) {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
 	}
 	comment := decodeData[entity.Comment](t, rec)
-	if comment.IssueID != issue.ID || comment.Author != "codex" || comment.Type != entity.CommentProgress || comment.Body != "Added comment endpoint." {
+	if comment.Details != "" || comment.IssueID != issue.ID || comment.Author != "codex" || comment.Type != entity.CommentProgress || comment.Body != "Added comment endpoint." {
 		t.Fatalf("comment = %+v", comment)
+	}
+}
+
+func TestCommentDetails(t *testing.T) {
+	t.Parallel()
+	server := newTestServer(t)
+	issue := createIssue(t, server, "Details", entity.StatusBacklog)
+	path := "/api/v1/issues/" + stringID(issue.ID) + "/comments"
+	request := func(method, url, body string, status int) *httptest.ResponseRecorder {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		server.Handler().ServeHTTP(rec, httptest.NewRequest(method, url, strings.NewReader(body)))
+		if rec.Code != status {
+			t.Fatalf("%s %s: %d %s", method, url, rec.Code, rec.Body.String())
+		}
+		return rec
+	}
+	request("POST", path, `{"author":"agent","body":"","details":"logs"}`, 400)
+	request("GET", "/api/v1/comments/999", "", 404)
+	var want []entity.Comment
+	for _, kind := range []entity.CommentType{entity.CommentBlocker, entity.CommentProgress, entity.CommentHandoff, entity.CommentGeneral} {
+		details := "  " + string(kind) + "\n\n```sh\necho ok\n```\n"
+		data, err := json.Marshal(entity.CreateCommentInput{Author: "agent", Type: kind, Body: "summary", Details: details})
+		if err != nil {
+			t.Fatal(err)
+		}
+		created := decodeData[entity.Comment](t, request("POST", path, string(data), 201))
+		if created.Details != details || created.Body != "summary" || created.Type != kind {
+			t.Fatalf("created = %+v", created)
+		}
+		url := "/api/v1/comments/" + stringID(created.ID)
+		if got := decodeData[entity.Comment](t, request("GET", url, "", 200)); got != created {
+			t.Fatalf("get = %+v", got)
+		}
+		updated := decodeData[entity.Comment](t, request("PATCH", url, `{"body":"edited"}`, 200))
+		created.Body = "edited"
+		if updated != created {
+			t.Fatalf("updated = %+v", updated)
+		}
+		want = append(want, created)
+	}
+	for _, direction := range []string{"forward", "backward"} {
+		items := decodeData[[]entity.Comment](t, request("GET", path+"?direction="+direction, "", 200))
+		if len(items) != len(want) {
+			t.Fatalf("%s: %+v", direction, items)
+		}
+		for i, item := range items {
+			j := i
+			if direction == "backward" {
+				j = len(items) - 1 - i
+			}
+			if item != want[j] {
+				t.Fatalf("%s[%d] = %+v", direction, i, item)
+			}
+		}
 	}
 }
 

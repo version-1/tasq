@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ContextMenu, ContextMenuGroupLabel, ContextMenuItem } from "@/components/ui/context-menu";
 import { IconProxy } from "@/components/ui/icon-proxy";
-import { Markdown } from "@/components/ui/markdown";
+import { CommentContent } from "@/features/issues/components/comment-content";
 import { CommentTypeBadge } from "@/features/issues/components/comment-type-badge";
 import { builtInChangeRequestShortcuts, type ChangeRequestShortcut } from "@/features/issues/change-request-shortcuts";
 import type { Comment } from "@/lib/types";
@@ -95,9 +95,10 @@ export function CommentCard({
           )}
         </div>
       </div>
-      <Markdown
+      <CommentContent
+        key={comment.id}
         className={styles.markdown}
-        content={comment.body}
+        comment={comment}
         emptyText={t("issues.detailPage.emptyComment")}
       />
     </article>

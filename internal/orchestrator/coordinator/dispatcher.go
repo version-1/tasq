@@ -1,6 +1,7 @@
 package coordinator
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -372,7 +373,7 @@ func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task ru
 	}
 	d.recordEvent(storedRun.RunID, string(result.Status), result.Error, "")
 	if result.Status == run.StatusFailed {
-		d.reportFailure(context.Background(), storedRun, result.Error)
+		d.reportFailure(context.Background(), storedRun, cmp.Or(result.FailureReportReason, result.Error))
 	}
 }
 

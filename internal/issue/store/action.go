@@ -55,7 +55,7 @@ func reportFailureTx(ctx context.Context, tx *sql.Tx, current entity.Issue, repo
 	if err := updateIssueTx(ctx, tx, current, input); err != nil {
 		return err
 	}
-	comment := report.Comment()
-	_, err = tx.ExecContext(ctx, `INSERT INTO comments(issue_id,author,type,body,created_at) VALUES (?,?,?,?,?)`, current.ID, comment.Author, comment.Type, comment.Body, nowString())
+	comment := report.Comment(current)
+	_, err = tx.ExecContext(ctx, `INSERT INTO comments(issue_id,author,type,body,details,created_at) VALUES (?,?,?,?,?,?)`, current.ID, comment.Author, comment.Type, comment.Body, comment.Details, nowString())
 	return err
 }

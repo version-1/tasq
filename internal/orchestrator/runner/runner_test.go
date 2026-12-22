@@ -412,7 +412,7 @@ while IFS= read -r line; do
       ;;
     4)
       echo '{"id":3,"result":{"turn":{"id":"turn-1"}}}'
-      echo '{"id":99,"method":"item/fileChange/requestApproval","params":{"threadId":"thread-1","turnId":"turn-1","itemId":"change-1","reason":"needs approval","startedAtMs":1}}'
+      echo '{"id":99,"method":"item/fileChange/requestApproval","params":{"threadId":"thread-1","turnId":"turn-1","itemId":"change-1","reason":"needs approval `+strings.Repeat("a", 4100)+` end","startedAtMs":1}}'
       ;;
     5)
       case "$line" in
@@ -453,6 +453,9 @@ done
 	}
 	if !strings.Contains(result.Error, "approval_required") || !strings.Contains(result.Error, "item/fileChange/requestApproval") || !strings.Contains(result.Error, "needs approval") {
 		t.Fatalf("error = %q", result.Error)
+	}
+	if !strings.Contains(result.Error, "... truncated") || !strings.Contains(result.FailureReportReason, " end") {
+		t.Fatal("expected a bounded run error and a complete approval report")
 	}
 	if !eventTypesContain(events, "item/fileChange/requestApproval") {
 		t.Fatalf("events = %+v", events)
@@ -583,6 +586,7 @@ func TestRenderPromptInjectsTaskWorkPromptByDefault(t *testing.T) {
 		"Do not call the issue tracker API directly with `curl`, `wget`, or a custom HTTP script.",
 		"does not apply to other services or local endpoint verification",
 		"Before requesting approval for a command execution or file change",
+		"issue\x27s language", "short cause in `--body`", "Markdown `--details`",
 		"the command and working directory or the file paths",
 		"why approval is required, and the expected effect",
 		"Do not send a null, empty, or vague reason",
@@ -704,6 +708,7 @@ func TestContinuationGuidanceIncludesChangeRequests(t *testing.T) {
 		"leave a blocker comment and do not move to `review` if it remains unresolved",
 		"Otherwise, artifact registration is not required.",
 		"Before requesting approval for a command execution or file change",
+		"issue\x27s language", "short cause in `--body`", "Markdown `--details`",
 		"the command and working directory or the file paths",
 		"why approval is required, and the expected effect",
 		"Do not send a null, empty, or vague reason",

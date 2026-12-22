@@ -130,7 +130,7 @@ func (s *session) request(ctx context.Context, timeout time.Duration, method str
 		case err := <-s.conn.Done():
 			return appServerExitedError("codex app-server exited", err)
 		case <-timer.C:
-			return fmt.Errorf("%s response_timeout", method)
+			return fmt.Errorf("%s response_timeout: %s", method, timeout)
 		case message, ok := <-s.messages:
 			if !ok {
 				return fmt.Errorf("%s %s_closed_before_response", method, s.conn.FrameSource())
@@ -262,13 +262,13 @@ func (s *session) waitTurn(ctx context.Context, timeout time.Duration, task Task
 	for {
 		select {
 		case <-stalled:
-			return errors.New("stall_timeout")
+			return fmt.Errorf("stall_timeout: %s", task.StallTimeout)
 		case <-ctx.Done():
 			return ctx.Err()
 		case err := <-s.conn.Done():
 			return appServerExitedError("codex app-server exited before turn completion", err)
 		case <-timer.C:
-			return errors.New("turn_timeout")
+			return fmt.Errorf("turn_timeout: %s", timeout)
 		case message, ok := <-s.messages:
 			if !ok {
 				return fmt.Errorf("%s_closed_before_turn_completion", s.conn.FrameSource())
@@ -289,7 +289,7 @@ func (s *session) waitTurn(ctx context.Context, timeout time.Duration, task Task
 					}); err != nil {
 						return err
 					}
-					return approvalRequestDeniedError(message.Method, payload)
+					return &approvalDenied{method: message.Method, payload: payload}
 				}
 				_ = s.write(map[string]any{
 					"id": message.ID,
@@ -311,12 +311,16 @@ func (s *session) waitTurn(ctx context.Context, timeout time.Duration, task Task
 	}
 }
 
-func approvalRequestDeniedError(method string, payload string) error {
-	return fmt.Errorf(
-		"approval_required: tasq denied app-server approval request by policy\n\nmethod: %s\npayload: %s",
-		method,
-		truncateText(payload, 4000),
-	)
+type approvalDenied struct {
+	method, payload string
+}
+
+func (e *approvalDenied) Error() string {
+	return e.report(truncateText(e.payload, 4000))
+}
+
+func (e *approvalDenied) report(payload string) string {
+	return fmt.Sprintf("approval_required: tasq denied app-server approval request by policy\n\nmethod: %s\npayload: %s", e.method, payload)
 }
 
 func isApprovalRequest(method string) bool {

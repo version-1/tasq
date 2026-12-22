@@ -1282,6 +1282,36 @@ func TestCommentCommandsAgainstIssueTrackerAPI(t *testing.T) {
 	if !strings.Contains(stdout, "Ready for review") {
 		t.Fatalf("unexpected list stdout: %s", stdout)
 	}
+	kinds := []string{"blocker", "progress", "handoff", "general"}
+	const details = "\n```text\nログ\n```\n"
+	for _, kind := range kinds {
+		stdout, stderr, code = runCLI(t, []string{"--api-url", server.URL, "--output", "json", "comment", "add", stringID(issue.ID), "--author", "codex", "--type", kind, "--body", "summary", "--details", details})
+		var item entity.Comment
+		if code != 0 || json.Unmarshal([]byte(stdout), &item) != nil || item.Details != details || string(item.Type) != kind {
+			t.Fatalf("%s add: %s %s", kind, stdout, stderr)
+		}
+	}
+	stdout, stderr, code = runCLI(t, []string{"--api-url", server.URL, "--output", "json", "comment", "list", stringID(issue.ID)})
+	var items []entity.Comment
+	if code != 0 || json.Unmarshal([]byte(stdout), &items) != nil || len(items) != len(kinds)+1 || items[0].Details != "" {
+		t.Fatalf("list: %s %s", stdout, stderr)
+	}
+	for i, kind := range kinds {
+		if items[i+1].Details != details || string(items[i+1].Type) != kind {
+			t.Fatalf("%s: %+v", kind, items[i+1])
+		}
+	}
+}
+
+func TestCommentDetailsInput(t *testing.T) {
+	stdout, _, code := runCLI(t, []string{"comment", "add", "--help"})
+	if code != 0 || !strings.Contains(stdout, "--details") {
+		t.Fatalf("help = %q, code = %d", stdout, code)
+	}
+	_, stderr, code := runCLI(t, []string{"comment", "add", "42", "--details", "logs"})
+	if code == 0 || !strings.Contains(stderr, "body is required") {
+		t.Fatalf("stderr = %q, code = %d", stderr, code)
+	}
 }
 
 func TestArtifactCommandsAgainstIssueTrackerAPI(t *testing.T) {
@@ -1546,6 +1576,7 @@ func TestCommentAddWithAttachmentAgainstIssueTrackerAPI(t *testing.T) {
 		"comment", "add", stringID(issue.ID),
 		"--author", "codex",
 		"--body", "See image",
+		"--details", "image log",
 		"--attach", attachmentPath,
 	})
 	if code != 0 {
@@ -1558,7 +1589,7 @@ func TestCommentAddWithAttachmentAgainstIssueTrackerAPI(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list comments: %v", err)
 	}
-	if len(comments) != 1 || !strings.Contains(comments[0].Body, "![comment.png](attachment://att_") {
+	if len(comments) != 1 || comments[0].Details != "image log" || !strings.Contains(comments[0].Body, "![comment.png](attachment://att_") {
 		t.Fatalf("comments = %+v", comments)
 	}
 }

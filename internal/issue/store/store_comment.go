@@ -20,12 +20,13 @@ func (s *Store) CreateComment(ctx context.Context, input entity.CreateCommentInp
 	}
 	now := nowString()
 	result, err := s.db.ExecContext(ctx, `INSERT INTO comments (
-		issue_id, author, type, body, created_at
-	) VALUES (?, ?, ?, ?, ?)`,
+		issue_id, author, type, body, details, created_at
+	) VALUES (?, ?, ?, ?, ?, ?)`,
 		normalized.IssueID,
 		normalized.Author,
 		normalized.Type,
 		normalized.Body,
+		normalized.Details,
 		now,
 	)
 	if err != nil {

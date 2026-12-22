@@ -88,7 +88,7 @@ func TestAutoOKFailureAndCancellation(t *testing.T) {
 	}
 	defer s.Close()
 	project := createTestProject(t, s, "AUTOFAIL")
-	issue, err := s.CreateIssue(ctx, entity.CreateIssueInput{ProjectID: project.ID, Title: "Failure"})
+	issue, err := s.CreateIssue(ctx, entity.CreateIssueInput{ProjectID: project.ID, Title: "Failure", Description: "再開"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,9 +119,9 @@ func TestAutoOKFailureAndCancellation(t *testing.T) {
 	if err != nil || issue.AutoOK || issue.AutoOKPending || issue.AutoOKCount != 0 || issue.Status != entity.StatusBlocked || issue.AutoOKStopReason != "error" {
 		t.Fatalf("failure: %+v %v", issue, err)
 	}
-	var body string
-	if err := s.db.QueryRow(`SELECT body FROM comments WHERE issue_id = ?`, issue.ID).Scan(&body); err != nil || !strings.Contains(body, "thread resume failed") {
-		t.Fatalf("failure history=%q err=%v", body, err)
+	comments, err := s.CommentsByIssueID(ctx, issue.ID, 0, 10)
+	if err != nil || len(comments) != 1 || comments[0].Type != entity.CommentBlocker || !strings.Contains(comments[0].Body, "無効") || strings.Contains(comments[0].Body, "thread") || comments[0].Details != "```text\nthread resume failed\n```" {
+		t.Fatalf("failure history=%+v err=%v", comments, err)
 	}
 }
 
