@@ -33,94 +33,56 @@ commands, issue lookup, comments, status transitions, and service operations.
 That reduces ambiguity when an agent needs to inspect a task, update progress,
 or add a note before handing work back.
 
-For the shortest Tasq install path, see [Install](./install). For command
-behavior and API resolution details, see [tq CLI](./concepts/tq-cli).
+For the shortest Tasq install path, see [Install](./install.md). For command
+behavior and API resolution details, see [tq CLI](./concepts/tq-cli.md).
 
-## Add a Project Workflow
+## Register a managed project
 
-Add a `WORKFLOW.md` file to the repository root so agents know the expected
-route for every Tasq task in that project. Keep it operational: how to inspect
-the issue, how to make changes, which commands verify the work, and when to
-hand the result back.
+Run `tq config` to check the active home (normally `~/.tasq`) and configuration file.
 
-Example:
-
-```md
-# WORKFLOW.md
-
-## Task Intake
-
-1. Run `tq issue get <issue-id>` and read the title, description, comments, and
-   attachments before editing files.
-2. Run `git status --short` and inspect the current branch.
-3. Restate the goal, scope, and verification commands before making changes.
-
-## Implementation
-
-1. Keep changes scoped to the issue.
-2. Update tests or documentation when behavior or setup instructions change.
-3. Add progress comments with `tq comment add <issue-id> --type progress` when
-   the task takes more than one focused step.
-
-## Verification
-
-1. Run the smallest relevant tests first.
-2. For docs-site changes, run `npm run build` from `docs/site`.
-3. Report any command that could not be run and why.
-
-## Handoff
-
-1. Move the issue to review only after verification passes.
-2. Summarize changed files, verification results, and remaining risks.
-3. If requested, create a pull request and link it from the issue comments.
-```
-
-When the workflow should live in the repository, commit `WORKFLOW.md` with the
-project. If you need a machine-local override instead, store it through Tasq:
+Start the tracker and Orchestrator for that profile. Ensure the Orchestrator account can fetch via SSH or HTTPS without a prompt. Keep credentials in the host agent or credential helper. Never include a token in the URL.
 
 ```sh
-tq workflow add --project tasq-demo --file WORKFLOW.md
-tq workflow show --project tasq-demo
+tq migrate
+tq service start
+tq migrate orchestrator
+tq orchestrator start
+tq project add git@example.org:team/demo.git --slug demo --base main
+tq project status demo
 ```
 
-For resolution order and override behavior, see
-[Workflow Configuration](../guides/workflow-configuration).
+Replace the URL and branch with your own. Alternatively, run `tq project add .` inside a checkout. Tasq reads only its `origin`. The slug defaults to the repository name and cannot be changed later. Omit `--base` for the remote default branch.
+
+Follow `pending` → `cloning` → `ready` with `project status`. Only ready projects run issues. On `failed`, inspect the reason, fix access and run `tq project retry demo`. In the Web UI, enter the Git URL in Add Project and use project settings to check status or retry.
+
+## Migrate an existing project
+
+Stop legacy workers first. On the host with the original checkout, replace `legacy` with its key. Run the first command alone and review the warnings before continuing.
+
+```sh
+tq project migrate --dry-run --project legacy
+tq project migrate --project legacy
+tq project status legacy
+tq issue list --project legacy
+```
+
+Check IDs, issues, comments and history against the original records. Migration imports only stored DB workflow settings and reports unsupported fields. It leaves old worktrees intact. Save and push any work you need separately. Uncommitted and unpushed changes are not copied. Fix missing origins and repeat migration, or use `project retry` for a failed clone.
 
 <a id="minimal-codex-permissions"></a>
 
 ## Minimal Codex Permissions
 
-Detailed autonomy setup belongs in
-[Codex Autonomy Setup](../guides/codex-autonomy-setup). For this setup guide,
-start with the smallest `~/.codex/config.toml` entry that trusts the Tasq
-checkout and grants workspace-write access to the checkout plus the repository
-Git metadata.
+The Orchestrator creates `projects/demo/repo.git` and `projects/demo/worktrees/issue-<id>` under the profile home by default. It grants writes to the issue worktree and required Git metadata. Keep sibling worktrees, service databases and the original checkout outside write grants. Git refs and objects are shared, so use trusted repositories and hooks.
 
-```toml
-# ~/.codex/config.toml
+Keep repository instructions in `AGENTS.md`. Managed runs ignore `WORKFLOW.md`. Settings inherit by field from defaults through global settings to project overrides. Use `null` to restore inheritance. See [Workflow Configuration](../guides/workflow-configuration.md) for hook failures and retries.
 
-default_permissions = "tasq_workspace"
-
-[projects."/Users/YOU/src/tasq"]
-trust_level = "trusted"
-
-[permissions.tasq_workspace]
-description = "Tasq checkout with Git metadata writes enabled."
-extends = ":workspace"
-
-[permissions.tasq_workspace.filesystem.":workspace_roots"]
-"." = "write"
-
-[permissions.tasq_workspace.workspace_roots]
-"/Users/YOU/src/tasq" = true
-"/Users/YOU/src/tasq/.git" = true
+```sh
+tq project settings --global
+tq project settings --project demo --patch '{"max_concurrent_agents":2}'
+tq project sync demo
 ```
 
-Use exact absolute paths for your local checkout. If you run agents from
-additional worktrees, cache directories, or SDK tool directories, add only the
-specific paths required by that workflow. The full checklist for worktrees,
-cache writes, command rules, and recovery paths is in
-[Codex Autonomy Setup](../guides/codex-autonomy-setup).
+Sync fetches new refs. Resuming an issue reuses its existing worktree without rebasing. `tq project remove demo` archives a **managed** project and `tq project restore demo` prepares it again. Legacy removal deletes data. Only use `tq project purge demo` on an archived project when you intend to permanently delete its local data and history. Dirty or unpushed work blocks deletion. Check status after the request. The remote stays intact.
 
 <a id="verify-command-permission-coverage"></a>
 

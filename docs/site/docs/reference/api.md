@@ -32,7 +32,11 @@ Error responses use:
 | `POST` | `/api/v1/projects` | Create a project. |
 | `GET` | `/api/v1/projects/{id}` | Read a project. |
 | `PATCH` | `/api/v1/projects/{id}` | Update a project. |
-| `DELETE` | `/api/v1/projects/{id}` | [Permanently delete a project and its data](#project-deletion). |
+| `GET`, `PATCH` | `/api/v1/settings` | Read or update global settings. |
+| `GET`, `PATCH` | `/api/v1/projects/{id}/settings` | Read or update project settings. |
+| `POST` | `/api/v1/projects/{id}/migrate` | Preview or request migration. |
+| `POST` | `/api/v1/projects/{id}/operations` | Request a managed project operation. |
+| `DELETE` | `/api/v1/projects/{id}` | [Delete a legacy project](#project-deletion). |
 | `GET` | `/api/v1/projects/{id}/workflow` | Read stored workflow override. |
 | `PUT` | `/api/v1/projects/{id}/workflow` | Store workflow override. |
 | `DELETE` | `/api/v1/projects/{id}/workflow` | Remove workflow override. |
@@ -100,9 +104,11 @@ The orchestrator uses `POST /api/v1/issues/{id}/auto-ok-result` with the reserva
 
 ## Project deletion {#project-deletion}
 
+Managed projects reject direct deletion with `409` (`projects.delete.managed`). Use `tq project remove KEY` to archive first. Only request `tq project purge KEY` if you intend to permanently delete the archived project. The following rules apply to legacy projects.
+
 `DELETE /api/v1/projects/{id}` returns `204` with no body on success. This permanently deletes the project, its issues, issue dependencies, comments, attachment records and files under the tracker home, and stored workflow overrides. The registered project directory and Git worktrees remain unchanged.
 
-In v0.5.2, upgrade the tracker and orchestrator together and run `tq migrate` before startup. Both services must share the same `$TQ_HOME/system` with file locking enabled.
+Both services must share the same `$TQ_HOME/system` with file locking enabled.
 Keep the tracker and orchestrator databases paired. Switching trackers can cause unrelated run history with the same issue IDs to be deleted.
 
 The tracker returns `409` (`projects.delete.running_runs`) while the project is in use. Retry after execution finishes. The tracker records deleted issue IDs in the deletion transaction. The orchestrator removes their runtime data on its next successful poll, including after a restart.

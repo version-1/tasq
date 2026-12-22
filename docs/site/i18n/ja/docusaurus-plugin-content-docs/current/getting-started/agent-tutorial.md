@@ -54,29 +54,7 @@ tq project add . --slug tasq-todo
 tq project status tasq-todo
 ```
 
-### 最小権限の設定
-
-作業をキューに入れる前に、Codex がこのチュートリアル用リポジトリと Git メタデータへ書き込めるようにします。このプロファイルは、[最小限の Codex 権限設定](setup-guide.md#minimal-codex-permissions)の例と同じ形をこのチュートリアル用 checkout に合わせたものです。次の内容を `~/.codex/config.toml` に追加してください。`/absolute/path/to/tasq-todo` はクローン先のパスに置き換えます。
-
-```toml
-[projects."/absolute/path/to/tasq-todo"]
-trust_level = "trusted"
-
-default_permissions = "tasq_todo"
-
-[permissions.tasq_todo]
-description = "Allow Codex to work in the Tasq tutorial repository."
-extends = ":workspace"
-
-[permissions.tasq_todo.filesystem.":workspace_roots"]
-"." = "write"
-
-[permissions.tasq_todo.workspace_roots]
-"/absolute/path/to/tasq-todo" = true
-"/absolute/path/to/tasq-todo/.git" = true
-```
-
-この設定は、チュートリアル用 checkout に必要な最小構成です。ツールのキャッシュディレクトリは、ワークフローで必要なものだけを追加してください。コマンドの許可やより広い設定については、[Codex 自律実行セットアップ](../guides/codex-autonomy-setup.md)を参照してください。
+作業を始める前に[作業ツリーの権限](setup-guide.md#minimal-codex-permissions)を確認します。
 
 ### Rules でチュートリアル用コマンドを許可する
 
@@ -110,16 +88,9 @@ prefix_rule(
 
 自分のワークフローでは、許可リストをコマンド単位で選んでください。すべての `gh` コマンドを広く許可してはいけません。[Tasq の `tasq-dev.rules`](https://github.com/version-1/tasq/blob/main/codex/rules/tasq-dev.rules)を参考に許可するコマンドを選定してください。Rules を設定したら、チュートリアルの作業をキューに入れる前に、[コマンド権限のカバレッジを確認する](setup-guide.md#verify-command-permission-coverage)で Tasq ライフサイクル全体を確認してください。
 
-## 2. `WORKFLOW.md` を理解する
+## 2. 継承した設定を確認する
 
-`WORKFLOW.md` は、そのリポジトリで Tasq とエージェントがどのように作業するかを定めるプロジェクト単位の契約です。実行時設定と、エージェントに渡すタスク指示をまとめます。
-
-[tasq-todo の `WORKFLOW.md`](https://github.com/version-1/tasq-todo/blob/main/WORKFLOW.md) には、次の 2 つが含まれています。
-
-- front matter では、ポーリング、`.worktrees/agents` のワークスペースルート、エージェントの制限、Codex app-server のコマンドを設定しています。
-- 本文では、すべてのエージェントへ課題のタイトル・説明と必須の流れを渡します。スコープ確認、分離したブランチまたは worktree の作成、変更、検証、pull request 作成、引き継ぎコメント、課題を `review` に移すところまでを定めています。
-
-自分のプロジェクトでは、このファイルを出発点としてコピーし、コマンド、テスト要件、ワークスペース設定をリポジトリに合わせて置き換えてください。ワークフローの解決順序や override の詳細は、[ワークフロー設定](../guides/workflow-configuration.md)を参照してください。
+`tq project settings --project tasq-todo` で適用されるプロンプトと hooks を確認します。上書きする前に[ワークフロー設定](../guides/workflow-configuration.md)を参照してください。
 
 ## 3. 作業を計画し、課題を作成する
 

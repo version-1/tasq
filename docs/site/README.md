@@ -90,16 +90,11 @@ For Docusaurus pages, keep the English source under `docs/site/docs/` and the Ja
 
 Use relative Markdown links such as `[Install](install.md)` between documents so Docusaurus resolves them within the same language and version. After rendering, `npm run build` checks links between generated documents for language and version changes and missing fragments.
 
-Edit v0.5.x in `docs/`, `sidebars.ts`, and `i18n/ja/docusaurus-plugin-content-docs/current/` with `current.json`.
-Docusaurus serves `current` at `/tasq/` and `/tasq/ja/`. The frozen v0.4.x pages add `0.4.x/` after either prefix.
-Keep document IDs aligned so the header can switch versions and languages on the same page. Blog posts are shared across versions.
+On `main`, edit the current v0.6.x pages under `docs/` and `i18n/ja/docusaurus-plugin-content-docs/current/`. On `develop`, these folders contain the Next guides, including unreleased features. Each branch serves its current pages at `/tasq/` and `/tasq/ja/`.
 
-To freeze v0.5.x before starting v0.6.x, run these steps from `docs/site/`:
+Both branches preserve v0.5.x from v0.5.3 and the v0.4.x archive. On `develop`, select v0.6.x for the stable guides copied from `main`. Version paths such as `0.5.x/` follow the locale prefix.
 
-1. Start with a clean checkout of the release commit. Run `npx docusaurus docs:version 0.5.x` once.
-2. Check `versions.json`, `versioned_docs/`, `versioned_sidebars/`, and the Japanese `version-0.5.x/` and `version-0.5.x.json`. Keep previous snapshots intact.
-3. In `docusaurus.config.ts`, add `'0.5.x': {label: 'v0.5.x', path: '0.5.x'}`. Change the current label to `v0.6.x` and keep `lastVersion: 'current'` and the root path. Match both Japanese `version.label` values to their respective labels.
-4. Run `npm run build` and `npm run serve`. Check direct URLs, header switches, sidebar and footer links in both languages before committing the snapshots and configuration together.
+Before a new series, run `npx docusaurus docs:version <series>` on the release sources. Include the matching Japanese pages, translation JSON and sidebar. Check `versions.json` and the labels in `docusaurus.config.ts`. Run `npm run build` and `node --test edit-links.test.mjs` to verify both languages.
 
 ## Blog posts
 

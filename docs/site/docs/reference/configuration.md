@@ -48,7 +48,7 @@ max_concurrent_agents: 3
 | Field | Default | Description |
 | --- | ---: | --- |
 | `author` | `$USER` | Default comment author when `--author` and `TQ_AUTHOR` are not set. |
-| `max_concurrent_agents` | `10` | Machine-wide limit on concurrent agent runs. |
+| `max_concurrent_agents` | `10` | Legacy setting. Set concurrency with `tq project settings`. |
 
 ## state.json
 
@@ -83,8 +83,4 @@ Running services write discovery metadata to `system/state.json`.
 | Issue-tracker API URL | `--api-url`, `TQ_API_URL`, `state.json`, `http://localhost:37651` |
 | Web UI URL | `tq web` reads the URL from the `web` entry in `state.json`. If the Web UI is stopped, `tq web` exits with an error. Run `tq service start` manually, then retry `tq web`. |
 | Comment author | `--author`, `TQ_AUTHOR`, `config.yaml author`, `$USER` |
-| Orchestrator concurrency | The lower of `max_concurrent_agents` in `config.yaml` and `agent.max_concurrent_agents` in `WORKFLOW.md` |
-
-For example, set `max_concurrent_agents` to `3` in `config.yaml` as shown above.
-If you set `agent.max_concurrent_agents` to `5` in the YAML front matter of `WORKFLOW.md`, at most 3 agents can run at once.
-Lower the workflow limit to `2` and the effective limit drops to 2.
+| Orchestrator concurrency | Global and project limits both apply. |

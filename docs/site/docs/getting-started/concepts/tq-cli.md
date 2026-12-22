@@ -39,8 +39,4 @@ flowchart TD
 
 ## Common Surfaces
 
-`tq issue`, `tq artifact`, and `tq comment` operate on issue-tracker data. `tq project`
-registers repositories and validates workflow setup. `tq workflow` manages
-project workflow overrides. `tq service`, `tq logs`, and `tq migrate` operate
-on local runtime state. `tq web` opens the local Web UI after the services are
-running.
+Use `tq issue`, `tq artifact` and `tq comment` for tracker data. Use `tq project` to register remotes, monitor preparation and manage settings. The `tq workflow` commands access legacy overrides. Manage local services with `tq service`, `tq logs` and `tq migrate`. Open the running Web UI with `tq web`.

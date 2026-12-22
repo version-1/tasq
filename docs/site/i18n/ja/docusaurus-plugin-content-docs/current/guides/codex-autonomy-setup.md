@@ -35,6 +35,8 @@ Codex はセッション開始時に `AGENTS.md` からリポジトリ指示を�
 
 ## 2. Codex Configuration をメンテナンスする
 
+Managed Project の権限は Orchestrator が実行ごとに設定します。[最小限の Codex 権限設定](../getting-started/setup-guide.md#minimal-codex-permissions)を確認してください。以下の手動設定例は、Tasq の外で Codex を直接起動する場合だけに使います。
+
 Codex の自律性は、リポジトリ指示だけでなくローカル設定にも依存します。
 Tasq の checkout を追加したとき、長く使う worktree を作成したとき、または
 リポジトリ外へ書き込む toolchain を導入したときは、`~/.codex/config.toml` を
@@ -77,11 +79,7 @@ writable_roots = [
 ]
 ```
 
-現在の Codex permissions では、同じ filesystem rules を複数セッションで再利用
-できるように named profile を使うことを推奨します。Setup Guide の
-[最小限の Codex 権限設定](../getting-started/setup-guide.md#minimal-codex-permissions)
-のプロファイルを起点にし、ワークフローが書き込む cache directory ごとに
-`workspace_roots` の entry を追加してください。
+手動プロファイルでは必要なキャッシュだけを `workspace_roots` に追加します。
 
 ```toml
 # ~/.codex/config.toml
@@ -103,11 +101,7 @@ cache の一覧は、ローカル workflow で使う language、CLI、SDK に合
 SDK 固有の cache directories です。許可する path は狭く保ち、home directory
 全体ではなく必要な cache directory だけを指定してください。
 
-Tasq は agent work に Git worktrees を使います。Tasq に project を追加した場合は、
-その project root の `.git` path への書き込みも許可してください。worktree checkout
-では Git metadata が root repository を指す file として置かれることがあり、branch、
-commit、stash、worktree operations では root の `.git` directory への書き込みが
-必要になる場合があります。
+管理対象の課題では、Orchestrator が必要な Git 管理領域への書き込みを許可します。元の作業ディレクトリや他の課題の作業ツリーには書き込み権限を追加しないでください。
 
 ## 3. 日常的なローカルコマンドを許可する
 
@@ -209,7 +203,7 @@ codex execpolicy check --pretty \
 ## 4. タスク目標と作業経路を整備する
 
 大きめのタスクでは、Codex に明確なタスク目標と、作業の進め方が分かる経路の両方を
-渡します。プロンプトではその実行で到達すべき成果を定義し、`WORKFLOW.md` では
+渡します。プロンプトではその実行で到達すべき成果を定義し、`AGENTS.md` では
 リポジトリ内でエージェントが繰り返し使う作業ステップを説明します。
 
 タスク目標には次を含めます。
@@ -220,7 +214,7 @@ codex execpolicy check --pretty \
 - 必須のテストやドキュメント build コマンド。
 - Codex が commit、push、PR 作成まで行うべきか。
 
-`WORKFLOW.md` では、エージェントの経路を明確にします。
+`AGENTS.md` では、エージェントの経路を明確にします。
 
 - 編集前に現在の状態を確認する方法。
 - 実装ステップとその順序。
@@ -228,10 +222,7 @@ codex execpolicy check --pretty \
 - 人間の approval が必要な操作。
 - 想定した経路が blocked になった場合の対応。
 
-`WORKFLOW.md` は、その内容が適用される作業の近くに置きます。リポジトリ全体の
-ワークフローは root に置き、プロダクト領域や package 固有のワークフローは対象
-コードの近くに置けます。エージェントが常に参照すべき場合は、`AGENTS.md` から
-関連する workflow をリンクしてください。
+Managed 実行のプロンプトや hooks は[ワークフロー設定](./workflow-configuration)で管理します。
 
 タスクが長くなる場合は、Codex に goal を保持し、進捗に応じて更新するよう依頼
 します。明確なタスク目標と作業経路を組み合わせることで、行き止まりを減らし、
