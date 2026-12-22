@@ -10,9 +10,10 @@ const maskedValue = "[REDACTED]"
 const credentialName = `(?:[\w-]+[_-])?(?:token|password|passwd|secret|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|private[_-]?key)`
 
 var (
+	credentialFlag  = regexp.MustCompile(`(?i)^--` + credentialName + `$`)
 	credentialField = regexp.MustCompile(`(?i)^(?:` + credentialName + `|authorization|cookie)$`)
 	credentialValue = regexp.MustCompile(`(?i)(\b` + credentialName + `\s*[:=]\s*|--` + credentialName + `\s+)(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s;&|'"]+)`)
-	authHeader      = regexp.MustCompile(`(?i)(\b(?:bearer|basic)\s+)[a-z0-9+._~/-]+=*`)
+	authHeader      = regexp.MustCompile(`(?i)(\b(?:bearer|authorization\s*:\s*basic)\s+)[a-z0-9+._~/-]+=*`)
 	knownToken      = regexp.MustCompile(`\b(?:gh[pousr]_|github_pat_|sk-)[a-zA-Z0-9_-]{16,}`)
 )
 
@@ -73,6 +74,11 @@ func maskApprovalValue(value any) (any, bool) {
 		}
 	case []any:
 		for i, item := range v {
+			// Suggested execution policies represent a command as separate arguments.
+			if flag, ok := item.(string); ok && credentialFlag.MatchString(flag) && i+1 < len(v) {
+				v[i+1] = maskedValue
+				changed = true
+			}
 			clean, masked := maskApprovalValue(item)
 			v[i] = clean
 			changed = changed || masked

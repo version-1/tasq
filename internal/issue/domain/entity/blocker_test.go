@@ -77,3 +77,14 @@ func TestApprovalCredentials(t *testing.T) {
 		t.Fatal(ordinary.Details)
 	}
 }
+
+func TestApprovalPolicyArguments(t *testing.T) {
+	const message = `approval_required: denied
+
+method: item/commandExecution/requestApproval
+payload: {"command":"tool --password hidden","reason":"Install basic dependencies with tool --password hidden","proposedExecpolicyAmendment":["tool","--password","hidden"],"availableDecisions":[{"acceptWithExecpolicyAmendment":{"execpolicy_amendment":["tool","--token","hidden","--verbose"]}}]}`
+	c := (FailureReport{Reason: message}).Comment(Issue{})
+	if !strings.Contains(c.Body, "basic dependencies") || strings.Contains(c.Body+c.Details, "hidden") || strings.Count(c.Details, maskedValue) != 4 || !strings.Contains(c.Details, "--verbose") {
+		t.Fatalf("%+v", c)
+	}
+}
