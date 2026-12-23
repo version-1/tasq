@@ -79,6 +79,7 @@ export function ContextMenuGroupLabel({ children }: { children: ReactNode }) {
 export function ContextMenuItem({
   children,
   checked,
+  disabledReason,
   disabled = false,
   icon,
   label,
@@ -89,6 +90,7 @@ export function ContextMenuItem({
 }: {
   children: ReactNode;
   checked?: boolean;
+  disabledReason?: string;
   disabled?: boolean;
   icon?: ReactNode;
   label?: string;
@@ -100,6 +102,8 @@ export function ContextMenuItem({
   return (
     <button
       aria-checked={checked}
+      aria-disabled={disabledReason ? true : undefined}
+      aria-description={disabledReason}
       aria-label={label}
       className={[styles.item, variant === "danger" ? styles.dangerItem : ""]
         .filter(Boolean)
@@ -108,7 +112,7 @@ export function ContextMenuItem({
       role={checked === undefined ? "menuitem" : "menuitemcheckbox"}
       title={title}
       type="button"
-      onClick={onSelect}
+      onClick={disabledReason ? undefined : onSelect}
     >
       {icon ? <span className={styles.itemIcon}>{icon}</span> : null}
       {children}

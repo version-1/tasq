@@ -126,13 +126,15 @@ The orchestrator reports failures with the run ID. The tracker applies the [issu
 
 ## Issue Auto Merge
 
-Use the Auto Merge switch on an In Review card or run `tq issue auto-merge <id>`.
+In Review, open the card’s **…** menu. Auto Merge replaces Auto OK. Switching it
+on immediately requests one merge. Hover over a disabled item or focus it to
+see why it is unavailable. Alternatively, run `tq issue auto-merge <id>`.
 The orchestrator requires a resumable thread, no queued or running task, and a
 `pull_request` artifact matching `https://github.com/OWNER/REPO/pull/NUMBER`.
 The tracker stores the pending URL in `autoMergeUrl`. Only queue clients requesting
 `include_auto_merge=true` receive these review issues. The run keeps the original
 URL and checks it again before sending the instruction. Once the turn starts,
-the pending switch clears and Auto OK turns off to prevent a blocker from
+the menu item disappears and Auto OK turns off to prevent a blocker from
 triggering an automatic reply. The card displays **Auto Merging**.
 
 The agent marks drafts ready, resolves conflicts, repairs CI, waits for required
@@ -141,7 +143,11 @@ setting Done. The agent comments and sets Blocked when it cannot proceed.
 The orchestrator does the same on timeout, failure or recovery of an interrupted
 run. Existing turn and stall limits apply. There is no automatic replay.
 
-Use **Stop** or `tq issue auto-merge <id> --stop` to interrupt the run.
+While **Auto Merge Pending** is visible, switch off or choose **Cancel**.
+This clears the queued request, including during preparation. If instruction
+delivery has begun, cancellation stops the run and checks the result.
+**Stopping** prevents duplicate actions. For an unverified result, use **Open PR**
+and retry from the menu. Use **Stop** or `tq issue auto-merge <id> --stop` to interrupt the run.
 A verification turn resumes the thread to check whether the merge already
 happened. It cannot retract a submitted GitHub request. Unmerged and unknown
 results stay in review. Check the PR manually before retrying an unverified

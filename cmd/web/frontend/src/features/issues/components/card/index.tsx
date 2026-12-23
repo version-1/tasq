@@ -168,7 +168,10 @@ export function IssueCard({
               {t("issues.card.openPullRequest")}
             </ContextMenuItem>
           ) : null}
-          {agentExecutionEnabled ? <AutoOKControl issue={issue} disabled={readonly} onChange={onAutoOKChange} /> : null}
+          {showMerge ? (
+            <AutoMergeControl menu id={issue.id} state={merge.state} disabled={readonly || merge.saving}
+              change={merge.change} />
+          ) : agentExecutionEnabled ? <AutoOKControl issue={issue} disabled={readonly} onChange={onAutoOKChange} /> : null}
           <ContextMenuSeparator />
           <ContextMenuGroupLabel>{t("issues.card.changeStatus")}</ContextMenuGroupLabel>
           {statusOptions.map((status, index) => {
@@ -223,7 +226,7 @@ export function IssueCard({
       </div>
 
       {showMerge ? (
-        <AutoMergeControl id={issue.id} state={merge.state} disabled={readonly || merge.saving}
+        <AutoMergeControl url={pullRequest?.data_value} id={issue.id} state={merge.state} disabled={readonly || merge.saving}
           change={merge.change} />
       ) : null}
       <div className={styles.footerRow}>

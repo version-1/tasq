@@ -120,12 +120,14 @@ orchestrator は Run ID を付けて失敗を報告します。tracker は現在
 
 ## Issue の Auto Merge
 
-In Review のカードで Auto Merge を ON にするか、`tq issue auto-merge <id>` を実行します。
+In Review のカードの「…」では Auto OK の位置に Auto Merge を表示します。
+ON にすると確認なしで一度だけ依頼します。無効な場合はホバーまたはフォーカスで理由を確認できます。
+CLI では`tq issue auto-merge <id>` を実行します。
 再開可能なスレッドがあり、待機中・実行中のタスクがなく、`pull_request` artifact に
 `https://github.com/OWNER/REPO/pull/NUMBER` が登録されている場合に実行できます。
 Tracker は送信待ちの URL を `autoMergeUrl` に保存し、`include_auto_merge=true` を指定した
 キューの利用者にだけ対象の review 課題を返します。Run は依頼時の URL を保持し、送信直前にも照合します。
-ターン開始時にスイッチを OFF にします。Blocked 時の自動返信を防ぐため Auto OK も OFF にし、
+ターン開始時にメニュー項目を隠します。Blocked 時の自動返信を防ぐため Auto OK も OFF にし、
 カードには **Auto Merging** を表示します。
 
 Agent は Draft の解除、競合解消、CI の修正、必須レビューとチェックの完了待ちを行い、
@@ -133,7 +135,10 @@ Merge commit でマージします。マージを確認してから Done にし�
 原因をコメントし、Blocked にします。タイムアウト、異常終了、再起動時に検出した実行中断は
 Orchestrator が同様に処理します。既存のターンと無応答の時間制限を適用し、自動再送はしません。
 
-**中止** または `tq issue auto-merge <id> --stop` で実行を中断します。
+**Auto Merge Pending** の間は、OFF または **Cancel** で準備中を含む待機依頼を取り消せます。
+指示送信が始まっていた場合は実行を停止して結果を確認します。**Stopping** の間は再操作できません。
+「マージ結果未確認」の場合は「PR を開く」で確認し、メニューから再依頼できます。
+実行中は **Stop** または `tq issue auto-merge <id> --stop` で実行を中断します。
 同じスレッドを再開してマージ結果だけを確認します。送信済みの GitHub のマージ要求は取り消せません。
 未マージと結果未確認の場合は In Review を維持します。結果未確認のときは、再実行前に PR を確認してください。
 状態は `--status` で確認できます。ローカルサービスを自動検出できない場合は ID の後に

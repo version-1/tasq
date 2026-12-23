@@ -56,11 +56,12 @@ type WorkflowResolver interface {
 }
 
 type runClaim struct {
-	unlock              func()
-	delivered, stopping bool
-	projectID           int64
-	issueID             int64
-	cancel              context.CancelFunc
+	unlock             func()
+	sending, delivered bool
+	stop               *mergeStop
+	projectID          int64
+	issueID            int64
+	cancel             context.CancelFunc
 }
 
 type Dispatcher struct {
@@ -176,6 +177,15 @@ func (d *Dispatcher) Dispatch(ctx context.Context, activeRuns []run.Run) error {
 		if err != nil {
 			d.release(queuedRun.RunID)
 			return fmt.Errorf("fetch issue %d for run %s: %w", queuedRun.IssueID, queuedRun.RunID, err)
+		}
+		// Cancellation may have cleared the tracker before a restart.
+		if queuedRun.AutoMergeURL != "" && issue.AutoMergeURL == "" {
+			_, err := d.store.UpdateRunStatus(ctx, queuedRun.RunID, run.StatusCancelled, "")
+			d.release(queuedRun.RunID)
+			if err != nil {
+				return err
+			}
+			continue
 		}
 		if queuedRun.AutoMergeURL != "" && (issue.ReviewPR() != queuedRun.AutoMergeURL || issue.AutoMergeURL != queuedRun.AutoMergeURL) {
 			d.failRun(queuedRun, "Auto Merge target changed")
@@ -329,7 +339,7 @@ func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task ru
 	// settings and retries before claiming continuation requests.
 	if err := workspace.RunManagedHook(runCtx, task.Hooks.BeforeRun, task.Workspace.Path, task.Hooks.Timeout, task.WritableRoots); err != nil {
 		if task.AutoMergeURL != "" {
-			d.failRun(storedRun, err.Error())
+			d.finishMergePreparation(task, storedRun, err)
 			return
 		}
 		log.Printf("before_run run=%s: %v", storedRun.RunID, err)
@@ -342,7 +352,7 @@ func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task ru
 	if task.Hooks.BeforeRun != "" {
 		if err := d.refreshRoots(runCtx, project, &task); err != nil {
 			if task.AutoMergeURL != "" {
-				d.failRun(storedRun, err.Error())
+				d.finishMergePreparation(task, storedRun, err)
 				return
 			}
 			d.recordEvent(task.RunID, "before_run_failed", err.Error(), "")
@@ -618,6 +628,9 @@ func (d *Dispatcher) runAgent(ctx context.Context, task runner.Task, p entity.Pr
 			d.recordEvent(task.RunID, "after_run_failed", err.Error(), "")
 		}
 	}()
+	if task.AutoMergeURL != "" && ctx.Err() != nil {
+		return d.finishMerge(task, runner.Result{Status: run.StatusFailed, Error: ctx.Err().Error()})
+	}
 	result := d.runner.Run(ctx, task)
 	if task.AutoMergeURL != "" {
 		return d.finishMerge(task, result)
