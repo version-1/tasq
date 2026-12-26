@@ -751,12 +751,18 @@ func boolPtr(value bool) *bool {
 func TestAutoMergeReplacesContinuation(t *testing.T) {
 	task := Task{Issue: entity.Issue{ID: 42}, AutoMergeURL: "https://github.com/org/repo/pull/3", TasqCommand: "tqdev"}
 	prompt := continuationPrompt(task)
-	for _, want := range []string{task.AutoMergeURL, "#42", "tqdev", "merge commit", "fix CI", "resolve conflicts", "approvals", "blocked", "done"} {
+	for _, want := range []string{
+		task.AutoMergeURL, "#42", "tqdev", "fix CI", "resolve conflicts", "approvals", "blocked", "done",
+		"repository settings and target branch rules", "Prefer the repository's default merge method if allowed",
+		"first allowed method in this order: merge commit, squash, rebase",
+		"Before each attempt", "checked head, without bypassing protections",
+		"next allowed untried method only if GitHub explicitly rejects the chosen method",
+	} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("missing %q: %s", want, prompt)
 		}
 	}
-	if strings.Contains(prompt, "in_progress") {
+	if strings.Contains(prompt, "in_progress") || strings.Contains(prompt, "merge commit only") {
 		t.Fatal(prompt)
 	}
 	task.VerifyMerge = true

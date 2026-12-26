@@ -137,9 +137,16 @@ URL and checks it again before sending the instruction. Once the turn starts,
 the menu item disappears and Auto OK turns off to prevent a blocker from
 triggering an automatic reply. The card displays **Auto Merging**.
 
-The agent marks drafts ready, resolves conflicts, repairs CI, waits for required
-reviews and checks, then uses a merge commit. It confirms the merge before
-setting Done. The agent comments and sets Blocked when it cannot proceed.
+The agent marks drafts ready, resolves conflicts, repairs CI, and waits for
+required reviews and checks. It uses the repository's default merge method
+when repository settings and target branch rules allow it. If the default is
+unknown or disallowed, it chooses the first allowed method in this order:
+merge commit, squash, rebase. It tries another allowed method only if GitHub
+explicitly rejects the chosen method. Each attempt targets the checked head
+and respects branch protections.
+
+The agent confirms the merge before setting Done. It comments and sets Blocked
+when it cannot proceed.
 The orchestrator does the same on timeout, failure or recovery of an interrupted
 run. Existing turn and stall limits apply. There is no automatic replay.
 

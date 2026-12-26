@@ -61,8 +61,11 @@ If the PR is already merged, confirm that and mark done without changing the bra
 Verify the repository and head branch match the workspace before making changes.
 Mark drafts ready, resolve conflicts, fix CI failures, test and push fixes to the PR branch.
 Wait for required approvals and successful checks. Keep monitoring in this turn.
-Recheck that the issue is in review and its PR URL is unchanged before merging.
-Merge the checked head with a merge commit only, without bypassing protections.
+Check repository settings and target branch rules. Prefer the repository's default merge method if allowed.
+Otherwise choose the first allowed method in this order: merge commit, squash, rebase.
+Before each attempt, recheck that the issue is in review and its PR URL is unchanged.
+Merge only the checked head, without bypassing protections.
+Switch to the next allowed untried method only if GitHub explicitly rejects the chosen method.
 Confirm the PR is merged before marking the issue done.
 ` + blockerGuidance
 }
