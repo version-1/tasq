@@ -9,6 +9,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Idle: Story = { args: { menu: true } };
+export const Busy: Story = { args: { menu: true, state: "busy" }, parameters: { layout: "centered" } };
 export const Pending: Story = { args: { state: "pending" } };
 export const Running: Story = { args: { state: "running" } };
 export const Stopping: Story = { args: { state: "stopping" } };

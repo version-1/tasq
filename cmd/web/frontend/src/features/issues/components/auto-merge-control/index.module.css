@@ -6,15 +6,3 @@
   color: var(--muted);
   font-size: 14px;
 }
-
-.reason {
-  display: none;
-  color: var(--muted);
-  font-size: 12px;
-  padding: var(--space-2);
-}
-
-.menu:hover .reason,
-.menu:focus-within .reason {
-  display: block;
-}

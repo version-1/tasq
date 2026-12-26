@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { ContextMenuItem } from "@/components/ui/context-menu";
 import { Switch } from "@/components/ui/switch";
+import { Tooltip } from "@/components/ui/tooltip";
 import type { AutoMergeState } from "@/lib/api";
 import styles from "./index.module.css";
 
@@ -23,15 +24,16 @@ export function AutoMergeControl({ id, state, disabled, change, menu, url }: {
     const reason = pending || state === "idle" || state === "unverified"
       ? undefined : t(`issues.autoMerge.${state ?? "loading"}`);
     return (
-      <div className={styles.menu}>
-        <ContextMenuItem checked={pending} label={`Auto Merge #${id}`}
-          disabled={disabled} disabledReason={reason}
-          onSelect={pending ? stop : () => change("start")}
-          trailingIcon={<Switch decorative checked={pending} disabled={disabled || !!reason} />}>
-          Auto Merge
-        </ContextMenuItem>
-        {reason && <span className={styles.reason}>{reason}</span>}
-      </div>
+      <Tooltip content={reason}>
+        {(descriptionId, anchor) => (
+          <ContextMenuItem checked={pending} label={`Auto Merge #${id}`}
+            disabled={disabled} disabledReasonId={descriptionId}
+            onSelect={pending ? stop : () => change("start")}
+            trailingIcon={anchor(<Switch decorative checked={pending} disabled={disabled || !!reason} />)}>
+            Auto Merge
+          </ContextMenuItem>
+        )}
+      </Tooltip>
     );
   }
 
