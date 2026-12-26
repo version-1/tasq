@@ -508,6 +508,14 @@ owner, such as a checkable menu item, to avoid nested controls.
 - Group label: `12px` muted, used to title menu groups.
 - Help footer: small muted paragraph for keyboard hints.
 
+### Tooltip (`ui/tooltip`)
+
+Show short explanations above a control on hover or keyboard focus without
+moving adjacent items. Connect the control to the supplied ID with
+`aria-describedby`. Wrap the visual target in `anchor` to position the tooltip
+above it. For Auto Merge, the whole row triggers the tooltip above the switch.
+Escape dismisses the tooltip.
+
 ### Modal (`ui/modal`)
 
 `ModalOutlet` exposes a portal slot. Dialog presentation is owned by the
