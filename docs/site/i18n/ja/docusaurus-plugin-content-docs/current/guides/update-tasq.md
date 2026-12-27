@@ -8,6 +8,19 @@ sidebar_position: 5
 
 `tq update` を使うと、インストール済みの Tasq CLI とローカルサービスのバイナリを GitHub Release の成果物で更新できます。既定では最新の正式リリースをインストールします。
 
+## v0.6.x から v0.7.0 に更新する {#auto-merge}
+
+実行中の作業が終わったら、`tq service stop` でサービスを停止し、Tasq ホーム全体をバックアップします。v0.6.x の更新処理が移行するのは Issue Tracker の DB だけです。Orchestrator は起動前に DB を移行してください。
+
+```sh
+tq update --tag v0.7.0
+tq migrate orchestrator
+tq orchestrator start
+tq service status
+```
+
+GitHub PR と再開可能なセッションがある In Review のカードで、**…** メニューから **Auto Merge** を有効にします。エージェントが CI の失敗を修正して変更をプッシュし、必要なチェックと承認が揃うとマージします。途中で停止しても、GitHub に送信済みのマージ要求は取り消せません。
+
 ## v0.5.3 から Managed Projects に移行する {#managed-projects}
 
 実行中の作業が終わったら、`tq service stop` でサービスを停止し、Tasq ホーム全体をバックアップします。各リポジトリの origin にアクセスできるか確認してください。未コミットのファイルや未プッシュのコミットは元の作業場所に残ります。管理用クローンに必要な変更は先にリモートに反映してください。
@@ -129,7 +142,7 @@ tq version
 
 ローカルサービスを短時間停止できるときに実行してください。`-y` を指定すると、サービスの停止と自動マイグレーションに関する確認を省略します。
 
-**更新元が v0.5.3 以降**の場合、新しくインストールした CLI が同じ `TQ_HOME` で `tq migrate` と `tq service start` を実行します。移行に失敗するとサービスは停止したままです。原因を解消してから、この2つのコマンドを順に実行してください。
+更新元が v0.5.3 以降の場合、新しくインストールした CLI が同じ `TQ_HOME` で `tq migrate` と `tq service start` を実行します。更新元が v0.7.0 以降の場合は、両コマンドの間に `tq migrate orchestrator` も実行します。移行に失敗するとサービスは停止したままです。原因を解消してから、各コマンドを順に実行してください。
 
 v0.5.2 以前からの更新には旧版の更新処理が使われます。インストール後の起動時に未適用のマイグレーションがあると表示されたら、`~/.local/bin/tq version` を確認し、`~/.local/bin/tq migrate`、`~/.local/bin/tq service start` の順に実行してください。
 

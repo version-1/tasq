@@ -517,6 +517,8 @@ export const IssueAutoOkStopReason = {
 } as const;
 
 export interface Issue {
+  /** Pending one-shot GitHub PR URL. Empty clears the request. */
+  autoMergeUrl?: string;
   /** Issue-scoped automatic blocked reply setting. Defaults to false. */
   autoOk: boolean;
   /**
@@ -779,6 +781,8 @@ export interface Queue {
 }
 
 export interface UpdateIssueInput {
+  /** Pending one-shot GitHub PR URL. Empty clears the request. */
+  autoMergeUrl?: string;
   /** Enable or disable Auto OK. OFF to ON resets the reply count. Enabling a blocked issue schedules an immediate reply; disabling an unsent reply restores blocked. */
   autoOk?: boolean;
   title?: string;
@@ -798,6 +802,8 @@ export interface FailureReport {
   operation_id: string;
   /** @minLength 1 */
   reason: string;
+  /** GitHub pull request URL for an Auto Merge failure. */
+  merge_url?: string;
 }
 
 /**
@@ -1027,6 +1033,10 @@ export const GetApiV1IssuesSortDirection = {
 } as const;
 
 export type GetApiV1QueueParams = {
+/**
+ * Include review issues with pending Auto Merge requests for the orchestrator.
+ */
+include_auto_merge?: boolean;
 /**
  * Project ID used to limit queued and pending issues to a single project. Omit this parameter to list queue state across all projects.
  */

@@ -156,7 +156,7 @@ func (s *Server) queue(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	queue, err := s.store.Queue(r.Context(), store.IssueFilter{ProjectID: projectID})
+	queue, err := s.store.Queue(r.Context(), store.IssueFilter{ProjectID: projectID, IncludeAutoMerge: r.URL.Query().Get("include_auto_merge") == "true"})
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "queue.list.internal_error", err)
 		return

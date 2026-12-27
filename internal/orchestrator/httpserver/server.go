@@ -28,9 +28,14 @@ type Refresher interface {
 	RequestRefresh()
 }
 
+type AutoMerger interface {
+	AutoMerge(context.Context, int64, string) (string, error)
+}
+
 type Server struct {
-	store     Store
-	refresher Refresher
+	AutoMerger AutoMerger
+	store      Store
+	refresher  Refresher
 }
 
 func New(store Store, refresher Refresher) *Server {
@@ -39,12 +44,41 @@ func New(store Store, refresher Refresher) *Server {
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v1/{issue_identifier}/auto-merge", s.autoMerge)
+	mux.HandleFunc("POST /api/v1/{issue_identifier}/auto-merge", s.autoMerge)
 	mux.HandleFunc("GET /health", s.health)
 	mux.HandleFunc("GET /api/v1/state", s.state)
 	mux.HandleFunc("POST /api/v1/refresh", s.refresh)
 	mux.HandleFunc("GET /api/v1/{issue_identifier}", s.issue)
 	mux.HandleFunc("GET /api/v1/{issue_identifier}/runs/{run_id}/conversations", s.conversation)
 	return mux
+}
+
+func (s *Server) autoMerge(w http.ResponseWriter, r *http.Request) {
+	if s.AutoMerger == nil {
+		writeError(w, 503, "unavailable", "dispatcher unavailable")
+		return
+	}
+	id, ok := parseIssueIdentifier(r.PathValue("issue_identifier"))
+	if !ok {
+		writeError(w, 400, "invalid_issue", "invalid issue identifier")
+		return
+	}
+	var input struct {
+		Action string `json:"action"`
+	}
+	if r.Method == http.MethodPost {
+		if r.Header.Get("Content-Type") != "application/json" || json.NewDecoder(r.Body).Decode(&input) != nil || (input.Action != "start" && input.Action != "stop") {
+			writeError(w, 400, "invalid_action", "expected start or stop")
+			return
+		}
+	}
+	state, err := s.AutoMerger.AutoMerge(r.Context(), id, input.Action)
+	if err != nil {
+		writeError(w, 409, "auto_merge", err.Error())
+		return
+	}
+	writeJSON(w, 200, map[string]string{"data": state})
 }
 
 func (s *Server) health(w http.ResponseWriter, _ *http.Request) {

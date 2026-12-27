@@ -140,13 +140,15 @@ func (p *Poller) Poll(ctx context.Context) error {
 			return fmt.Errorf("reconcile deleted issues: %w", err)
 		}
 	}
-	queue, err := p.tracker.Queue(ctx)
-	if err != nil {
-		return fmt.Errorf("poll issue tracker: %w", err)
-	}
+	// Snapshot active runs first so a concurrent completion cannot make a
+	// stale queue entry look like a new Auto Merge request.
 	activeRuns, err := p.store.ActiveRuns(ctx)
 	if err != nil {
 		return fmt.Errorf("list active runs: %w", err)
+	}
+	queue, err := p.tracker.Queue(ctx)
+	if err != nil {
+		return fmt.Errorf("poll issue tracker: %w", err)
 	}
 	activeIssueIDs := make(map[int64]struct{}, len(activeRuns))
 	for _, storedRun := range activeRuns {
@@ -269,6 +271,7 @@ func (p *Poller) queueIssue(ctx context.Context, issue entity.Issue) (run.Run, e
 		return run.Run{}, err
 	}
 	createdRun, err := p.store.CreateRun(ctx, runstore.CreateRunInput{
+		AutoMergeURL:   issue.AutoMergeURL,
 		IssueID:        issue.ID,
 		Workspace:      workspaceInfo.Path,
 		Attempt:        attempt,

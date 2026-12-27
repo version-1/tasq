@@ -42,7 +42,7 @@ fi`)
 		}
 	}
 	var want strings.Builder
-	for _, args := range []string{"migrate", "service start", "service start -y"} {
+	for _, args := range []string{"migrate", "migrate orchestrator", "service start", "service start -y"} {
 		want.WriteString(os.Getenv(tqconfig.EnvHome) + " " + args + "\n")
 	}
 	if out.String() != want.String() || stderr.String() != "yes\n" {
@@ -58,6 +58,18 @@ exit 1`)
 	r := defaultUpdateRunner{app: app{stdout: &out}}
 	err := r.migrate(t.Context())
 	if err == nil || !strings.Contains(err.Error(), "migrate") || out.String() != "migrate\n" {
+		t.Fatalf("err=%v calls=%q", err, out.String())
+	}
+}
+
+func TestInstalledOrchestratorMigrationFailure(t *testing.T) {
+	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	installUpdateTestCLI(t, `echo "$*"
+if [ "$*" = "migrate orchestrator" ]; then exit 1; fi`)
+	var out bytes.Buffer
+	r := defaultUpdateRunner{app: app{stdout: &out}}
+	err := r.migrate(t.Context())
+	if err == nil || !strings.Contains(err.Error(), "migrate orchestrator") || out.String() != "migrate\nmigrate orchestrator\n" {
 		t.Fatalf("err=%v calls=%q", err, out.String())
 	}
 }

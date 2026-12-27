@@ -10,6 +10,19 @@ Use `tq update` to replace the installed Tasq CLI and local service binaries
 with GitHub Release artifacts. By default, the command installs the latest
 formal release.
 
+## Upgrade from v0.6.x to v0.7.0 {#auto-merge}
+
+Wait for active runs to finish, stop services with `tq service stop`, and back up your Tasq home. The v0.6.x updater migrates only the issue tracker. Apply the Orchestrator migration before restarting it.
+
+```sh
+tq update --tag v0.7.0
+tq migrate orchestrator
+tq orchestrator start
+tq service status
+```
+
+On an In Review card with a GitHub PR and a resumable session, open **…** and enable **Auto Merge**. This lets the agent fix CI failures, push changes and merge after required checks and approvals. Stopping cannot undo a merge request already sent to GitHub.
+
 ## Upgrade from v0.5.3 to Managed Projects {#managed-projects}
 
 Wait for active runs to finish, stop services with `tq service stop`, and back up the entire Tasq home. Check that each checkout has an accessible Git origin. Uncommitted files and unpushed commits stay in the original checkout. Save any work needed in the managed clone to the remote first.
@@ -137,7 +150,7 @@ Run the command only when a short interruption to the local services is
 acceptable. The `-y` option skips the confirmation for this interruption and
 the automatic migration.
 
-When the **starting version is v0.5.3 or later**, the newly installed CLI runs `tq migrate` and `tq service start` using the same `TQ_HOME`. If migration fails, services stay stopped. Resolve the error, then retry those two commands in order.
+Starting from v0.5.3 or later, the updater runs the newly installed CLI with the same `TQ_HOME`. It runs `tq migrate`, then `tq service start`. Starting from v0.7.0, it also runs `tq migrate orchestrator` between those commands. If migration fails, services stay stopped. Resolve the error and repeat the commands in order.
 
 An update started from v0.5.2 or earlier still uses the old updater. If startup reports pending migrations after installation, check `~/.local/bin/tq version`, then run `~/.local/bin/tq migrate` and `~/.local/bin/tq service start`.
 

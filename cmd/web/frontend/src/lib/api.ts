@@ -44,6 +44,9 @@ import {
 } from "@/lib/generated/issue-tracker";
 import {
   getHealth,
+  getAutoMerge,
+  changeAutoMerge,
+  type AutoMergeResponse,
   getApiV1State,
   getApiV1IssueIdentifier,
   getApiV1IssueIdentifierRunsRunIdConversations,
@@ -308,4 +311,15 @@ function notifyAndCreateError(error: ApiErrorInfo, options?: ApiRequestOptions):
 function toastErrorMessage(error: ApiErrorInfo): string {
   const key = `toast.error.${error.code}`;
   return i18n.exists(key) ? i18n.t(key) : error.message;
+}
+
+export type AutoMergeState = AutoMergeResponse["data"];
+
+export async function autoMerge(issueID: number, action?: "start" | "stop"): Promise<AutoMergeState> {
+  const id = `issue-${issueID}`;
+  const response = await unwrapOrchestratorResponse<AutoMergeResponse>(
+    action ? changeAutoMerge(id, { action }) : getAutoMerge(id, noStore),
+    { silent: !action },
+  );
+  return response.data;
 }

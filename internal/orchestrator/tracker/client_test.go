@@ -57,7 +57,7 @@ func TestQueueGetsIssueQueue(t *testing.T) {
 	t.Parallel()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet || r.URL.Path != "/api/v1/queue" {
+		if r.Method != http.MethodGet || r.URL.Path != "/api/v1/queue" || r.URL.Query().Get("include_auto_merge") != "true" {
 			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
 		}
 		writeTestData(t, w, entity.Queue{
@@ -302,7 +302,7 @@ func (h handlerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 }
 
 func TestReportFailure(t *testing.T) {
-	report := entity.FailureReport{OperationID: "run-1", Reason: "approval_required: denied\n\nmethod: item/commandExecution/requestApproval\npayload: {\"command\":\"make test\"}"}
+	report := entity.FailureReport{OperationID: "run-1", Reason: "approval_required: denied\n\nmethod: item/commandExecution/requestApproval\npayload: {\"command\":\"make test\"}", MergeURL: "https://github.com/org/repo/pull/1"}
 	client := NewClient("http://tracker.test")
 	client.client = &http.Client{Transport: handlerTransport{http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/issues/42/actions/report-failure" {

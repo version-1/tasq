@@ -162,6 +162,16 @@ describe("IssueCard", () => {
     expect(within(menu).getAllByRole("separator")).toHaveLength(2);
   });
 
+  it.each([true, false])("replaces Auto OK in review with agent execution %s", async enabled => {
+    const user = userEvent.setup();
+    renderCard({ issue: { ...issue, status: "review" }, agentExecutionEnabled: enabled });
+    await user.click(screen.getByRole("button", { name: /Issue actions/ }));
+    expect(screen.queryByText("Auto OK")).toBeNull();
+    const toggle = screen.queryByRole("menuitemcheckbox", { name: "Auto Merge #24" });
+    if (enabled) expect(toggle).toHaveAttribute("aria-disabled", "true");
+    else expect(toggle).toBeNull();
+  });
+
   it("configures Auto OK only through the card action dropdown", async () => {
     const user = userEvent.setup();
     const onAutoOKChange = vi.fn().mockResolvedValue(undefined);

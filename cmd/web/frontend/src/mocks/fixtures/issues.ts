@@ -205,7 +205,7 @@ Use this issue to inspect spacing, metadata labels, status actions, and long-des
     autoOkPending: false,
     autoOkGeneration: 0,
     autoOkStopReason: "",
-    artifacts: [],
+    artifacts: [{ type: "pull_request", data_type: "url", data_value: "https://example.com/pull/4" }],
     createdAt: "2026-06-01T04:00:00.000Z",
     updatedAt: "2026-06-01T04:00:00.000Z",
   },

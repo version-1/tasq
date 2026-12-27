@@ -55,6 +55,9 @@ func TestOrchestratorThreadIDMigrationRollsBack(t *testing.T) {
 	}
 
 	manager := migration.NewManager(store.db, migrations.Files, "orchestrator")
+	if _, err := manager.Down(ctx); err != nil || schemaColumnExists(t, store, "runs", "auto_merge_url") {
+		t.Fatalf("rollback auto merge: %v", err)
+	}
 	if _, err := manager.Down(ctx); err != nil || schemaColumnExists(t, store, "issue_worktrees", "creation_pending") {
 		t.Fatalf("rollback creation: %v", err)
 	}
