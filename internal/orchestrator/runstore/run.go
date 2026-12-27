@@ -17,8 +17,8 @@ func (s *Store) CreateRun(ctx context.Context, input CreateRunInput) (run.Run, e
 	}
 	now := nowString()
 	_, err = s.db.ExecContext(ctx, `INSERT INTO runs (
-		run_id, issue_id, status, workspace, thread_id, attempt, orchestrator_id, created_at, updated_at
-	) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		auto_merge_url, run_id, issue_id, status, workspace, thread_id, attempt, orchestrator_id, created_at, updated_at
+	) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, input.AutoMergeURL,
 		runID,
 		input.IssueID,
 		run.StatusQueued,
@@ -40,6 +40,7 @@ func (s *Store) CreateRun(ctx context.Context, input CreateRunInput) (run.Run, e
 }
 
 type CreateRunInput struct {
+	AutoMergeURL   string
 	IssueID        int64
 	Workspace      string
 	ThreadID       string
@@ -89,13 +90,13 @@ func (s *Store) UpdateRunStatus(ctx context.Context, runID string, status run.St
 }
 
 func (s *Store) RunByRunID(ctx context.Context, runID string) (run.Run, error) {
-	row := s.db.QueryRowContext(ctx, `SELECT id, run_id, issue_id, status, workspace, thread_id, attempt, error, orchestrator_id, created_at, updated_at
+	row := s.db.QueryRowContext(ctx, `SELECT auto_merge_url, id, run_id, issue_id, status, workspace, thread_id, attempt, error, orchestrator_id, created_at, updated_at
 		FROM runs WHERE run_id = ?`, runID)
 	return scanRun(row)
 }
 
 func (s *Store) ActiveRuns(ctx context.Context) ([]run.Run, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, run_id, issue_id, status, workspace, thread_id, attempt, error, orchestrator_id, created_at, updated_at
+	rows, err := s.db.QueryContext(ctx, `SELECT auto_merge_url, id, run_id, issue_id, status, workspace, thread_id, attempt, error, orchestrator_id, created_at, updated_at
 		FROM runs
 		WHERE status IN (?, ?)
 		ORDER BY updated_at DESC, id DESC`, run.StatusQueued, run.StatusRunning)
@@ -116,7 +117,7 @@ func (s *Store) ActiveRuns(ctx context.Context) ([]run.Run, error) {
 }
 
 func (s *Store) RunByIssueID(ctx context.Context, issueID int64) (run.Run, error) {
-	row := s.db.QueryRowContext(ctx, `SELECT id, run_id, issue_id, status, workspace, thread_id, attempt, error, orchestrator_id, created_at, updated_at
+	row := s.db.QueryRowContext(ctx, `SELECT auto_merge_url, id, run_id, issue_id, status, workspace, thread_id, attempt, error, orchestrator_id, created_at, updated_at
 		FROM runs
 		WHERE issue_id = ?
 		ORDER BY id DESC
@@ -125,7 +126,7 @@ func (s *Store) RunByIssueID(ctx context.Context, issueID int64) (run.Run, error
 }
 
 func (s *Store) RunsByIssueID(ctx context.Context, issueID int64) ([]run.Run, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, run_id, issue_id, status, workspace, thread_id, attempt, error, orchestrator_id, created_at, updated_at
+	rows, err := s.db.QueryContext(ctx, `SELECT auto_merge_url, id, run_id, issue_id, status, workspace, thread_id, attempt, error, orchestrator_id, created_at, updated_at
 		FROM runs
 		WHERE issue_id = ?
 		ORDER BY id DESC`, issueID)

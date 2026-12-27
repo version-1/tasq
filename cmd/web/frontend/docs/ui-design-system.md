@@ -508,6 +508,14 @@ owner, such as a checkable menu item, to avoid nested controls.
 - Group label: `12px` muted, used to title menu groups.
 - Help footer: small muted paragraph for keyboard hints.
 
+### Tooltip (`ui/tooltip`)
+
+Show short explanations above a control on hover or keyboard focus without
+moving adjacent items. Connect the control to the supplied ID with
+`aria-describedby`. Wrap the visual target in `anchor` to position the tooltip
+above it. For Auto Merge, the whole row triggers the tooltip above the switch.
+Escape dismisses the tooltip.
+
 ### Modal (`ui/modal`)
 
 `ModalOutlet` exposes a portal slot. Dialog presentation is owned by the
@@ -626,7 +634,14 @@ This is the recurring shape for `runs-section`, `comment-list`,
   The blocker is read-only context; free text or the built-in `Ok` / `Retry`
   shortcuts create the change request before the issue moves to `ready`.
 
-The card action dropdown includes the feature-owned `auto-ok-control`, using a
+With agent execution enabled, In Review cards replace Auto OK with Auto Merge.
+Disabled items explain why on hover and focus. While pending, switching off
+and choosing Cancel do the same thing. Hide the item while running or stopping.
+In MSW, open `/dashboard?autoMerge=running` to inspect issue #4. Choose
+`idle`, `pending`, `running`, `stopping`, `unverified`, `busy`, `invalid`, `no_session`
+or `offline`. Issue #6 has no PR.
+
+For other statuses, the card action dropdown includes the feature-owned `auto-ok-control`, using a
 checkable `ContextMenuItem`. Its `menuitemcheckbox` role and `aria-checked` expose
 the saved setting, with a visual toggle and an `n/5` reply count shown in the menu. Reasons
 for automatic shutdown and save errors also appear inside the dropdown. Saving

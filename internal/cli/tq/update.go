@@ -195,7 +195,10 @@ func (r defaultUpdateRunner) runInstalled(ctx context.Context, stdin io.Reader, 
 }
 
 func (r defaultUpdateRunner) migrate(ctx context.Context) error {
-	return r.runInstalled(ctx, nil, "migrate")
+	if err := r.runInstalled(ctx, nil, "migrate"); err != nil {
+		return err
+	}
+	return r.runInstalled(ctx, nil, "migrate", "orchestrator")
 }
 
 func (r defaultUpdateRunner) startServices(ctx context.Context, yes bool) error {

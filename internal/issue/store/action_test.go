@@ -48,7 +48,7 @@ func TestFailureReportTransaction(t *testing.T) {
 	}
 }
 
-func TestFailurePreservesReview(t *testing.T) {
+func TestMergeFailureDisablesAutoOK(t *testing.T) {
 	ctx := t.Context()
 	s, err := OpenMigrated(ctx, filepath.Join(t.TempDir(), "tracker.db"))
 	if err != nil {
@@ -65,5 +65,11 @@ func TestFailurePreservesReview(t *testing.T) {
 	got, err := s.ApplyAction(ctx, i.ID, entity.ReportFailure, report)
 	if err != nil || got.Status != entity.StatusReview {
 		t.Fatalf("ordinary: %+v %v", got, err)
+	}
+	report.OperationID = "merge"
+	report.MergeURL = "https://github.com/org/repo/pull/1"
+	got, err = s.ApplyAction(ctx, i.ID, entity.ReportFailure, report)
+	if err != nil || got.Status != entity.StatusBlocked || got.AutoOK {
+		t.Fatalf("merge: %+v %v", got, err)
 	}
 }

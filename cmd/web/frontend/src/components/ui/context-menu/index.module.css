@@ -84,6 +84,7 @@
   color: var(--danger);
 }
 
+.item[aria-disabled="true"],
 .item:disabled {
   color: var(--muted);
   cursor: not-allowed;

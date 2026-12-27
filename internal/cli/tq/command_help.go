@@ -62,6 +62,7 @@ func printIssueHelp(w io.Writer) {
 	fmt.Fprintln(w, "  get      Get an issue by ID")
 	fmt.Fprintln(w, "  list     List issues (--project KEY optional)")
 	fmt.Fprintln(w, "  watch    Poll ready issues and emit JSON events (--interval, --seen-ttl, --verbose)")
+	fmt.Fprintln(w, "  auto-merge <id> [--stop|--status] [--orchestrator-url URL]   Start, stop or inspect Auto Merge")
 	fmt.Fprintln(w, "  update   Update an issue")
 	fmt.Fprintln(w, "  start | submit-review | approve | reopen <id>  Apply a workflow transition")
 	fmt.Fprintln(w, "  report-failure <id> <operation-id> <reason>  Report a failure once")

@@ -123,3 +123,43 @@ follow the [app-server approval policy](../symphony/CODEX_APP_SERVER.md).
 The orchestrator reads `GET /api/v1/queue` and dispatches only issues in the endpoint's `queued` array. Dependency resolution remains in the issue-tracker so orchestrator workers do not duplicate queue eligibility logic.
 
 The orchestrator reports failures with the run ID. The tracker applies the [issue action rules](api.md#issue-actions) to the current status and records a blocker comment when applicable.
+
+## Issue Auto Merge
+
+In Review, open the card’s **…** menu. Auto Merge replaces Auto OK. Switching it
+on immediately requests one merge. Hover over a disabled item or focus it to
+see why it is unavailable. Alternatively, run `tq issue auto-merge <id>`.
+The orchestrator requires a resumable thread, no queued or running task, and a
+`pull_request` artifact matching `https://github.com/OWNER/REPO/pull/NUMBER`.
+The tracker stores the pending URL in `autoMergeUrl`. Only queue clients requesting
+`include_auto_merge=true` receive these review issues. The run keeps the original
+URL and checks it again before sending the instruction. Once the turn starts,
+the menu item disappears and Auto OK turns off to prevent a blocker from
+triggering an automatic reply. The card displays **Auto Merging**.
+
+The agent marks drafts ready, resolves conflicts, repairs CI, and waits for
+required reviews and checks. It uses the repository's default merge method
+when repository settings and target branch rules allow it. If the default is
+unknown or disallowed, it chooses the first allowed method in this order:
+merge commit, squash, rebase. It tries another allowed method only if GitHub
+explicitly rejects the chosen method. Each attempt targets the checked head
+and respects branch protections.
+
+The agent confirms the merge before setting Done. It comments and sets Blocked
+when it cannot proceed.
+The orchestrator does the same on timeout, failure or recovery of an interrupted
+run. Existing turn and stall limits apply. There is no automatic replay.
+
+While **Auto Merge Pending** is visible, switch off or choose **Cancel**.
+This clears the queued request, including during preparation. If instruction
+delivery has begun, cancellation stops the run and checks the result.
+**Stopping** prevents duplicate actions. For an unverified result, use **Open PR**
+and retry from the menu. Use **Stop** or `tq issue auto-merge <id> --stop` to interrupt the run.
+A verification turn resumes the thread to check whether the merge already
+happened. It cannot retract a submitted GitHub request. Unmerged and unknown
+results stay in review. Check the PR manually before retrying an unverified
+result. Use `--status` to inspect the state. Supply `--orchestrator-url URL`
+after the ID when local service discovery is unavailable.
+
+Upgrade both databases with `tq migrate` and `tq migrate orchestrator`
+before starting the updated services.

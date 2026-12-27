@@ -43,7 +43,8 @@ const config: Config = {
           routeBasePath: '/',
           lastVersion: 'current',
           versions: {
-            current: {label: 'v0.6.x', path: '/', banner: 'none'},
+            current: {label: 'v0.7.x', path: '/', banner: 'none'},
+            '0.6.x': {label: 'v0.6.x', path: '0.6.x'},
             '0.5.x': {label: 'v0.5.x', path: '0.5.x'},
             '0.4.x': {label: 'v0.4.x', path: '0.4.x'},
           },

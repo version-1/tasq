@@ -249,3 +249,10 @@ Symphony が Linear 固有のクエリ意味論を説明している箇所は、
 
 Tasq は tracker の契約に `report-failure` を追加します。dispatcher が失敗した操作と理由を報告し、
 ローカルの tracker が課題をブロックするか判断して、状態遷移とコメントを同一トランザクションで保存します。
+
+## Auto Merge によるレビュー中の再開
+
+Tasq は [Auto Merge の明示的な依頼](../design/status.ja.md#issue-の-auto-merge) を受けた
+review 課題を実行対象に加えます。Orchestrator の `/api/v1/issue-{id}/auto-merge` で
+GET による状態確認と POST による開始・中止を受け付けます。再開時は専用プロンプトを使い、
+GitHub の操作は Agent が行います。中止時は同じスレッドで結果の確認を一度だけ行います。

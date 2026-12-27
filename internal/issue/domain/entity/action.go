@@ -21,6 +21,7 @@ var ErrInvalidAction = errors.New("invalid issue action or input")
 type FailureReport struct {
 	OperationID string `json:"operation_id"`
 	Reason      string `json:"reason"`
+	MergeURL    string `json:"merge_url,omitempty"`
 }
 
 var transitions = map[IssueAction]map[Status]Status{
@@ -43,14 +44,20 @@ func (a IssueAction) Transition(from Status) (Status, error) {
 }
 
 func (f FailureReport) Validate() error {
-	if strings.TrimSpace(f.OperationID) == "" || len(f.OperationID) > 256 || strings.TrimSpace(f.Reason) == "" {
+	if strings.TrimSpace(f.OperationID) == "" || len(f.OperationID) > 256 || strings.TrimSpace(f.Reason) == "" || (f.MergeURL != "" && !IsGitHubPullRequest(f.MergeURL)) {
 		return ErrInvalidAction
 	}
 	return nil
 }
 
+// A delivered merge instruction has already cleared its reservation.
 func (f FailureReport) Update(issue Issue) (UpdateIssueInput, bool) {
 	blocked := StatusBlocked
 	input := UpdateIssueInput{Status: &blocked}
+	if f.MergeURL != "" {
+		off := false
+		input.AutoOK = &off
+		return input, issue.Status == StatusReview && (issue.AutoMergeURL == "" || issue.AutoMergeURL == f.MergeURL)
+	}
 	return input, issue.Status == StatusReady || issue.Status == StatusInProgress
 }
