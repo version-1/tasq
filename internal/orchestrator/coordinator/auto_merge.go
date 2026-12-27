@@ -153,9 +153,25 @@ func (p *Poller) RecoverAutoMerges(ctx context.Context) error {
 	}
 	for _, r := range runs {
 		if r.Status == run.StatusRunning && r.AutoMergeURL != "" {
-			d.failRun(r, "Auto Merge interrupted by orchestrator restart. Check the PR before retrying.")
+			reason := "Auto Merge interrupted by orchestrator restart. Check the PR before retrying."
+			if err := d.failMerge(ctx, r, reason, reason); err != nil {
+				return err
+			}
 		}
 	}
+	return nil
+}
+
+// Keep the run active until the tracker has consumed the pending request.
+// Recovery can safely repeat the report with the same operation ID.
+func (d *Dispatcher) failMerge(ctx context.Context, r run.Run, message, reason string) error {
+	if err := d.reportFailure(ctx, r, reason); err != nil {
+		return err
+	}
+	if _, err := d.store.UpdateRunStatus(ctx, r.RunID, run.StatusFailed, message); err != nil {
+		return err
+	}
+	d.recordEvent(r.RunID, string(run.StatusFailed), message, "")
 	return nil
 }
 

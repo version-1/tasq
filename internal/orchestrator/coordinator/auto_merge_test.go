@@ -15,8 +15,14 @@ type mergeRunner func(context.Context, runner.Task) runner.Result
 
 func (r mergeRunner) Run(ctx context.Context, task runner.Task) runner.Result { return r(ctx, task) }
 
+type unavailableMergeTracker struct{ IssueTracker }
+
+func (unavailableMergeTracker) ReportFailure(context.Context, int64, entity.FailureReport) error {
+	return context.DeadlineExceeded
+}
+
 func TestAutoMergeLifecycle(t *testing.T) {
-	for _, outcome := range []string{"pending", "queued", "cancel-restart", "preparing", "sending", "done", "timeout", "stop", "unknown", "changed", "restart"} {
+	for _, outcome := range []string{"pending", "queued", "cancel-restart", "preparing", "sending", "done", "timeout", "stop", "unknown", "changed", "restart", "lost-reply"} {
 		t.Run(outcome, func(t *testing.T) {
 			ctx := context.Background()
 			store := openTestStore(t)
@@ -46,6 +52,9 @@ func TestAutoMergeLifecycle(t *testing.T) {
 				}
 				if err := task.BeforeMerge(); err != nil {
 					t.Error(err)
+				}
+				if outcome == "lost-reply" {
+					return runner.Result{Status: run.StatusFailed, Error: "turn/start response lost"}
 				}
 				if outcome == "sending" {
 					close(started)
@@ -104,7 +113,24 @@ func TestAutoMergeLifecycle(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if outcome == "cancel-restart" {
+			if outcome == "lost-reply" {
+				d.tracker = unavailableMergeTracker{tracker}
+				if err := d.Dispatch(ctx, []run.Run{r}); err != nil {
+					t.Fatal(err)
+				}
+				d.wg.Wait()
+				if err := p.RecoverAutoMerges(ctx); err != context.DeadlineExceeded {
+					t.Fatalf("expected recovery to stop on tracker outage, got %v", err)
+				}
+				active, err := store.ActiveRuns(ctx)
+				if err != nil || len(active) != 1 || active[0].RunID != r.RunID || active[0].Status != run.StatusRunning {
+					t.Fatal(active, err)
+				}
+				d.tracker = tracker
+				if err := p.RecoverAutoMerges(ctx); err != nil {
+					t.Fatal(err)
+				}
+			} else if outcome == "cancel-restart" {
 				// Simulate a restart after stop returns but before the queued
 				// worker has written its terminal status.
 				_, cancel := context.WithCancel(ctx)
@@ -162,7 +188,7 @@ func TestAutoMergeLifecycle(t *testing.T) {
 				if i.Status != entity.StatusDone {
 					t.Fatal(i.Status)
 				}
-			case "timeout", "changed", "restart":
+			case "timeout", "changed", "restart", "lost-reply":
 				if i.Status != entity.StatusBlocked || len(tracker.comments[42]) != 1 {
 					t.Fatal(i.Status)
 				}
