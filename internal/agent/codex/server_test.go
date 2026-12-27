@@ -113,7 +113,7 @@ func TestServer(t *testing.T) {
 			threads++
 			thread := object{
 				"id": fmt.Sprintf("thread%d", threads), "ephemeral": true,
-				"cliVersion": "0.179.0", "environments": []string{},
+				"cliVersion": "0.180.0", "environments": []string{},
 			}
 			sandbox := object{"type": "readOnly", "networkAccess": false}
 			result := object{"isolatedDynamicTools": true, "approvalPolicy": "never", "sandbox": sandbox, "thread": thread}
@@ -121,7 +121,15 @@ func TestServer(t *testing.T) {
 			case "missing":
 				delete(result, "isolatedDynamicTools")
 			case "version":
-				thread["cliVersion"] = "0.180.0"
+				thread["cliVersion"] = "0.99.0"
+			case "absent":
+				delete(thread, "cliVersion")
+			case "invalid":
+				thread["cliVersion"] = "secret-token"
+			case "absent-network":
+				delete(sandbox, "networkAccess")
+			case "absent-env":
+				delete(thread, "environments")
 			case "environment":
 				thread["environments"] = []string{"local"}
 			case "network":

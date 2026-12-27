@@ -259,7 +259,13 @@ func TestProjectIsolation(t *testing.T) {
 }
 
 func TestFailClosed(t *testing.T) {
-	for _, unsafe := range []string{"missing", "version", "environment", "network", "approval", "writable", "persistent"} {
+	for unsafe, reason := range map[string]string{
+		"missing": "isolatedDynamicTools", "version": "cliVersion requires >= 0.179.0, detected 0.99.0",
+		"absent": "detected <missing>", "invalid": "detected <invalid>",
+		"environment": "thread.environments", "absent-env": "thread.environments",
+		"network": "sandbox.networkAccess", "absent-network": "sandbox.networkAccess",
+		"approval": "approvalPolicy", "writable": "sandbox.type", "persistent": "thread.ephemeral",
+	} {
 		t.Run(unsafe, func(t *testing.T) {
 			t.Setenv("TASQ_TEST_UNSAFE", unsafe)
 			c, ctx, log := setup(t)
@@ -267,7 +273,7 @@ func TestFailClosed(t *testing.T) {
 				t.Fatal(err)
 			}
 			_, err := c.Run(ctx, RunRequest{AgentID: 1, Tools: executor(1), Bind: func(string) error { t.Fatal("bound unsafe thread"); return nil }})
-			if !errors.Is(err, ErrIsolation) || strings.Contains(log(), "turn/start") {
+			if !errors.Is(err, ErrIsolation) || !strings.Contains(err.Error(), reason) || strings.Contains(err.Error(), "secret-token") || strings.Contains(log(), "turn/start") {
 				t.Fatal(err, log())
 			}
 		})

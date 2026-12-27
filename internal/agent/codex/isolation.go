@@ -4,9 +4,39 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
+
+	"golang.org/x/mod/semver"
 )
 
 var ErrIsolation = errors.New("cannot verify isolated Codex thread")
+
+const minimumCLI = "0.179.0"
+
+func verifyCLI(raw json.RawMessage) error {
+	var version string
+	detected := "<invalid>"
+	if len(raw) == 0 || string(raw) == "null" {
+		detected = "<missing>"
+	} else if json.Unmarshal(raw, &version) == nil {
+		v := "v" + version
+		// x/mod also accepts abbreviated versions. Require all three components.
+		core, _, _ := strings.Cut(version, "-")
+		core, _, _ = strings.Cut(core, "+")
+		if semver.IsValid(v) && strings.Count(core, ".") == 2 {
+			if semver.Compare(v, "v"+minimumCLI) >= 0 {
+				return nil
+			}
+			// Keep untrusted prerelease and build identifiers out of Run errors.
+			detected = core
+			if semver.Prerelease(v) != "" {
+				detected += "-<prerelease>"
+			}
+		}
+	}
+	return fmt.Errorf("%w: cliVersion requires >= %s, detected %s", ErrIsolation, minimumCLI, detected)
+}
 
 type owner struct{ agent, project int64 }
 
@@ -49,20 +79,32 @@ func (p *process) thread(ctx context.Context, r RunRequest) (string, error) {
 			NetworkAccess *bool
 		}
 		Thread struct {
-			ID, CLIVersion string
-			Ephemeral      bool
-			Environments   []json.RawMessage
+			ID           string
+			CLIVersion   json.RawMessage
+			Ephemeral    bool
+			Environments []json.RawMessage
 		}
 	}
 	if err := p.call(ctx, "thread/start", params, &response); err != nil {
 		return "", err
 	}
 	t := response.Thread
-	if !response.IsolatedDynamicTools || !t.Ephemeral ||
-		t.CLIVersion != "0.179.0" || t.Environments == nil || len(t.Environments) != 0 ||
-		response.ApprovalPolicy != "never" || response.Sandbox.Type != "readOnly" ||
-		response.Sandbox.NetworkAccess == nil || *response.Sandbox.NetworkAccess {
-		return "", ErrIsolation
+	if err := verifyCLI(t.CLIVersion); err != nil {
+		return "", err
+	}
+	switch {
+	case !response.IsolatedDynamicTools:
+		return "", fmt.Errorf("%w: isolatedDynamicTools must be true", ErrIsolation)
+	case !t.Ephemeral:
+		return "", fmt.Errorf("%w: thread.ephemeral must be true", ErrIsolation)
+	case t.Environments == nil || len(t.Environments) != 0:
+		return "", fmt.Errorf("%w: thread.environments must be an empty array", ErrIsolation)
+	case response.ApprovalPolicy != "never":
+		return "", fmt.Errorf("%w: approvalPolicy must be never", ErrIsolation)
+	case response.Sandbox.Type != "readOnly":
+		return "", fmt.Errorf("%w: sandbox.type must be readOnly", ErrIsolation)
+	case response.Sandbox.NetworkAccess == nil || *response.Sandbox.NetworkAccess:
+		return "", fmt.Errorf("%w: sandbox.networkAccess must be false", ErrIsolation)
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()

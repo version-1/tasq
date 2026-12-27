@@ -179,7 +179,13 @@ Only the matching active turn can call the unqualified `tq` function through
 `item/tool/call`. The client rejects duplicate call IDs within a turn,
 other tools and approval requests. Only arguments reach the executor.
 
-Codex CLI 0.179.0 requires a fresh ephemeral thread for
+Require a complete SemVer `thread.cliVersion` of at least 0.179.0 in
+`thread/start`. A missing, malformed or older version stops the Run before
+`turn/start`. Check the failed field in the Run error and compare the
+reported version with `codex --version` on the Agent host. The error omits
+raw response data and untrusted version identifiers.
+
+Start a fresh ephemeral thread for
 `isolatedDynamicTools`. This mode removes built-ins, inherited instructions
 and MCP. Require explicit confirmation of isolation, version, empty
 environments, read-only sandbox, disabled network and the never-approve
@@ -189,10 +195,10 @@ Run until the Session is reset. `thread/resume` cannot attest isolation.
 Reset passes an empty ID. `Archive` unsubscribes live ephemeral threads.
 
 Run `go test -race ./internal/agent/codex -run TestRealIsolation -count=1 -real-isolation`
-with Codex 0.179.0 and `tqdev` on PATH. Two concurrent Projects share an
+with Codex CLI 0.179.0 or later and `tqdev` on PATH. Two concurrent Projects share an
 app-server with loopback model and tracker fixtures. Check the catalog,
 Project results, eight unsupported calls per turn, filesystem markers and
-tracker request counts before accepting another version.
+tracker request counts. CI runs this test with the latest Codex CLI.
 
 ## Recovery before accepting requests
 

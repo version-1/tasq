@@ -25,7 +25,7 @@ var realIsolation = flag.Bool("real-isolation", false, "use local Codex, tqdev a
 // model credentials or production tracker are involved.
 func TestRealIsolation(t *testing.T) {
 	if !*realIsolation {
-		t.Skip("requires Codex 0.179.0, tqdev and loopback")
+		t.Skip("requires Codex 0.179.0+, tqdev and loopback")
 	}
 	home := t.TempDir()
 	var reads, other, requests atomic.Int32
