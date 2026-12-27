@@ -175,7 +175,12 @@ Agent と実行器の Project に結び付ける。実行中のターンと一�
 `item/tool/call` だけが、名前空間のない `tq` 関数を呼べる。同一ターン内の
 呼び出し ID の重複、他のツール、承認要求は拒否し、実行器には引数だけを渡す。
 
-Codex CLI 0.179.0 の `isolatedDynamicTools` は新規の一時スレッドに限り、
+`thread/start` の `thread.cliVersion` には SemVer 形式の完全なバージョン番号
+（0.179.0 以上）を要求する。欠落、形式不正、下限未満の場合は `turn/start` の前に
+Run を停止する。Run エラーで失敗した項目を確認し、検出したバージョンを Agent
+実行環境の `codex --version` と照合する。応答全体や任意の識別子は表示しない。
+
+`isolatedDynamicTools` は新規の一時スレッドに限り、
 組み込みツール、継承した指示、MCP を除外する。隔離の有効化、バージョン、
 環境が空であること、読み取り専用、ネットワーク無効、承認を求めない設定を
 応答で確認してから指示を送る。ターンごとにも空の環境を指定する。
@@ -184,10 +189,10 @@ Codex CLI 0.179.0 の `isolatedDynamicTools` は新規の一時スレッドに�
 Run を拒否する。リセット後は空の ID を渡す。`Archive` は接続中の
 一時スレッドの購読を解除する。
 
-Codex 0.179.0 と `tqdev` を PATH に置き、
+Codex CLI 0.179.0 以上と `tqdev` を PATH に置き、
 `go test -race ./internal/agent/codex -run TestRealIsolation -count=1 -real-isolation`
 を実行する。ローカルの模擬モデルと模擬トラッカーを使い、2 つの Project で
-同じ app-server を同時に利用する。対応バージョンを追加する前に、公開ツール、
+同じ app-server を同時に利用する。CI では最新版の Codex CLI を使い、公開ツール、
 各 Project の結果、各ターンの 8 件の拒否、ファイル作成の有無、トラッカーへの
 通信回数を確認する。
 

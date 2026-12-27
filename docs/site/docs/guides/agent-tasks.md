@@ -106,5 +106,9 @@ Consumed one-shots stay consumed. Check history before requesting another manual
   Refresh before retrying. Wait for an active run to finish or cancel it before resetting.
 - **Failed run**. Inspect `tqdev logs agent` and the run error. Agent uses
   `system/agent-codex` under the selected home. Check Codex availability and authentication
-  there. The isolation check requires CLI version `0.179.0`. If an ephemeral thread
+  there. For `cannot verify isolated Codex thread`, check the field named in the error.
+  For `cliVersion`, compare the detected version with `codex --version` in the Agent
+  environment. Codex CLI 0.179.0 or later is required. If the version is missing or
+  invalid, check which app-server the Agent starts. For other fields, verify the
+  expected isolation setting shown in the error before retrying. If an ephemeral thread
   is unavailable after restart, reset the session before running again.
