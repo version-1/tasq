@@ -146,7 +146,7 @@ func TestOpenAPIExamples(t *testing.T) {
 	_, err = f.db.Claim(t.Context(), 1, 1, 1, "2026-12-20T09:00:01Z")
 	check(t, err)
 	equal(t, f.call("GET", "/1/runs/1", "", 200), runs[1])
-	check(t, f.db.BindThread(t.Context(), 1, 1, "thread-1"))
+	check(t, f.db.BindThread(t.Context(), 1, 1, nil, "thread-1"))
 	f.call("PUT", "/1", edit, 200)
 	_, err = f.db.Finish(t.Context(), 1, 1, 1, "succeeded", "2026-12-20T09:00:02Z", new("Two issues open."), nil)
 	check(t, err)

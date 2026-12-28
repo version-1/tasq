@@ -51,7 +51,7 @@ func seed(t *testing.T, s *Service, state string) (store.Task, store.Run) {
 		t.Fatal(task)
 	}
 	id := task.ID
-	check(t, s.db.BindThread(ctx, 1, id, "thread"))
+	check(t, s.db.BindThread(ctx, 1, id, nil, "thread"))
 	var r store.Run
 	if state == "completed" {
 		r, err = s.db.Schedule(ctx, 1, id, stamp, stamp, nil, false)

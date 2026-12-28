@@ -92,7 +92,7 @@ func TestRecoveryAndFreshAdmission(t *testing.T) {
 	check(t, err)
 	_, err = db.ClaimNext(ctx, 1, stamp)
 	check(t, err)
-	check(t, db.BindThread(ctx, 7, active, "old"))
+	check(t, db.BindThread(ctx, 7, active, nil, "old"))
 	b, err := db.Queue(ctx, 7, waiting, stamp)
 	check(t, err)
 	var order []int64

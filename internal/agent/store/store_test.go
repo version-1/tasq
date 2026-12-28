@@ -66,7 +66,7 @@ func TestPersistence(t *testing.T) {
 	if err = s.DeleteTask(ctx, 1, id); !errors.Is(err, ErrRunning) {
 		t.Fatal(err)
 	}
-	check(t, s.BindThread(ctx, 1, id, "abc"))
+	check(t, s.BindThread(ctx, 1, id, nil, "abc"))
 	_, err = s.db.Exec("UPDATE tasks SET instruction='changed'")
 	check(t, err)
 	skip, err := s.Schedule(ctx, 1, id, now, now, nil, false)
@@ -164,8 +164,8 @@ func TestAtomicCreation(t *testing.T) {
 			t.Fatal(q)
 		}
 	}
-	check(t, s.BindThread(t.Context(), 1, a.ID, "thread"))
-	if err = s.BindThread(t.Context(), 1, b.ID, "thread"); err == nil {
+	check(t, s.BindThread(t.Context(), 1, a.ID, nil, "thread"))
+	if err = s.BindThread(t.Context(), 1, b.ID, nil, "thread"); err == nil {
 		t.Fatal("shared thread")
 	}
 }

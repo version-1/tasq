@@ -58,12 +58,19 @@ func catalog() []any {
 func (p *process) thread(ctx context.Context, r RunRequest) (string, error) {
 	if r.ThreadID != "" {
 		p.mu.Lock()
-		defer p.mu.Unlock()
-		// thread/resume has no isolatedDynamicTools guarantee.
-		if p.loaded[r.ThreadID] != r.owner() {
+		current, loaded := p.loaded[r.ThreadID]
+		p.mu.Unlock()
+		if loaded {
+			if current != r.owner() {
+				return "", ErrThread
+			}
+			return r.ThreadID, nil
+		}
+		// Ephemeral threads die with the process. Only thread/start can
+		// attest isolation, and the replacement must be saved before use.
+		if r.Bind == nil {
 			return "", ErrThread
 		}
-		return r.ThreadID, nil
 	}
 	params := map[string]any{
 		"isolatedDynamicTools": true, "dynamicTools": catalog(), "ephemeral": true,
@@ -108,7 +115,7 @@ func (p *process) thread(ctx context.Context, r RunRequest) (string, error) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if t.ID == "" || p.loaded[t.ID].agent != 0 {
+	if t.ID == "" || t.ID == r.ThreadID || p.loaded[t.ID].agent != 0 {
 		return "", ErrThread
 	}
 	p.loaded[t.ID] = r.owner()

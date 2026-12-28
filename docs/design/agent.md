@@ -193,8 +193,12 @@ Start a fresh ephemeral thread for
 and MCP. Require explicit confirmation of isolation, version, empty
 environments, read-only sandbox, disabled network and the never-approve
 policy before sending a task. Each turn also selects no environments.
-Reuse a live thread by its saved ID. After disconnect or closure, fail the
-Run until the Session is reset. `thread/resume` cannot attest isolation.
+Reuse a live thread only for the same Agent and Project. Reject ownership
+conflicts. If the saved ID is missing after a restart or disconnect, the next
+Run starts a fresh isolated thread. The previous conversation is lost, but
+Run history remains. Replace the saved ID only if it still matches the value
+read at the start of the Run. If saving fails, do not send instructions.
+Never use `thread/resume` because it cannot attest isolation.
 Reset passes an empty ID. `Archive` unsubscribes live ephemeral threads.
 
 Run `go test -race ./internal/agent/codex -run TestRealIsolation -count=1 -real-isolation`
