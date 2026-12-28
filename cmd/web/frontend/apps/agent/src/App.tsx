@@ -3,6 +3,7 @@ import { Link, useLocation, useMatch } from "react-router-dom";
 import { Button } from "@tasq/ui/button";
 import { labels } from "./lib/labels";
 import { useOverview } from "./features/tasks/useOverview";
+import type { Project } from "./lib/generated/agent";
 import { TaskList } from "./features/tasks/components/task-list";
 import { Breadcrumb } from "@tasq/ui/breadcrumb";
 import { Header } from "@tasq/ui/header";
@@ -16,6 +17,11 @@ export function App() {
   const scroll = useRef<{ url: string; y: number } | null>(null);
   const { result, retry } = useOverview();
   const projects = typeof result === "string" ? [] : result.projects;
+  const names = new Map<string, number>();
+  for (const { name } of projects) names.set(name, (names.get(name) ?? 0) + 1);
+  function projectLabel({ name, key }: Project) {
+    return names.get(name) === 1 ? name : `${name} (${key})`;
+  }
   const search = detail ? location.state?.listSearch ?? "" : location.search;
   const params = new URLSearchParams(search);
   const owner = params.get("project");
@@ -32,10 +38,11 @@ export function App() {
   );
   const text = labels[language];
   const home = { label: text.home, href: listUrl() };
-  const title = detail ? `${text.task} #${detail.params.taskId}` : selected?.name ?? text.home;
+  const title = detail ? `${text.task} #${detail.params.taskId}` : selected ? projectLabel(selected) : text.home;
   const projectId = detail?.params.projectId ?? owner;
+  const current = projects.find(item => String(item.id) === projectId);
   const project = {
-    label: projects.find(item => String(item.id) === projectId)?.name ?? `${text.project} #${projectId}`,
+    label: current ? projectLabel(current) : `${text.project} #${projectId}`,
     href: listUrl(Number(projectId)),
   };
   const items = detail
@@ -57,7 +64,7 @@ export function App() {
         navigation={[
           { ...home, active: !detail && !owner },
           ...projects.map(item => ({
-            label: item.name, href: listUrl(item.id), active: String(item.id) === projectId,
+            label: projectLabel(item), href: listUrl(item.id), active: String(item.id) === projectId,
           })),
         ]}
         themeLabel={text.theme}

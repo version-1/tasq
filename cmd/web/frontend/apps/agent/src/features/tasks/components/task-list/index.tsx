@@ -9,12 +9,16 @@ import styles from "./index.module.css";
 const states = ["enabled", "disabled", ...Object.values(TaskOverviewState), "never"] as const;
 type State = typeof states[number];
 
+function isActive(task: TaskOverview) {
+  return task.state === "running" || task.state === "queued";
+}
+
 function matches(task: TaskOverview, state?: State) {
   switch (state) {
     case undefined: return true;
     case "enabled": return task.enabled;
     case "disabled": return !task.enabled;
-    case "never": return !task.latest_result && !task.active_run_id;
+    case "never": return !task.latest_result && !isActive(task);
     default: return task.state === state;
   }
 }
@@ -67,7 +71,7 @@ export function TaskList({ tasks, language, scroll }: Props) {
               <TableHeadCell scope="col" key={label}>{label}</TableHeadCell>)}
           </tr></thead>
           <tbody>{rows.map(task => {
-            const active = task.state === "running" || task.state === "queued";
+            const active = isActive(task);
             const result = task.latest_result;
             const path = `/projects/${task.project.id}/tasks/${task.id}`;
             return <tr key={path}>

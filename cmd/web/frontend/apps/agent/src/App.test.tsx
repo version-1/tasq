@@ -83,6 +83,16 @@ it("switches from a deep-linked project to an empty project and all tasks", asyn
   expect(screen.getAllByRole("link", { name: "Report" })).toHaveLength(2);
 });
 
+it("distinguishes same-name projects by key before selecting one", async () => {
+  const duplicate = { id: 4, key: "second", name: "Alpha" };
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json([...projects, duplicate]));
+  openPage("/");
+  expect(await sidebar().findByText("Alpha (alpha)")).toHaveAttribute("href", "/?project=1");
+  await userEvent.click(sidebar().getByText("Alpha (second)"));
+  expect(screen.getByRole("heading")).toHaveTextContent("Alpha (second)");
+  expect(screen.getByRole("status")).toHaveTextContent("No tasks yet");
+});
+
 it("does not show unscoped data for an unknown project", async () => {
   openPage("/?project=404");
   expect(await screen.findByText("Project not found.")).toBeVisible();
