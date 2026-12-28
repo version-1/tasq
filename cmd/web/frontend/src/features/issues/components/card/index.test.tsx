@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import buttonStyles from "@/components/ui/button/index.module.css";
+import { casesWithoutPullRequest } from "@/features/issues/artifacts.fixtures";
 import * as api from "@/lib/api";
 import { createAppQueryClient } from "@/lib/query-client";
 import { toastStore } from "@/lib/toast";
@@ -269,9 +270,9 @@ describe("IssueCard", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
-  it("does not show a pull request action when no artifact is registered", async () => {
+  it.each(casesWithoutPullRequest)("hides the pull request action with $scenario", async ({ artifacts }) => {
     const user = userEvent.setup();
-    renderCard();
+    renderCard({ issue: { ...issue, artifacts } });
 
     await user.click(screen.getByRole("button", {
       name: "Issue actions for Wire issue board to generated client",

@@ -18,7 +18,7 @@ import { StatusBadge } from "@/features/issues/components/status-badge";
 import { RejectAction } from "@/features/issues/components/reject-action";
 import type { ChangeRequestShortcut } from "@/features/issues/change-request-shortcuts";
 import { useIssueThreadID } from "@/features/issues/hooks/use-issue-thread-id";
-import { pullRequestArtifact } from "@/features/issues/artifacts";
+import { getPullRequestUrl } from "@/features/issues/artifacts";
 import { PendingBadge } from "./pending-badge";
 import { AutoMergeControl } from "../auto-merge-control";
 import { useAutoMerge } from "../../hooks/use-auto-merge";
@@ -82,9 +82,9 @@ export function IssueCard({
   const menuID = `issue-card-menu-${issue.id}`;
   const menuLabel = t("issues.card.actionsLabel", { title: issue.title });
   const lockedStatusLabel = t("issues.card.statusLocked", { status: t(`statuses.${issue.status}`) });
-  const pullRequest = pullRequestArtifact(issue.artifacts);
+  const pullRequestUrl = getPullRequestUrl(issue.artifacts);
   const showMerge = agentExecutionEnabled && issue.status === "review";
-  const merge = useAutoMerge(issue.id, showMerge && Boolean(pullRequest));
+  const merge = useAutoMerge(issue.id, showMerge && pullRequestUrl !== undefined);
   const metrics: IssueMetric[] = [
     {
       icon: "message-square",
@@ -117,12 +117,12 @@ export function IssueCard({
   }
 
   function handleOpenPullRequest() {
-    if (!pullRequest) {
+    if (pullRequestUrl === undefined) {
       return;
     }
 
     setIsMenuOpen(false);
-    window.open(pullRequest.data_value, "_blank", "noopener,noreferrer");
+    window.open(pullRequestUrl, "_blank", "noopener,noreferrer");
   }
 
   return (
@@ -158,7 +158,7 @@ export function IssueCard({
           >
             {t("issues.card.copyThreadID")}
           </ContextMenuItem> : null}
-          {pullRequest ? (
+          {pullRequestUrl !== undefined ? (
             <ContextMenuItem
               icon={<IconProxy name="git-pull-request" />}
               label={t("issues.card.openPullRequest")}
@@ -226,7 +226,7 @@ export function IssueCard({
       </div>
 
       {showMerge ? (
-        <AutoMergeControl url={pullRequest?.data_value} id={issue.id} state={merge.state} disabled={readonly || merge.saving}
+        <AutoMergeControl url={pullRequestUrl} id={issue.id} state={merge.state} disabled={readonly || merge.saving}
           change={merge.change} />
       ) : null}
       <div className={styles.footerRow}>
