@@ -1,5 +1,6 @@
 import { Switch } from "@tasq/ui/switch";
-import { setTaskEnabled } from "../../../../lib/tasks";
+import { BulkEditor } from "../task-editor/BulkEditor";
+import { updateTask, type TaskChanges } from "../../../../lib/tasks";
 import { OperationResults } from "../../OperationResults";
 import type { TaskOperations } from "../../useTaskOperations";
 import { useLayoutEffect, useState, type RefObject } from "react";
@@ -55,19 +56,27 @@ export function TaskList({ tasks, language, scroll, operations }: Props) {
   const needle = query.trim().toLowerCase();
   const rows = tasks.filter(task => matches(task, state) && task.name.toLowerCase().includes(needle));
   const [selection, setSelection] = useState(new Set<string>());
-  useLayoutEffect(() => setSelection(new Set()), [search]);
+  const [editing, setEditing] = useState(false);
+  useLayoutEffect(() => {
+    setSelection(new Set());
+    setEditing(false);
+  }, [search]);
   const visible = new Set(rows.map(taskKey));
   const selected = rows.filter(task => selection.has(taskKey(task)));
   const { pending } = operations;
+  useLayoutEffect(() => {
+    if (!selected.length) setEditing(false);
+  }, [selected.length]);
 
-  function apply(targets: TaskOverview[], enabled: boolean) {
+  function apply(targets: TaskOverview[], changes: TaskChanges, action: "enable" | "disable" | "save") {
     if (pending || !targets.length) return;
     setSelection(new Set());
+    setEditing(false);
     void operations.submit(targets.map(task => ({
       key: taskKey(task),
       label: taskLabel(task),
-      action: enabled ? "enable" : "disable",
-      run: () => setTaskEnabled(task.project.id, task.id, enabled),
+      action,
+      run: () => updateTask(task.project.id, task.id, changes),
     })));
   }
 
@@ -99,9 +108,14 @@ export function TaskList({ tasks, language, scroll, operations }: Props) {
         </select>
         <span>{text.selected} {selected.length}</span>
         {[true, false].map(enabled => <Button key={String(enabled)} size="compact"
-          variant="secondary" disabled={pending || !selected.length}
-          onClick={() => apply(selected, enabled)}>{enabled ? text.enable : text.disable}</Button>)}
+          variant="secondary" disabled={pending || editing || !selected.length}
+          onClick={() => apply(selected, { enabled }, enabled ? "enable" : "disable")}>{enabled ? text.enable : text.disable}</Button>)}
+        <Button size="compact" variant="secondary" disabled={pending || !selected.length}
+          aria-expanded={editing && !!selected.length} onClick={() => setEditing(!editing)}>{text.bulkEdit}</Button>
       </div>
+      {editing && selected.length > 0 && <BulkEditor language={language} project={selected[0].project.id}
+        count={selected.length} locked={pending} cancel={() => setEditing(false)}
+        apply={changes => apply(selected, changes, "save")} />}
       <OperationResults operations={operations} visible={visible} language={language} />
       {clock.error && <div role="alert">{taskLabels[language].failed}
         <Button variant="secondary" onClick={clock.retry}>{taskLabels[language].retry}</Button>
@@ -152,9 +166,9 @@ export function TaskList({ tasks, language, scroll, operations }: Props) {
               <TableCell>{task.scheduled_at ? time(task.scheduled_at) : text.none}</TableCell>
               <TableCell>
                 <label className={styles.toggle}>
-                  <Switch checked={task.enabled} disabled={pending}
+                  <Switch checked={task.enabled} disabled={pending || editing}
                     aria-label={text.enabled + " " + taskLabel(task)}
-                    onChange={enabled => apply([task], enabled)} />
+                    onChange={enabled => apply([task], { enabled }, enabled ? "enable" : "disable")} />
                   <Badge variant={task.enabled ? "status-ready" : "status-muted"}>
                     {task.enabled ? text.enabled : text.disabled}
                   </Badge>

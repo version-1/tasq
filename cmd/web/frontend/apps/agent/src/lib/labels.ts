@@ -1,5 +1,8 @@
 export const labels = {
   en: {
+    bulkEdit: "Bulk edit", cancelEdit: "Cancel", applyEdit: "Apply to selected tasks",
+    editName: "Change name", editInstruction: "Change instructions",
+    editEnabled: "Change enabled state", editSchedule: "Change schedule",
     select: "Select", selectAll: "Select all visible tasks", selected: "Selected",
     enable: "Enable", disable: "Disable", updating: "Updating tasks…",
     retryVisible: "Retry visible failures",
@@ -16,6 +19,9 @@ export const labels = {
     timed_out: "Timed out", cancelled: "Cancelled", interrupted: "Interrupted", skipped: "Skipped",
   },
   ja: {
+    bulkEdit: "一括編集", cancelEdit: "キャンセル", applyEdit: "選択したタスクに適用",
+    editName: "タスク名を変更", editInstruction: "指示を変更",
+    editEnabled: "有効状態を変更", editSchedule: "スケジュールを変更",
     select: "選択", selectAll: "表示中のタスクをすべて選択", selected: "選択中",
     enable: "有効化", disable: "無効化", updating: "タスクを更新中…",
     retryVisible: "表示中の失敗分を再試行",

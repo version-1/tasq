@@ -54,12 +54,20 @@ export async function performRunAction(project: number, task: number, action: Ru
   if (result.status !== 200 && result.status !== 202) throw new TaskError(result.status);
 }
 
-export async function setTaskEnabled(project: number, id: number, enabled: boolean) {
+export type TaskChanges = Partial<Pick<ReplaceTask, "name" | "instruction" | "enabled">> & {
+  schedule?: Pick<ReplaceTask, "started_at" | "repeat" | "cron_formula">;
+};
+
+export async function updateTask(project: number, id: number, changes: TaskChanges) {
   const current = await loadTask(project, id);
-  if (current.enabled === enabled) return;
-  const { name, instruction, started_at, repeat, cron_formula } = current;
+  const { name, instruction, enabled, started_at, repeat, cron_formula } = current;
+  if (changes.enabled === enabled && changes.name === undefined &&
+      changes.instruction === undefined && !changes.schedule) return;
   const saved = await saveTask(project, id, {
-    name, instruction, started_at, repeat, cron_formula, enabled,
+    name: changes.name ?? name,
+    instruction: changes.instruction ?? instruction,
+    enabled: changes.enabled ?? enabled,
+    ...(changes.schedule ?? { started_at, repeat, cron_formula }),
   });
-  if (saved.enabled !== enabled) throw new TaskError(409);
+  if (changes.enabled !== undefined && saved.enabled !== changes.enabled) throw new TaskError(409);
 }
