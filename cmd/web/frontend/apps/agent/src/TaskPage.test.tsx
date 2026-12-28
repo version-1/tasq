@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -221,7 +221,8 @@ function destinations() {
   const projects = [project, { id: 2, name: "Beta", key: "beta" }, { id: 3, name: "Gamma", key: "gamma" }];
   const saved = new Map([[url, task]]);
   const posts: number[] = [];
-  const failures = new Map<number, () => Response>();
+  const created: number[] = [];
+  const responses = new Map<number, (create: () => Response) => Response | Promise<Response>>();
   request.mockImplementation(async (endpoint, options) => {
     if (endpoint === "/api/v1/projects") return Response.json(projects);
     if (endpoint === "/api/v1/tasks") return Response.json([]);
@@ -234,13 +235,15 @@ function destinations() {
     const owner = projects.find(item => endpoint === `/api/v1/projects/${item.id}/tasks`);
     if (!owner || options.method !== "POST") throw new Error(endpoint);
     posts.push(owner.id);
-    const fail = failures.get(owner.id);
-    if (fail) return fail();
-    const value = { ...initial, ...JSON.parse(String(options.body)), id: 20 + owner.id, project_id: owner.id };
-    saved.set(endpoint + "/" + value.id, value);
-    return Response.json(value, { status: 201 });
+    const create = () => {
+      const value = { ...initial, ...JSON.parse(String(options.body)), id: 20 + owner.id, project_id: owner.id };
+      saved.set(endpoint + "/" + value.id, value);
+      created.push(owner.id);
+      return Response.json(value, { status: 201 });
+    };
+    return responses.get(owner.id)?.(create) ?? create();
   });
-  return { saved, posts, failures };
+  return { saved, posts, created, responses };
 }
 
 async function newTask() {
@@ -302,31 +305,46 @@ it("copies saved settings to the same and another project and edits only one cop
 });
 
 it.each([
-  ["lost response", () => { throw new TypeError("offline"); }],
-  ["server failure", () => Response.json({}, { status: 500 })],
-  ["wrong project", () => Response.json(initial, { status: 201 })],
-  ["invalid JSON", () => new Response("{", { status: 201 })],
-] as const)("retries only explicit rejections alongside a %s", async (_, fail) => {
-  const { posts, failures } = destinations();
-  failures.set(2, () => Response.json({}, { status: 400 }));
-  failures.set(3, fail);
+  ["lost response", (create: () => Response) => { create(); throw new TypeError("offline"); }, [3, 1]],
+  ["server failure", () => Response.json({}, { status: 500 }), [1]],
+  ["wrong project", () => Response.json(initial, { status: 201 }), [1]],
+  ["invalid JSON", () => new Response("{", { status: 201 }), [1]],
+] as const)("retries only explicit rejections alongside a %s", async (_, fail, beforeRetry) => {
+  const { posts, created, responses } = destinations();
+  const alpha = Promise.withResolvers<void>();
+  responses.set(1, async create => { await alpha.promise; return create(); });
+  responses.set(2, () => Response.json({}, { status: 400 }));
+  responses.set(3, fail);
   await newTask();
   for (const name of ["Beta", "Gamma"]) await userEvent.click(screen.getByLabelText(name));
   await userEvent.click(button("Save"));
-  expect(await screen.findByText(/Creation uncertain/)).toBeVisible();
-  expect(screen.getByText(/Creation uncertain/).querySelector("a")?.getAttribute("href")).toBe("/?project=3");
+  await waitFor(() => expect(posts).toEqual([1, 2, 3]));
+  alpha.resolve();
+  expect(await screen.findByText(/Alpha.*#21/)).toBeVisible();
+  expect(within(screen.getByText(/Check the task fields/)).getByRole("link", { name: "Beta" }))
+    .toHaveAttribute("href", "/?project=2");
+  function expectGammaUncertain() {
+    const gamma = within(screen.getByText(/Creation uncertain/)).getByRole("link", { name: "Gamma" });
+    expect(gamma).toHaveAttribute("href", "/?project=3");
+    expect(gamma).toBeVisible();
+    expect(screen.queryByText(/Gamma.*#23/)).toBeNull();
+  }
+  expectGammaUncertain();
+  expect(created).toEqual(beforeRetry);
   expect(button("Save")).toBeDisabled();
-  failures.clear();
+  responses.clear();
   await userEvent.click(button("Retry failed destinations (1)"));
   expect(await screen.findByText(/Beta.*#22/)).toBeVisible();
   expect(posts).toEqual([1, 2, 3, 2]);
   expect(screen.queryByText(/Retry failed destinations/)).toBeNull();
-  expect(screen.getByText(/Creation uncertain/)).toBeVisible();
+  expectGammaUncertain();
+  expect(button("Save")).toBeDisabled();
+  expect(created).toEqual([...beforeRetry, 2]);
 });
 
 it("keeps a single lost response locked until the user checks the list", async () => {
-  const { posts, failures } = destinations();
-  failures.set(1, () => { throw new TypeError("offline"); });
+  const { posts, responses } = destinations();
+  responses.set(1, () => { throw new TypeError("offline"); });
   await newTask();
   await userEvent.click(button("Save"));
   await screen.findByText(/Creation uncertain/);
