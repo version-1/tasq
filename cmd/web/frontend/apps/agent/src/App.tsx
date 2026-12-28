@@ -1,34 +1,53 @@
-import { useEffect, useState } from "react";
-import { Link, useMatch } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useMatch } from "react-router-dom";
+import { Button } from "@tasq/ui/button";
+import { labels } from "./lib/labels";
+import { useOverview } from "./features/tasks/useOverview";
+import type { Project } from "./lib/generated/agent";
+import { TaskList } from "./features/tasks/components/task-list";
 import { Breadcrumb } from "@tasq/ui/breadcrumb";
 import { Header } from "@tasq/ui/header";
 import { Sidebar } from "@tasq/ui/sidebar";
 import { useTheme } from "@tasq/ui/use-theme";
 import styles from "./App.module.css";
 
-const labels = {
-  en: {
-    home: "All Tasks", project: "Project", task: "Task",
-    navigation: "Navigation", path: "Breadcrumb", theme: "Dark mode", language: "Language",
-  },
-  ja: {
-    home: "すべてのタスク", project: "プロジェクト", task: "タスク",
-    navigation: "ナビゲーション", path: "パンくず", theme: "ダークモード", language: "言語",
-  },
-};
-
 export function App() {
   const detail = useMatch("/projects/:projectId/tasks/:taskId");
+  const location = useLocation();
+  const scroll = useRef<{ url: string; y: number } | null>(null);
+  const { result, retry } = useOverview();
+  const projects = typeof result === "string" ? [] : result.projects;
+  const names = new Map<string, number>();
+  for (const { name } of projects) names.set(name, (names.get(name) ?? 0) + 1);
+  function projectLabel({ name, key }: Project) {
+    return names.get(name) === 1 ? name : `${name} (${key})`;
+  }
+  const search = detail ? location.state?.listSearch ?? "" : location.search;
+  const params = new URLSearchParams(search);
+  const owner = params.get("project");
+  const selected = projects.find(project => String(project.id) === owner);
+  function listUrl(id?: number) {
+    const next = new URLSearchParams(params);
+    if (id) next.set("project", String(id));
+    else next.delete("project");
+    return next.size ? "/?" + next : "/";
+  }
   const { isDark, setIsDark } = useTheme();
   const [language, setLanguage] = useState<keyof typeof labels>(() =>
     localStorage.getItem("tasq.language") === "ja" ? "ja" : "en",
   );
   const text = labels[language];
-  const home = { label: text.home, href: "/" };
-  const title = detail ? `${text.task} #${detail.params.taskId}` : text.home;
+  const home = { label: text.home, href: listUrl() };
+  const title = detail ? `${text.task} #${detail.params.taskId}` : selected ? projectLabel(selected) : text.home;
+  const projectId = detail?.params.projectId ?? owner;
+  const current = projects.find(item => String(item.id) === projectId);
+  const project = {
+    label: current ? projectLabel(current) : `${text.project} #${projectId}`,
+    href: listUrl(Number(projectId)),
+  };
   const items = detail
-    ? [home, { label: `${text.project} #${detail.params.projectId}` }, { label: title }]
-    : [home];
+    ? [home, project, { label: title }]
+    : owner ? [home, project] : [home];
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -42,7 +61,12 @@ export function App() {
         brand="Tasq Agent"
         home={{ label: "Tasq Agent", href: "/" }}
         navigationLabel={text.navigation}
-        navigation={[{ ...home, active: !detail }]}
+        navigation={[
+          { ...home, active: !detail && !owner },
+          ...projects.map(item => ({
+            label: projectLabel(item), href: listUrl(item.id), active: String(item.id) === projectId,
+          })),
+        ]}
         themeLabel={text.theme}
         isDarkMode={isDark}
         onDarkModeChange={setIsDark}
@@ -70,6 +94,17 @@ export function App() {
             </select>
           }
         />
+        {!detail && (
+          result === "loading" ? <p className={styles.message} role="status">{text.loading}</p> :
+          result === "error" ? <div className={styles.message} role="alert">
+            <p>{text.error}</p>
+            <Button variant="secondary" onClick={retry}>{text.retry}</Button>
+          </div> :
+          owner && !selected ? <p className={styles.message} role="status">{text.missing}</p> :
+          <TaskList language={language} scroll={scroll} tasks={selected
+            ? result.tasks.filter(task => task.project.id === selected.id)
+            : result.tasks} />
+        )}
       </main>
     </div>
   );

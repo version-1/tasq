@@ -118,7 +118,9 @@ API contract を変更するときは、同じ変更内で次の artifacts を�
 1. `docs/openapi` 配下の owning service OpenAPI document。
 2. `cmd/web/frontend` で `npm run generate:api` を実行して生成する Web UI API clients。
 
-Agent 契約だけを変更した場合は、`cmd/web/frontend` で `npm run generate:api -- --project agent` を実行し、`apps/issue-tracker/src/lib/generated/agent.ts` の差分を確認します。
+Agent 契約を変更したら、`cmd/web/frontend` で `npm run generate:api -- --project agent` と
+`npm run generate:api -w @tasq/agent` を実行し、両アプリの `src/lib/generated/agent.ts`
+の差分を確認します。プロキシの接頭辞 `/agent` は Issue Tracker だけが使います。
 
 変更した endpoint が standalone frontend development で使われる場合は、`cmd/web/frontend/apps/issue-tracker/src/mocks` 配下の MSW handlers と fixtures も更新します。
 

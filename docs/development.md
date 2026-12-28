@@ -119,7 +119,9 @@ When changing an API contract, update these artifacts in the same change:
 1. The owning service OpenAPI document under `docs/openapi`.
 2. The generated Web UI API clients by running `npm run generate:api` from `cmd/web/frontend`.
 
-For Agent-only changes, run `npm run generate:api -- --project agent` in `cmd/web/frontend` and review the diff in `apps/issue-tracker/src/lib/generated/agent.ts`.
+For Agent contract changes, run both `npm run generate:api -- --project agent` and
+`npm run generate:api -w @tasq/agent` in `cmd/web/frontend`. Review both apps'
+`src/lib/generated/agent.ts` files. Only Issue Tracker uses the `/agent` proxy prefix.
 
 Also update MSW handlers and fixtures under `cmd/web/frontend/apps/issue-tracker/src/mocks` when the changed endpoint is used by standalone frontend development.
 

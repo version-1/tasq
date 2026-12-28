@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "generate:api": "orval",
     "build": "npm run typecheck && vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

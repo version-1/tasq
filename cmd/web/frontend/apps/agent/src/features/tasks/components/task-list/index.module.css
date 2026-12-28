@@ -1,0 +1,50 @@
+.content {
+  padding: var(--space-6);
+}
+
+.filters {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.filters input,
+.filters select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  max-width: 100%;
+}
+
+.filters input {
+  width: 20rem;
+}
+
+.table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+.table a {
+  color: var(--primary-black);
+  font-weight: 600;
+}
+
+.table td {
+  overflow-wrap: anywhere;
+}
+
+.table small,
+.table td > div {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted-foreground);
+}
+
+.table code,
+.table time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
