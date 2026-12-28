@@ -303,3 +303,17 @@ func TestCommandEnvironment(t *testing.T) {
 		}
 	}
 }
+
+func TestCommandWithoutHome(t *testing.T) {
+	t.Setenv("HOME", "")
+	custom := t.TempDir()
+	t.Setenv("CODEX_HOME", custom)
+	c := New(time.Second, t.TempDir())
+	if cmd := c.command(); cmd == nil || len(cmd.Env) != 1 || cmd.Env[0] != "CODEX_HOME="+custom {
+		t.Fatal("explicit CODEX_HOME should work without HOME")
+	}
+	t.Setenv("CODEX_HOME", "")
+	if c.command() != nil {
+		t.Fatal("missing both homes must fail closed")
+	}
+}

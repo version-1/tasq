@@ -35,22 +35,28 @@ func New(timeout time.Duration, workDir string) *Client {
 		timeout = 30 * time.Second
 	}
 	return &Client{timeout: timeout, busy: make(map[int64]bool), command: func() *exec.Cmd {
-		home, err := os.UserHomeDir()
-		if err != nil || !filepath.IsAbs(home) || !filepath.IsAbs(workDir) {
+		if !filepath.IsAbs(workDir) {
 			return nil
 		}
+		home := os.Getenv("HOME")
 		codexHome := os.Getenv("CODEX_HOME")
 		if codexHome == "" {
+			if !filepath.IsAbs(home) {
+				return nil
+			}
 			codexHome = filepath.Join(home, ".codex")
 		}
 		// Resolve relative paths before changing the child working directory.
-		codexHome, err = filepath.Abs(codexHome)
+		codexHome, err := filepath.Abs(codexHome)
 		if err != nil {
 			return nil
 		}
 		cmd := exec.Command("codex", "app-server")
 		cmd.Dir = workDir
-		cmd.Env = []string{"CODEX_HOME=" + codexHome, "HOME=" + home}
+		cmd.Env = []string{"CODEX_HOME=" + codexHome}
+		if filepath.IsAbs(home) {
+			cmd.Env = append(cmd.Env, "HOME="+home)
+		}
 		return cmd
 	}}
 }
