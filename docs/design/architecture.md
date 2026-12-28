@@ -2,7 +2,7 @@
 
 Tasq is a local-first task system for managing issues and observing orchestrator run state.
 
-Issue Tracker owns issue state. Orchestrator runs issues in worktrees. Agent schedules independent tasks. Web serves the UI and proxies requests to the three APIs.
+Issue Tracker owns issue state. Orchestrator runs issues in worktrees. Agent schedules independent tasks. Web serves the UI and proxies requests to the Issue Tracker and Orchestrator APIs.
 
 ## Goals
 
@@ -30,7 +30,7 @@ Responsibilities:
 - Display issue status, priority, and assignee.
 - Move issues between issue statuses by calling the issue-tracker.
 - Serve browser routes through SPA fallback.
-- Proxy `/tracker/*` to the issue-tracker and `/orchestrator/*` to the orchestrator. With `-agent-url`, proxy `/agent/*` to Agent.
+- Proxy `/tracker/*` to the issue-tracker and `/orchestrator/*` to the orchestrator. Use `-agent-url` for the sidebar link to Agent.
 
 For Web UI structure and styling conventions, see [web.md](web.md).
 
