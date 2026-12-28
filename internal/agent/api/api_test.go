@@ -18,7 +18,6 @@ import (
 	"github.com/version-1/tasq/db/migrations"
 	"github.com/version-1/tasq/internal/agent/scheduler"
 	"github.com/version-1/tasq/internal/agent/store"
-	"github.com/version-1/tasq/internal/agent/task"
 	"github.com/version-1/tasq/internal/migration"
 )
 
@@ -66,7 +65,7 @@ func setup(t *testing.T) *fixture {
 		return st.Finish(ctx, p, id, r, "cancelled", stamp, nil, nil)
 	}
 	queue := scheduler.New(st, now, time.UTC, 1)
-	return &fixture{t, st, queue, New(projects, task.New(st, now, time.UTC), st, queue, cancel)}
+	return &fixture{t, st, queue, New(projects, st, now, time.UTC, queue, cancel)}
 }
 
 type object = map[string]any
@@ -228,7 +227,7 @@ func TestCompletionWinsCancellation(t *testing.T) {
 	_, err := f.queue.Claim(t.Context())
 	check(t, err)
 	f.handler = New(func(context.Context, int64) error { return nil },
-		task.New(f.db, time.Now, time.UTC), f.db, f.queue,
+		f.db, time.Now, time.UTC, f.queue,
 		func(ctx context.Context, p, id, r int64) (store.Run, error) {
 			_, err := f.db.Finish(ctx, p, id, r, "succeeded", stamp, new(""), nil)
 			check(t, err)

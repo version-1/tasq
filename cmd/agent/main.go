@@ -20,7 +20,6 @@ import (
 	"github.com/version-1/tasq/internal/agent/runtime"
 	"github.com/version-1/tasq/internal/agent/scheduler"
 	"github.com/version-1/tasq/internal/agent/store"
-	"github.com/version-1/tasq/internal/agent/task"
 	"github.com/version-1/tasq/internal/agent/tools"
 	"github.com/version-1/tasq/internal/config"
 )
@@ -98,7 +97,7 @@ func run(ctx context.Context, cfg config.Agent) error {
 	if err != nil {
 		return fmt.Errorf("recover agent: %w", err)
 	}
-	handler := api.New(projectLookup(rc), task.New(db, time.Now, time.Local), db, rt, func(ctx context.Context, p, t, id int64) (store.Run, error) {
+	handler := api.New(projectLookup(rc), db, time.Now, time.Local, rt, func(ctx context.Context, p, t, id int64) (store.Run, error) {
 		result, err := rt.Cancel(ctx, p, t, id)
 		if errors.Is(err, runtime.ErrFinished) {
 			return store.Run{}, sql.ErrNoRows

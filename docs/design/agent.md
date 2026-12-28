@@ -117,6 +117,21 @@ Reject the literal `now`. Only the service writes `scheduled_at`.
   `active_run_id`. Otherwise a consumed one-shot is `completed`, all others
   are `idle`. A completed Task can run manually or become recurring.
 
+### Preview before saving
+
+POST `/api/v1/projects/{project_id}/tasks/schedule-preview` with
+`{"repeat":true,"cron_formula":"0 9 * * *"}` or `{"repeat":false}`.
+Optionally include `started_at`. The response gives the effective
+`started_at` and first `scheduled_at` for a new enabled Task. Send that
+`started_at` when creating the Task to preserve the same reference instant.
+Preview never writes to the database or queue.
+
+Display the scheduled instant using `utc_offset_seconds` (seconds east of UTC)
+and `time_zone` (Agent location name or local abbreviation). Both refer to
+the due instant. A one-shot may retain the input offset in `scheduled_at`.
+HTTP 400 distinguishes `invalid_started_at`, `invalid_cron_formula` and
+`invalid_input` for malformed bodies.
+
 ### Calculating occurrences
 
 `internal/agent/schedule` takes the current instant and service time zone as
