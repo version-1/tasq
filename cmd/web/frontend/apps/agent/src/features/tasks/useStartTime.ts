@@ -1,7 +1,7 @@
 import { localInput, needsOffset, toInstant } from "./schedule";
 import { usePreview } from "./usePreview";
 
-export function useStartTime(project: number, original: string | undefined, now: boolean, input?: string) {
+export function useStartTime(project: number | undefined, original: string | undefined, now: boolean, input?: string) {
   const clock = usePreview(project, original);
   const zone = clock.data;
   const start = input ?? (zone && original ? localInput(original, zone) : "");

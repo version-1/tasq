@@ -115,6 +115,23 @@ failures** repeats the original action only for failed tasks still in view.
 Clear filters to include hidden failures. Starting a new operation replaces
 the previous summary.
 
+### Edit selected tasks
+
+Select rows, choose **Bulk edit** and check the target count. Select the
+fields to change and choose **Apply to selected tasks**. Names and
+instructions cannot be blank. To disable tasks, select **Change enabled
+state** and choose **Disabled**. Leave the field unchecked to keep each
+task’s current state.
+
+Changing the schedule replaces the start time and frequency together.
+Wait for the Agent preview before applying. Choosing **Once** removes
+the previous Cron expression.
+
+Each attempt reads the latest settings for each task and sends a full
+`PUT` with only the selected fields changed. A failed read skips that
+write. **Retry visible failures** reapplies the same edits to fresh
+settings for the failed rows in view.
+
 ### Task settings and run history
 
 Select a project and choose **New task** to open `/projects/:projectId/tasks/new`.

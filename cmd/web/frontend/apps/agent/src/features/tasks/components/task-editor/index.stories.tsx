@@ -1,3 +1,4 @@
+import { BulkEditor } from "./BulkEditor";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { taskLabels } from "../../../../lib/taskLabels";
 import { TaskEditor } from ".";
@@ -13,3 +14,8 @@ const meta = {
 export default meta;
 
 export const New: StoryObj<typeof meta> = {};
+
+export const Bulk = {
+  render: () => <BulkEditor project={1} count={3} language="en" locked={false}
+    cancel={() => {}} apply={() => {}} />,
+};
