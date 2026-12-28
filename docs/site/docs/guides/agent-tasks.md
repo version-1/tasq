@@ -1,12 +1,12 @@
 ---
 id: agent-tasks
-title: Agent tasks across CLI and Web
+title: Agent tasks in the CLI and Agent UI
 ---
 
-# Agent tasks across CLI and Web
+# Agent tasks in the CLI and Agent UI
 
 The standalone Agent service schedules tasks and keeps their conversations and run history.
-The orchestrator handles Issue workflows separately. The CLI and Web must use the same
+The orchestrator handles Issue workflows separately. The CLI and Agent UI must use the same
 Issue Tracker and Agent pair. Project IDs are local to the tracker.
 
 ## Start a development bundle
@@ -35,8 +35,12 @@ tqdev project list
 ```
 
 The task CLI requires the Agent URL. An explicit `--agent-url` after the action and IDs
-overrides the environment. `tqdev service start` passes the Agent origin to Web as `-agent-url`.
-Check the troubleshooting section if only Web fails.
+overrides the environment.
+
+Open a project in Issue Tracker and select Agent at the bottom of the sidebar.
+The same tab opens that project's tasks. Use the selector again to return to Issues.
+You can also open the Agent origin directly. Detail links use numeric IDs at
+`/projects/:projectId/tasks/:taskId`. Keeping the same home preserves task and run IDs.
 
 ## Try a task
 
@@ -49,9 +53,9 @@ tqdev agent task create --project demo --name Report --instruction 'List open is
 tqdev agent task list --project demo
 ```
 
-1. Open `/projects/demo/tasks` on the Web origin. Select **Report** under **Agent tasks**.
+1. In Agent, open **demo** and select **Report**.
    Change **Instructions** and choose **Save**. Verify the saved text with the first command below.
-2. Back in the list, reopen **Report** and choose **Run saved task**.
+2. Choose **Run saved task**.
    **Cancel run** stops a queued or running request.
    Under **Run history**, choose **Refresh** and compare the run ID, instructions and final answer or error.
 3. After the run ends, choose **Reset session** and confirm. The next run starts a fresh
@@ -63,14 +67,19 @@ tqdev agent task runs 7 --project demo
 tqdev --output json agent task get-run 7 10 --project demo
 ```
 
+Choose **New task** and select multiple destinations. New tasks default to disabled.
+**Copy task** in Settings creates disabled copies from saved settings, each with a new ID and empty history and conversation.
+Use **Retry failed destinations** for explicit rejections. If the outcome is uncertain, check the destination list before creating again.
+With **Bulk edit**, select only the fields to change. **Retry visible failures** affects only failed rows in view.
+
 Switch to a second project and verify its task list stays separate. When finished,
 choose **Delete** only on the disposable task. Confirming permanently removes its history too.
 See the [CLI reference](../reference/cli-reference.md#agent-tasks) for equivalent actions.
 
 ## Time and permissions
 
-Creation defaults to enabled, once, at the service's current time. Use an RFC 3339
-offset or `Z` for CLI timestamps. **Start (local time)** uses the browser clock.
+CLI creation defaults to enabled, once, at the service's current time. Use an RFC 3339
+offset or `Z` for CLI timestamps. **Start time** uses the browser clock.
 For a daily run at 09:00 in the service's time zone, use the following example.
 The first match at or after the start is eligible. Check **Next run** after saving.
 
@@ -100,10 +109,7 @@ Use `tqdev service stop`, then start again and recheck ports. Only queued runs r
 Running turns become `interrupted`. Missed schedules are recorded as skipped.
 Consumed one-shots stay consumed. Check history before requesting another manual run.
 
-- **Web returns 503 under `/agent/`**. A Web process started without `-agent-url`
-  cannot forward requests. Check the launch arguments even if all services are running.
-  Use a launcher that supplies the actual Agent origin. Changing the CLI environment alone
-  does not configure a running Web server.
+- **Switch unavailable**. Check that Web’s `-agent-url` and Agent’s `-web-url` match the actual origins. Issues remain available when Agent is offline. Choose **Check again** after recovery.
 - **Missing task or conflict**. Check both origins, the project key and IDs.
   Refresh before retrying. Wait for an active run to finish or cancel it before resetting.
 - **Failed run**. Inspect `tqdev logs agent` and the run error. Repeat the [Codex checks](../getting-started/setup-guide.md#codex-authentication) in the Agent environment.

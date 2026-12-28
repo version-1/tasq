@@ -1,6 +1,5 @@
 import type { AutoMergeState } from "@/lib/api";
 import { mockSettings } from "./settings";
-import { taskHandlers } from "./agent";
 import { http, HttpResponse } from "msw";
 import type {
   CreateChangeRequestInput,
@@ -72,7 +71,6 @@ export const handlers = [
     }
     return jsonOk(mergeStates.get(id));
   }),
-  ...taskHandlers(),
   http.get(`${apiBase}/health`, () => {
     return jsonOk({ status: "ok" });
   }),

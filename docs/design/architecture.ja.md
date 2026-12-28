@@ -2,7 +2,7 @@
 
 Tasq は、課題管理と orchestrator の実行状態の観測をローカル優先で行うタスクシステムです。
 
-Issue Tracker は課題の状態を管理します。Orchestrator はワークツリーで課題を実行し、Agent は独立したタスクの実行予定を管理します。Web は画面を提供し、3つの API にリクエストを転送します。
+Issue Tracker は課題の状態を管理します。Orchestrator はワークツリーで課題を実行し、Agent は独立したタスクの実行予定を管理します。Web は画面を提供し、Issue Tracker と Orchestrator の API にリクエストを転送します。
 
 ## Goals
 
@@ -30,7 +30,7 @@ Responsibilities:
 - 課題の状態、優先度、担当者を表示する。
 - issue-tracker を呼び出して課題を状態間で移動する。
 - SPA fallback でブラウザルートを配信する。
-- `/tracker/*` を issue-tracker に、`/orchestrator/*` を orchestrator にプロキシする。 `-agent-url` 指定時は `/agent/*` を Agent に転送する。
+- `/tracker/*` を issue-tracker に、`/orchestrator/*` を orchestrator にプロキシする。サイドバーから Agent へ切り替えるために `-agent-url` を使う。
 
 Web UI の構造とスタイル規約は [web.ja.md](web.ja.md) を参照してください。
 

@@ -31,7 +31,7 @@ func main() {
 	addr := flag.String("addr", fmt.Sprintf(":%d", config.DefaultWebPort), "web server listen address")
 	trackerURL := flag.String("tracker-url", fmt.Sprintf("http://127.0.0.1:%d", config.DefaultIssueTrackerPort), "issue-tracker base URL")
 	orchestratorURL := flag.String("orchestrator-url", "", "orchestrator base URL")
-	agentURL := flag.String("agent-url", "", "agent management service origin")
+	agentURL := flag.String("agent-url", "", "Agent UI origin for the service selector")
 	flag.Parse()
 
 	mux, err := newMux(*trackerURL, *orchestratorURL, *agentURL)
@@ -106,13 +106,7 @@ func newMux(trackerURL, orchestratorURL, agentURL string) (http.Handler, error) 
 	if err != nil {
 		return nil, errors.New("invalid agent origin")
 	}
-	if agentURL == "" {
-		mux.HandleFunc("/agent/", func(w http.ResponseWriter, _ *http.Request) {
-			http.Error(w, "agent is unavailable", http.StatusServiceUnavailable)
-		})
-	} else {
-		mux.Handle("/agent/", reverseProxy("/agent", agentURL))
-	}
+	mux.Handle("/agent/", http.NotFoundHandler())
 	mux.Handle("/", spaHandler{assets: dist})
 	return uiswitch.Handler(mux, "issue-tracker", agentURL), nil
 }

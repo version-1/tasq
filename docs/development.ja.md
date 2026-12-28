@@ -111,16 +111,12 @@ Generated Web UI API clients は、次の service を対象にします。
 
 - Issue Tracker: `docs/openapi/issue-tracker.yml` から `cmd/web/frontend/apps/issue-tracker/src/lib/generated/issue-tracker.ts` を生成します。
 - Orchestrator: `docs/openapi/orchestrator.yml` から `cmd/web/frontend/apps/issue-tracker/src/lib/generated/orchestrator.ts` を生成します。
-- Agent: `docs/openapi/agent.yml` から `cmd/web/frontend/apps/issue-tracker/src/lib/generated/agent.ts` を生成します。
+- Agent: `docs/openapi/agent.yml` から `cmd/web/frontend/apps/agent/src/lib/generated/agent.ts` を生成します。
 
 API contract を変更するときは、同じ変更内で次の artifacts を更新します。
 
 1. `docs/openapi` 配下の owning service OpenAPI document。
-2. `cmd/web/frontend` で `npm run generate:api` を実行して生成する Web UI API clients。
-
-Agent 契約を変更したら、`cmd/web/frontend` で `npm run generate:api -- --project agent` と
-`npm run generate:api -w @tasq/agent` を実行し、両アプリの `src/lib/generated/agent.ts`
-の差分を確認します。プロキシの接頭辞 `/agent` は Issue Tracker だけが使います。
+2. `cmd/web/frontend` で Agent は `npm run generate:api -w @tasq/agent`、Issue Tracker と Orchestrator は `npm run generate:api` でクライアントを再生成します。
 
 変更した endpoint が standalone frontend development で使われる場合は、`cmd/web/frontend/apps/issue-tracker/src/mocks` 配下の MSW handlers と fixtures も更新します。
 
@@ -160,26 +156,26 @@ Documentation を更新するときは、英語版の `.md` と日本語版の `
 - Runtime state と SQLite files は repository の `.tasq/` 配下に作成され、git からは無視されます。
 - Compose は Go module/build caches、`cmd/web/frontend/node_modules`、Codex login state、GitHub CLI login state を named Docker volumes に保存します。
 - 管理対象プロジェクトでは保存済みの設定と `AGENTS.md` を使います。`WORKFLOW.md` を読み込むのは旧形式のプロジェクトだけです。
-- Compose の Agent はコンテナ内の `127.0.0.1:8082` で待ち受けます。`.air.web.toml` の Web 起動引数には `-agent-url` がないため、`/agent/` は 503 を返します。Web でタスクを操作するには[開発版の起動手順](site/i18n/ja/docusaurus-plugin-content-docs/current/guides/agent-tasks.md)を使ってください。
+- Compose の Agent はコンテナ内の `127.0.0.1:8082` で待ち受けます。専用UIの確認には下記の4サービスを使います。
 - Codex を device auth で認証し、authentication を `codex-home` Docker volume に永続化するため、初回に `make dev-codex-login` を実行します。
 - GitHub CLI を認証し、Git が `gh` を HTTPS credential helper として使うよう設定し、credential を `gh-config` Docker volume に永続化するため、初回に `make dev-gh-login` を実行します。Dev container から push する場合は HTTPS Git remote を使います。
 - Codex または GitHub access が必要な agent workflow を実行する前に、`make dev-codex-status` と `make dev-gh-status` で dev container が認証済みであることを確認します。
 
 ## Agent の結合試験
 
-[CLI と Web で Agent タスクを操作する](site/i18n/ja/docusaurus-plugin-content-docs/current/guides/agent-tasks.md)を参照してください。
-Python 3.10 以上と、同じ開発版の4サービスと `tqdev` が必要です。`tqdev` に PATH を通し、
-利用者のシェルでリポジトリのルートから実行します。
-Git にも PATH を通してください。SSH スタブが両プロジェクトにローカル Git リポジトリを提供するため、リモートの認証情報は不要です。
+Python 3.10 以上、Git、Node.js、双方向の切り替えに対応した `tqdev` を PATH に通します。
+リポジトリのルートで実行します。第2引数には移行前の4サービスのディレクトリを指定します。省略すると新版でデータを作ります。
 
 ```sh
-python3 scripts/agent-smoke.py ~/.tasq-dev/system/bin
+(cd cmd/web/frontend && npm ci && npm run build:apps)
+mkdir -p .tmp/bin
+go build -o .tmp/bin/ ./cmd/web ./cmd/agent ./cmd/issue-tracker ./cmd/orchestrator
+python3 scripts/agent-smoke.py .tmp/bin ~/.tasq-dev/system/bin
 ```
 
-引数で指定したディレクトリから4サービスを `.tmp` 内の一時ホームにコピーし、マイグレーションを実行します。
-Codex の代わりにスタブを使い、ループバック接続で Web のプロキシを通して検証します。
-2プロジェクトの分離、実行の取り消し、セッションのリセット、削除、同時実行枠10件が埋まった状態からの復旧を確認し、終了時に一時サービスを停止します。
-画面操作はフロントエンドのテストで確認します。最初のタスクへのリクエストが 503 になる場合は、全サービスが稼働中でも Web の起動引数を確認してください。
+試験は `.tmp` 内の隔離ホームで Git と Codex のスタブを使い、代替ポートで4サービスを起動します。
+同じDBで再起動し、タスクと履歴のID、相互リンク、CLIとの更新、Agent停止中の課題操作、実行の復旧を確認します。
+専用UIを jsdom で操作し、複数作成、コピー、1件だけ拒否した後の再試行を確認します。
 
 ## tq CLI
 
