@@ -29,21 +29,24 @@ type Queue interface {
 type CancelRunning func(ctx context.Context, project, task, run int64) (store.Run, error)
 
 type server struct {
-	now      func() time.Time
-	location *time.Location
-	projects ProjectLookup
-	tasks    *task.Service
-	db       *store.Store
-	queue    Queue
-	cancel   CancelRunning
+	now          func() time.Time
+	location     *time.Location
+	projects     ProjectLookup
+	listProjects ProjectList
+	tasks        *task.Service
+	db           *store.Store
+	queue        Queue
+	cancel       CancelRunning
 }
 
-func New(projects ProjectLookup, db *store.Store, now func() time.Time, location *time.Location, queue Queue, cancel CancelRunning) http.Handler {
+func New(projects ProjectLookup, listProjects ProjectList, db *store.Store, now func() time.Time, location *time.Location, queue Queue, cancel CancelRunning) http.Handler {
 	s := server{
-		now: now, location: location, projects: projects,
+		now: now, location: location, projects: projects, listProjects: listProjects,
 		tasks: task.New(db, now, location), db: db, queue: queue, cancel: cancel,
 	}
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v1/projects", s.handle(200, s.projectsIndex))
+	mux.HandleFunc("GET /api/v1/tasks", s.handle(200, s.tasksIndex))
 	const collection = "/api/v1/projects/{project_id}/tasks"
 	const item = collection + "/{task_id}"
 	const runs = item + "/runs"
@@ -87,9 +90,11 @@ func (s server) handle(status int, action func(request) (any, error)) http.Handl
 				return
 			}
 		}
-		if err := s.projects(q.ctx, q.project); err != nil {
-			writeError(w, err)
-			return
+		if q.project != 0 {
+			if err := s.projects(q.ctx, q.project); err != nil {
+				writeError(w, err)
+				return
+			}
 		}
 		result, err := action(q)
 		if err != nil {
@@ -118,6 +123,8 @@ func writeError(w http.ResponseWriter, err error) {
 		status        int
 		code, message string
 	}{
+		{errTracker, 502, "tracker_unavailable", "Cannot verify Tracker projects."},
+		{errOwner, 409, "unknown_project", "Task owner missing from Tracker projects."},
 		{schedule.ErrStartedAt, 400, "invalid_started_at", schedule.ErrStartedAt.Error()},
 		{errCron, 400, "invalid_cron_formula", "Invalid or unreachable cron_formula for repeat."},
 		{task.ErrInvalid, 400, "invalid_input", "Invalid identifier or body or schedule."},

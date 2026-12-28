@@ -5,6 +5,64 @@
  * Local agent service for CLI and Web operators. Direct JSON responses.
  * OpenAPI spec version: 0.1.0
  */
+export interface Project {
+  id: Id;
+  key: Text;
+  name: Text;
+}
+
+export type RunResultStatus = typeof RunResultStatus[keyof typeof RunResultStatus];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const RunResultStatus = {
+  succeeded: 'succeeded',
+  failed: 'failed',
+  timed_out: 'timed_out',
+  cancelled: 'cancelled',
+  interrupted: 'interrupted',
+  skipped: 'skipped',
+} as const;
+
+export interface RunResult {
+  id: Id;
+  status: RunResultStatus;
+  finished_at: Time;
+}
+
+export type TaskOverviewScheduledAt = null | Time;
+
+export type TaskOverviewState = typeof TaskOverviewState[keyof typeof TaskOverviewState];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const TaskOverviewState = {
+  idle: 'idle',
+  completed: 'completed',
+  queued: 'queued',
+  running: 'running',
+} as const;
+
+/**
+ * Terminal run with the highest ID, or null when none has finished.
+ */
+export type TaskOverviewLatestResult = null | RunResult;
+
+export interface TaskOverview {
+  id: Id;
+  project: Project;
+  name: Text;
+  enabled: boolean;
+  repeat: boolean;
+  cron_formula?: Cron;
+  started_at: Time;
+  scheduled_at: TaskOverviewScheduledAt;
+  state: TaskOverviewState;
+  active_run_id?: Id;
+  /** Terminal run with the highest ID, or null when none has finished. */
+  latest_result: TaskOverviewLatestResult;
+}
+
 /**
  * @minimum 1
  */
@@ -221,6 +279,32 @@ export type Run = (RunOneOf & {
   created_at: Time;
 });
 
+export type UnknownProjectResponseCode = typeof UnknownProjectResponseCode[keyof typeof UnknownProjectResponseCode];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const UnknownProjectResponseCode = {
+  unknown_project: 'unknown_project',
+} as const;
+
+export type UnknownProjectResponse = {
+  code: UnknownProjectResponseCode;
+  message: Text;
+};
+
+export type TrackerUnavailableResponseCode = typeof TrackerUnavailableResponseCode[keyof typeof TrackerUnavailableResponseCode];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const TrackerUnavailableResponseCode = {
+  tracker_unavailable: 'tracker_unavailable',
+} as const;
+
+export type TrackerUnavailableResponse = {
+  code: TrackerUnavailableResponseCode;
+  message: Text;
+};
+
 export type InvalidResponseCode = typeof InvalidResponseCode[keyof typeof InvalidResponseCode];
 
 
@@ -277,6 +361,113 @@ export type PreviewTaskSchedule400 = {
   code: PreviewTaskSchedule400Code;
   message: Text;
 };
+
+export type listProjectsResponse200 = {
+  data: Project[]
+  status: 200
+}
+
+export type listProjectsResponse400 = {
+  data: InvalidResponse
+  status: 400
+}
+
+export type listProjectsResponse502 = {
+  data: TrackerUnavailableResponse
+  status: 502
+}
+
+export type listProjectsResponseSuccess = (listProjectsResponse200) & {
+  headers: Headers;
+};
+export type listProjectsResponseError = (listProjectsResponse400 | listProjectsResponse502) & {
+  headers: Headers;
+};
+
+export type listProjectsResponse = (listProjectsResponseSuccess | listProjectsResponseError)
+
+export const getListProjectsUrl = () => {
+
+
+
+
+  return `/agent/api/v1/projects`
+}
+
+export const listProjects = async ( options?: RequestInit): Promise<listProjectsResponse> => {
+
+  const res = await fetch(getListProjectsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listProjectsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listProjectsResponse
+}
+
+
+
+export type listAllTasksResponse200 = {
+  data: TaskOverview[]
+  status: 200
+}
+
+export type listAllTasksResponse400 = {
+  data: InvalidResponse
+  status: 400
+}
+
+export type listAllTasksResponse409 = {
+  data: UnknownProjectResponse
+  status: 409
+}
+
+export type listAllTasksResponse502 = {
+  data: TrackerUnavailableResponse
+  status: 502
+}
+
+export type listAllTasksResponseSuccess = (listAllTasksResponse200) & {
+  headers: Headers;
+};
+export type listAllTasksResponseError = (listAllTasksResponse400 | listAllTasksResponse409 | listAllTasksResponse502) & {
+  headers: Headers;
+};
+
+export type listAllTasksResponse = (listAllTasksResponseSuccess | listAllTasksResponseError)
+
+export const getListAllTasksUrl = () => {
+
+
+
+
+  return `/agent/api/v1/tasks`
+}
+
+export const listAllTasks = async ( options?: RequestInit): Promise<listAllTasksResponse> => {
+
+  const res = await fetch(getListAllTasksUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listAllTasksResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listAllTasksResponse
+}
+
+
 
 /**
  * Calculate the first due instant for a new enabled Task without writing or queuing anything.

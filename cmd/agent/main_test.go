@@ -214,7 +214,7 @@ func installTrackerStub(t *testing.T, bin string) {
 	check(t, err)
 	check(t, os.WriteFile(filepath.Join(bin, name), []byte(`#!/bin/sh
 [ "$*" = "--api-url=http://127.0.0.1:1234 --output=json project list" ] || exit 1
-echo '[{"id":1,"key":"demo"}]'
+echo '[{"id":1,"key":"demo","name":"Demo","description":"private"}]'
 `), 0700))
 }
 
@@ -239,7 +239,15 @@ func TestService(t *testing.T) {
 	base := origin + "/api/v1/projects/1/tasks"
 	const task = `{"name":"test","instruction":"hello","repeat":false}`
 	request(t, "POST", base, task, 500)
+	request(t, "GET", origin+"/api/v1/projects", "", 502)
+	request(t, "GET", origin+"/api/v1/tasks", "", 502)
 	installTrackerStub(t, cfg.BinDir)
+	if got := request(t, "GET", origin+"/api/v1/projects", "", 200); strings.TrimSpace(got) != `[{"id":1,"key":"demo","name":"Demo"}]` {
+		t.Fatal(got)
+	}
+	if got := request(t, "GET", origin+"/api/v1/tasks", "", 200); !strings.Contains(got, `"status":"skipped"`) {
+		t.Fatal(got)
+	}
 	request(t, "GET", strings.Replace(base, "/1/", "/2/", 1), "", 404)
 	history := request(t, "GET", base+"/1/runs", "", 200)
 	if !strings.Contains(history, `"status":"interrupted"`) || !strings.Contains(history, `"status":"skipped"`) {
