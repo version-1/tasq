@@ -23,6 +23,22 @@ export type Time = string;
  */
 export type Cron = string;
 
+export interface SchedulePreviewInput {
+  /** Defaults to the Agent clock at preview time. */
+  started_at?: Time;
+  repeat: boolean;
+  cron_formula?: Cron;
+}
+
+export interface SchedulePreview {
+  started_at: Time;
+  scheduled_at: Time;
+  /** Agent location name or local zone abbreviation at scheduled_at. */
+  time_zone: string;
+  /** Agent offset east of UTC at scheduled_at, including daylight saving time. */
+  utc_offset_seconds: number;
+}
+
 export interface Fields {
   name: Text;
   instruction: Text;
@@ -246,6 +262,77 @@ export type ConflictResponse = {
   code: ConflictResponseCode;
   message: Text;
 };
+
+export type PreviewTaskSchedule400Code = typeof PreviewTaskSchedule400Code[keyof typeof PreviewTaskSchedule400Code];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const PreviewTaskSchedule400Code = {
+  invalid_input: 'invalid_input',
+  invalid_started_at: 'invalid_started_at',
+  invalid_cron_formula: 'invalid_cron_formula',
+} as const;
+
+export type PreviewTaskSchedule400 = {
+  code: PreviewTaskSchedule400Code;
+  message: Text;
+};
+
+/**
+ * Calculate the first due instant for a new enabled Task without writing or queuing anything.
+ */
+export type previewTaskScheduleResponse200 = {
+  data: SchedulePreview
+  status: 200
+}
+
+export type previewTaskScheduleResponse400 = {
+  data: PreviewTaskSchedule400
+  status: 400
+}
+
+export type previewTaskScheduleResponse404 = {
+  data: MissingResponse
+  status: 404
+}
+
+export type previewTaskScheduleResponseSuccess = (previewTaskScheduleResponse200) & {
+  headers: Headers;
+};
+export type previewTaskScheduleResponseError = (previewTaskScheduleResponse400 | previewTaskScheduleResponse404) & {
+  headers: Headers;
+};
+
+export type previewTaskScheduleResponse = (previewTaskScheduleResponseSuccess | previewTaskScheduleResponseError)
+
+export const getPreviewTaskScheduleUrl = (projectId: number,) => {
+
+
+
+
+  return `/agent/api/v1/projects/${projectId}/tasks/schedule-preview`
+}
+
+export const previewTaskSchedule = async (projectId: number,
+    schedulePreviewInput: SchedulePreviewInput, options?: RequestInit): Promise<previewTaskScheduleResponse> => {
+
+  const res = await fetch(getPreviewTaskScheduleUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      schedulePreviewInput,)
+  }
+)
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: previewTaskScheduleResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as previewTaskScheduleResponse
+}
+
+
 
 export type listTasksResponse200 = {
   data: TaskList
