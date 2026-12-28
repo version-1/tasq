@@ -37,7 +37,7 @@ func TestInstalledMigrationCLI(t *testing.T) {
 }
 
 func TestUpdateRunsInstalledCLI(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 	installUpdateTestCLI(t, `echo "$TQ_HOME $*"
 if [ "$*" = "service start" ]; then
   read -r response
@@ -63,7 +63,7 @@ fi`)
 }
 
 func TestInstalledMigrationStopsOnFailure(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 	installUpdateTestCLI(t, `echo "$*"
 if [ "$*" = "migrate orchestrator" ]; then exit 1; fi`)
 	var out bytes.Buffer
@@ -75,6 +75,7 @@ if [ "$*" = "migrate orchestrator" ]; then exit 1; fi`)
 }
 
 func TestUpdateDoesNotStartServicesAfterMigrationFailure(t *testing.T) {
+	useUserShell(t)
 	r := &fakeUpdateRunner{target: "v0.9.0", migrateErr: errors.New("migration failed")}
 	_, stderr, code := runCLIWithUpdateRunner(t, []string{"update", "-y"}, "", r)
 	if code != 1 || !strings.Contains(stderr, "migration failed") {
