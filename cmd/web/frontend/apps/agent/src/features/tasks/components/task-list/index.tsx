@@ -143,12 +143,14 @@ export function TaskList({ tasks, language, scroll, operations }: Props) {
               </> : active ? text.pending : text.never}</TableCell>
               <TableCell>{task.scheduled_at ? time(task.scheduled_at) : text.none}</TableCell>
               <TableCell>
-                <Switch checked={task.enabled} disabled={pending}
-                  aria-label={text.enabled + " " + taskLabel(task)}
-                  onChange={enabled => apply([task], enabled)} />
-                <Badge variant={task.enabled ? "status-ready" : "status-muted"}>
-                  {task.enabled ? text.enabled : text.disabled}
-                </Badge>
+                <label className={styles.toggle}>
+                  <Switch checked={task.enabled} disabled={pending}
+                    aria-label={text.enabled + " " + taskLabel(task)}
+                    onChange={enabled => apply([task], enabled)} />
+                  <Badge variant={task.enabled ? "status-ready" : "status-muted"}>
+                    {task.enabled ? text.enabled : text.disabled}
+                  </Badge>
+                </label>
               </TableCell>
             </tr>;
           })}</tbody>

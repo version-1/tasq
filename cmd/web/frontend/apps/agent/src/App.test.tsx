@@ -290,8 +290,7 @@ it("locks switches and bulk controls during a double click and updates only that
   openPage("/");
   await userEvent.click(await selectAll());
   const toggle = screen.getByLabelText("Enabled beta / Report #12");
-  fireEvent.click(toggle);
-  fireEvent.click(toggle);
+  await userEvent.dblClick(within(toggle.closest("tr")!).getByText("Disabled"));
   expect(toggle).toBeDisabled();
   expect(action("Disable")).toBeDisabled();
   expect(await selectAll()).toBeDisabled();
