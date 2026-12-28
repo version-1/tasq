@@ -52,6 +52,8 @@ func TestRealIsolation(t *testing.T) {
 			return
 		}
 		var body struct {
+			Model        string
+			Reasoning    struct{ Effort string }
 			Tools        []struct{ Name, Type string }
 			Input        json.RawMessage
 			Instructions string
@@ -60,6 +62,9 @@ func TestRealIsolation(t *testing.T) {
 			t.Errorf("unexpected catalog %+v", body.Tools)
 			http.Error(w, "catalog", 400)
 			return
+		}
+		if body.Model != "gpt-5" || body.Reasoning.Effort != "high" {
+			t.Errorf("Codex settings: model %q, effort %q", body.Model, body.Reasoning.Effort)
 		}
 		if strings.Contains(body.Instructions+string(body.Input), "personal-marker") {
 			t.Error("inherited personal instructions")
@@ -103,7 +108,7 @@ func TestRealIsolation(t *testing.T) {
 		event("response.completed", object{"response": object{"id": fmt.Sprint(n), "status": "completed"}})
 	}))
 	defer model.Close()
-	config := fmt.Sprintf("developer_instructions='personal-marker'\nmodel_provider='local_test'\nmodel='gpt-5'\n[model_providers.local_test]\nname='local_test'\nbase_url='%s/v1'\nwire_api='responses'\n", model.URL)
+	config := fmt.Sprintf("developer_instructions='personal-marker'\nmodel_provider='local_test'\nmodel='gpt-5'\nmodel_reasoning_effort='high'\n[model_providers.local_test]\nname='local_test'\nbase_url='%s/v1'\nwire_api='responses'\n", model.URL)
 	config += "[mcp_servers.probe]\nurl='" + tracker.URL + "/probe'\n"
 	for name, content := range map[string]string{"config.toml": config, "AGENTS.md": "personal-marker"} {
 		if err := os.WriteFile(filepath.Join(home, name), []byte(content), 0600); err != nil {

@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net"
@@ -23,6 +24,26 @@ import (
 	"github.com/version-1/tasq/internal/config"
 	"github.com/version-1/tasq/internal/migration"
 )
+
+func TestModelFlags(t *testing.T) {
+	for _, tt := range []struct {
+		args          []string
+		model, effort string
+	}{
+		{nil, "", ""},
+		{[]string{"-model", "test-model"}, "test-model", ""},
+		{[]string{"-reasoning-effort", "low"}, "", "low"},
+		{[]string{"-model", "test-model", "-reasoning-effort", "high"}, "test-model", "high"},
+	} {
+		var cfg config.Agent
+		flags := flag.NewFlagSet("agent", flag.ContinueOnError)
+		modelFlags(flags, &cfg)
+		check(t, flags.Parse(tt.args))
+		if cfg.Model != tt.model || cfg.ReasoningEffort != tt.effort {
+			t.Errorf("%v: got model %q, effort %q", tt.args, cfg.Model, cfg.ReasoningEffort)
+		}
+	}
+}
 
 func check(t *testing.T, err error) {
 	t.Helper()

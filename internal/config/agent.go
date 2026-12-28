@@ -43,11 +43,11 @@ func (a Agent) Validate() error {
 	if a.Limit <= 0 || a.Timeout <= 0 {
 		return errors.New("limit and timeout must be positive")
 	}
-	if !modelName.MatchString(a.Model) {
+	if a.Model != "" && !modelName.MatchString(a.Model) {
 		return errors.New("invalid model name")
 	}
 	switch a.ReasoningEffort {
-	case "none", "minimal", "low", "medium", "high", "xhigh":
+	case "", "none", "minimal", "low", "medium", "high", "xhigh":
 		return nil
 	default:
 		return errors.New("invalid reasoning effort")

@@ -90,7 +90,9 @@ Agent uses an ephemeral Codex thread with read-only sandboxing, no sandbox netwo
 access and approval policy `never`. Its dedicated tool can read the project, list,
 read, create and update issues, and list and add comments in that project.
 Even a read-only sandbox therefore permits tracker changes. Review instructions before enabling.
-Defaults are 10 concurrent turns, 30 minutes per turn, `gpt-5.4` and `medium` reasoning effort.
+By default, Agent runs up to 10 turns at once, with a 30-minute limit per turn.
+Agent uses the model and reasoning effort configured in Codex. When starting Agent
+directly, use `-model` or `-reasoning-effort` to override either setting independently.
 
 ## Restart and troubleshoot
 

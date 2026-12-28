@@ -6,7 +6,7 @@ import (
 )
 
 func TestAgentValidation(t *testing.T) {
-	valid := Agent{Addr: "[::1]:37654", TrackerURL: "https://tracker.example:443", BinDir: t.TempDir(), Limit: 1, Timeout: time.Minute, Model: "gpt-5.4", ReasoningEffort: "medium"}
+	valid := Agent{Addr: "[::1]:37654", TrackerURL: "https://tracker.example:443", BinDir: t.TempDir(), Limit: 1, Timeout: time.Minute}
 	if err := valid.Validate(); err != nil {
 		t.Fatal(err)
 	}

@@ -31,8 +31,8 @@ go run -ldflags="-X github.com/version-1/tasq/internal/config.defaultHomeProfile
 | `-bin-dir` | Agent executable directory | Absolute directory containing the profile's CLI |
 | `-limit` | `10` | Positive concurrent Run count |
 | `-timeout` | `30m` | Positive Go duration per turn |
-| `-model` | `gpt-5.4` | Start with an ASCII letter or digit, then letters, digits, dots, underscores or hyphens |
-| `-reasoning-effort` | `medium` | `none`, `minimal`, `low`, `medium`, `high`, `xhigh` |
+| `-model` | Codex setting | Start with an ASCII letter or digit, then letters, digits, dots, underscores or hyphens |
+| `-reasoning-effort` | Codex setting | `none`, `minimal`, `low`, `medium`, `high`, `xhigh` |
 
 Set `TQ_AGENT_URL=http://127.0.0.1:37654` for management clients. The service
 locks `system/data/agent.sqlite.lock` and binds the port before recovery.
