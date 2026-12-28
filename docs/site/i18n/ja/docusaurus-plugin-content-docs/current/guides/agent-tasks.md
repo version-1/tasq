@@ -14,6 +14,8 @@ title: CLI と Web で Agent タスクを操作する
 サービスを停止した状態で、利用者のシェルから操作します。マイグレーションの前に対象のホームを確認してください。
 開発版の既定は `~/.tasq-dev` で、`TQ_HOME` を指定するとそちらが優先されます。
 
+正式版のホームを指定したシェルを使う場合は、`export TQ_HOME="$HOME/.tasq-dev"` で開発版の既定ホームに切り替えます。`tqdev config` で確認してから進んでください。
+
 ```sh
 tqdev migrate
 tqdev migrate orchestrator
@@ -22,8 +24,7 @@ tqdev service start
 tqdev service status
 ```
 
-4行すべてが `running` であることを確認します。ループバックの既定ポートは issue-tracker が 37651、orchestrator が 37652、web が 37653、agent が 37654 です。
-起動時に代替ポートを選んだ場合は、以降の例を実際のポートに読み替えてください。既定の場合は次のように設定します。
+4行とも `running` であることを確認します。初回実行前に [Codex のバージョンと認証](../getting-started/setup-guide.md#codex-authentication)を確認し、以下の[既定ポート](../getting-started/install.md#services)を実際の Issue Tracker と Agent のポートに置き換えます。
 
 ```sh
 export TQ_API_URL=http://127.0.0.1:37651
@@ -32,7 +33,7 @@ tqdev project list
 ```
 
 CLI でタスクを操作するには Agent の URL が必要です。操作名と ID の後に `--agent-url` を指定すると環境変数より優先されます。
-Web の起動引数 `-agent-url` にも同じ接続先が必要です。Web だけが失敗する場合は末尾の対処方法を確認してください。
+`tqdev service start` は Web の `-agent-url` に Agent の接続先を渡します。Web だけが失敗する場合は末尾の対処方法を確認してください。
 
 ## タスクを試す
 
@@ -89,9 +90,7 @@ Agent を直接起動する場合は、`-model` と `-reasoning-effort` で個�
   4サービスが稼働中でも起動引数を確認し、実際の Agent の URL を渡す起動方法を使ってください。CLI の環境変数を変えても起動済みの Web には反映されません。
 - **タスクが見つからない場合や競合した場合**。両方の接続先、プロジェクトキー、各 ID を確認し、最新の状態を取得します。リセットする前に実行の終了を待つか取り消してください。
 - **実行が失敗した場合**。`tqdev logs agent` と履歴のエラーを確認します。
-  Agent を起動するユーザーで、起動時と同じ `CODEX_HOME`（既定は `~/.codex`）を使い、
-  `codex login status` を確認します。通常のログイン状態を使うため、Agent 専用のログインや
-  認証情報のコピーは不要です。環境変数を変更したら Agent を再起動します。
+  Agent の実行環境で [Codex の確認手順](../getting-started/setup-guide.md#codex-authentication)を再実行してください。
   モデルが未対応の場合は、アカウントで利用できるモデルを選んでください。
   `cannot verify isolated Codex thread` が出たら、エラーにある項目を確認します。
   `cliVersion` の場合は検出値と Agent 実行環境の `codex --version` を照合します。

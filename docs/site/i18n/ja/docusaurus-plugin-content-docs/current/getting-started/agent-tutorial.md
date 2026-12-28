@@ -13,8 +13,9 @@ sidebar_position: 3
 ## 前提
 
 - `tq` コマンドがインストール済みで、`PATH` から実行できる。
-- `tq service start` が実行中である。`tq service status` で確認してください。
-- Codex CLI または Claude Code がインストール済みで、GitHub に対して認証されている。どちらも使えない場合は、このチュートリアルの `tq` コマンドを自分で実行できます。
+- `tq service status` で4サービスすべてが `running` であることを確認する。
+- Codex で実行する場合は [Codex の認証](setup-guide.md#codex-authentication)を済ませる。計画には Claude Code も使えます。CLI の操作は自分でも行えます。
+
 - GitHub CLI の `gh` がインストール済みで、認証されている。`gh auth status` で確認してください。
 - Git と GitHub アカウントを利用できる。
 
@@ -164,6 +165,8 @@ codex resume <thread-id>
 ## 6. pull request を確認する
 
 エージェントが課題を完了したら、課題のアクティビティまたはコメントから GitHub pull request へのリンクを確認します。マージ前に、変更内容とエージェントが報告した検証結果をレビューしてください。
+
+マージを1回だけ依頼する手順は [Auto Merge](../guides/web-ui-operations.md#auto-merge) を参照してください。
 
 課題が `review` に進まず、`blocked` など想定外の状態になった場合は、まず Web UI のコメントを確認して、エージェントが報告した原因を特定してください。多くの場合、Codex が必要なコマンドを実行する許可を得ていないか、権限が不足しています。再試行する前に、[Codex 自律実行セットアップ](../guides/codex-autonomy-setup.md)を参照して、コマンドと権限の設定を見直してください。それでも解決しない場合は、[blocked セッションの復旧](../guides/recover-blocked-session.md)が、対象の Codex 実行を続行する手掛かりになることがあります。
 

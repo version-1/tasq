@@ -140,13 +140,4 @@ Agent はマージを確認してから Done にします。解決できない�
 原因をコメントし、Blocked にします。タイムアウト、異常終了、再起動時に検出した実行中断は
 Orchestrator が同様に処理します。既存のターンと無応答の時間制限を適用し、自動再送はしません。
 
-**Auto Merge Pending** の間は、OFF または **Cancel** で準備中を含む待機依頼を取り消せます。
-指示送信が始まっていた場合は実行を停止して結果を確認します。**Stopping** の間は再操作できません。
-「マージ結果未確認」の場合は「PR を開く」で確認し、メニューから再依頼できます。
-実行中は **Stop** または `tq issue auto-merge <id> --stop` で実行を中断します。
-同じスレッドを再開してマージ結果だけを確認します。送信済みの GitHub のマージ要求は取り消せません。
-未マージと結果未確認の場合は In Review を維持します。結果未確認のときは、再実行前に PR を確認してください。
-状態は `--status` で確認できます。ローカルサービスを自動検出できない場合は ID の後に
-`--orchestrator-url URL` を指定します。
-
-更新後のサービスを起動する前に `tq migrate` と `tq migrate orchestrator` で両方の DB を更新してください。
+待機中の取り消しは依頼を消去します。送信開始後の停止ではスレッドを再開して結果を確認します。未マージまたは結果未確認ならレビュー中のままです。操作は [Web UI の手順](../site/i18n/ja/docusaurus-plugin-content-docs/current/guides/web-ui-operations.md)、起動前のデータベース更新は[インストール](../site/i18n/ja/docusaurus-plugin-content-docs/current/getting-started/install.md)を参照してください。

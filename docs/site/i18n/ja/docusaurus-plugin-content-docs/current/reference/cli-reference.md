@@ -60,7 +60,7 @@ tq agent task delete 7 --project demo
 | `tq issue list [--project <key>]` | 課題を一覧表示します。プロジェクトを指定して絞り込めます。 |
 | `tq issue get <id>` | 1 件の課題を表示します。 |
 | `tq issue create [--project <key>] --title <title>` | 課題を作成します。 |
-| `tq issue auto-merge <id>` | GitHub PR がある review 課題で Auto Merge を開始します。`--status` で状態確認、`--stop` で中止、`--orchestrator-url URL` で接続先を指定できます。 |
+| `tq issue auto-merge <id>` | GitHub PR がある review 課題で [Auto Merge](../guides/web-ui-operations.md#auto-merge) を開始します。`--status` で状態確認、`--stop` で中止、`--orchestrator-url URL` で接続先を指定できます。 |
 | `tq issue update <id> [flags]` | 課題のフィールドを更新します。 |
 | `tq issue watch [--interval <seconds>] [--seen-ttl <seconds>] [--verbose]` | 実行可能な課題を定期取得し、JSON イベントを出力します。 |
 | `tq issue close <id>` | 課題を `done` に移動します。 |
@@ -178,7 +178,7 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 ログ対象には `tracker` または `issue-tracker`、`orchestrator`、`agent`、`web` を指定できます。
 
-起動前に `tq migrate`、`tq migrate orchestrator`、`tq migrate agent` を実行してください。`service start` は未適用のマイグレーションを確認します。既定ポートは issue-tracker が 37651、orchestrator が 37652、Web が 37653、agent が 37654 です。競合時は4つの代替ポートを提案し、`-y` がなければ確認を求めます。`service stop` は Web、agent、orchestrator、issue-tracker の順で停止します。`service status` は状態、PID、ポート、稼働時間を表示し、JSON 出力にも対応します。
+起動前に `tq migrate`、`tq migrate orchestrator`、`tq migrate agent` を実行してください。`service start` は未適用のマイグレーションを確認します。ポートと競合時の確認方法は[インストール](../getting-started/install.md#services)を参照してください。`service stop` は Web、agent、orchestrator、issue-tracker の順で停止します。`service status` は状態、PID、ポート、稼働時間を表示し、JSON 出力にも対応します。
 
 `logs` は `$TQ_HOME/system/log/` 以下のファイルを読み、`-n` と `-f` を使えますが JSON 出力には対応しません。`web` はサービス状態から URL を開き、Web UI が起動していない場合は失敗します。
 

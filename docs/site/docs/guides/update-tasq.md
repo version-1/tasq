@@ -49,21 +49,10 @@ tq update -y
 
 ## Install a Specific Version
 
-Pass `--tag` with a formal release tag to install that version:
+Choose a release or prerelease that includes all four service binaries. Replace `<tag>` with its published tag, then check the installed version.
 
 ```sh
-tq update --tag v0.3.5
-```
-
-Prerelease tags are also supported:
-
-```sh
-tq update --tag v0.4.0-rc.1
-```
-
-After either command completes, verify the installed version:
-
-```sh
+tq update --tag <tag>
 tq version
 ```
 

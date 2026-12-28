@@ -19,11 +19,14 @@ export TQ_HOME="${HOME}/.tasq"
 TQ_HOME="$TQ_HOME" sh install.sh
 export PATH="${HOME}/.local/bin:${PATH}"
 tq version
+tq service --help
 ```
+
+この Next 版の手順は `tq service --help` に4サービスが表示される版が対象です。`main` のインストーラーは最新の正式版を導入します。ヘルプに Agent がなければ、そのリリースの文書を使うか、ホームを分けて[開発版の手順](../guides/agent-tasks.md)に従ってください。
 
 実行前にインストーラーの内容を確認してください。デフォルトでは `tq` を `~/.local/bin` に、`issue-tracker`、`orchestrator`、`agent`、`web` を `$TQ_HOME/system/bin` に配置します。サービスバイナリは `tq service start` が管理するため、直接実行は配布上サポートしません。
 
-## ローカルサービスを起動する
+## ローカルサービスを起動する {#services}
 
 Tasq はマシンローカルの実行時データとサービスバイナリを `TQ_HOME` 配下に保存します。インストール時に `TQ_HOME` を指定しなかった場合は `~/.tasq` を使います。サービス起動時にも同じ home を使用してください。
 
@@ -46,29 +49,11 @@ tq service status
 
 いずれかの既定ポートが使用中の場合、`tq service start` は4サービスすべてに代替ポートを提案します。表示された接続先を確認し、`y` を入力して承認します。確認を省いて承認するには、起動時に `tq service start -y` を使います。
 
-起動後、`tq service status` の `PORT` 列で `issue-tracker` と `web` の実際のポートを確認します。`tq web` は `$TQ_HOME/system/state.json` に記録された接続先で Web UI を開きます。
-
-Issue Tracker の接続先が変わっても、実行中のオーケストレーターは自動で切り替わりません。`tq orchestrator stop`、`tq orchestrator start` の順に実行して、新しい接続先に切り替えてください。
-
-`tq logs agent` でスケジューラーと管理 API のログを確認できます。
+`tq service status` で4行とも `running` であることを確認し、`PORT` 列の実際のポートを使います。`tq web` で記録された Web UI を開きます。定期タスクを実行する前に [Codex のバージョンと認証](setup-guide.md#codex-authentication)を確認してください。
 
 ## Tasq を更新する
 
-現在のバージョンを確認し、最新の正式リリースへ更新してから、新しいバージョンを確認します。
-
-```sh
-tq version
-tq update
-tq version
-```
-
-:::warning サービスの一時停止と自動マイグレーション
-
-`tq update` はローカルサービスを一時停止し、リリースをインストールしてデータベースマイグレーションを適用した後、サービスを再起動します。ローカルサービスを中断できない間は実行しないでください。
-
-:::
-
-確認を省略する方法や、正式リリースまたはプレリリースのバージョンを指定する方法は、[Tasq を更新する](../guides/update-tasq.md)を参照してください。
+更新時にはサービスが停止し、マイグレーションが実行されます。実行中の処理が終わってから、[Tasq を更新する](../guides/update-tasq.md)の手順に従ってください。
 
 ## チュートリアルへ進む
 

@@ -2,7 +2,7 @@
 
 Tasq is a local-first task system for managing issues and observing orchestrator run state.
 
-The current architecture separates issue management from orchestration. The issue-tracker owns issue state and the user-facing API. The orchestrator owns historical run state and optional runtime inspection. UI clients primarily talk to the issue-tracker. The Web UI server also exposes an orchestrator proxy path for future run-state views.
+Issue Tracker owns issue state. Orchestrator runs issues in worktrees. Agent schedules independent tasks. Web serves the UI and proxies requests to the three APIs.
 
 ## Goals
 
@@ -17,7 +17,6 @@ The current architecture separates issue management from orchestration. The issu
 - Production authentication and authorization.
 - A complete Codex app-server runner in the first slice.
 - External tracker integrations such as Linear in the first slice.
-- Dispatch or worker scheduling semantics.
 
 ## Components
 
@@ -31,7 +30,7 @@ Responsibilities:
 - Display issue status, priority, and assignee.
 - Move issues between issue statuses by calling the issue-tracker.
 - Serve browser routes through SPA fallback.
-- Proxy `/tracker/*` to the issue-tracker and `/orchestrator/*` to the orchestrator.
+- Proxy `/tracker/*` to the issue-tracker and `/orchestrator/*` to the orchestrator. With `-agent-url`, proxy `/agent/*` to Agent.
 
 For Web UI structure and styling conventions, see [web.md](web.md).
 
@@ -58,9 +57,9 @@ Responsibilities:
 - Upload image attachments for issue descriptions and comments.
 - Support human-readable output by default and JSON output for tool use.
 - Resolve the issue-tracker API URL from `--api-url`, `TQ_API_URL`, `$TQ_HOME/system/state.json`, or `http://localhost:37651`.
-- Manage host-local issue-tracker and orchestrator processes through `tq service`.
+- Manage all four local services through `tq service`.
 - Render text errors as colored `Error: <message>` on stderr by default; preserve the machine-readable `{"error":"<message>"}` envelope when `--output json` is selected, always with a non-zero exit code.
-- Avoid direct calls to the orchestrator.
+- Send `tq issue auto-merge` to Orchestrator and `tq agent task` to Agent.
 - Provide the experimental read-only `tq tui` console. It reads issue data from the issue-tracker and may read runtime inspection from the orchestrator, but never calls mutation or refresh endpoints.
 
 ### issue-tracker
@@ -99,15 +98,8 @@ For the package-level boundaries inside the orchestrator (`run`, `runstore`, `tr
 
 ### agent
 
-The future agent is a Codex app-server process controlled by the orchestrator.
-
-Responsibilities:
-
-- Receive tasks from the orchestrator.
-- Execute the task inside a workspace.
-- Report execution progress to the orchestrator over JSON-RPC.
-
-The orchestrator starts Codex app-server through the runner boundary and records run progress in its local runstore.
+[Agent](agent.md) owns scheduled tasks, sessions and run history in `agent.sqlite`.
+It uses a shared Codex app-server. The Orchestrator has a separate Codex runner for issue work.
 
 ### workspace
 
@@ -134,9 +126,10 @@ tq ─────┘
                  │
                  └─ $TQ_HOME/system/data/attachments
 
+        agent ──────────── SQLite: tasks, sessions, runs
         orchestrator ───── SQLite: runs, runner_events, workspace metadata
                 │
-                ├─ future: agent-runner ── Codex app-server over JSON-RPC
+                ├─ agent-runner ── Codex app-server over JSON-RPC
                 └─ workspace manager ── git workspace / isolated runtime
 ```
 
@@ -153,6 +146,8 @@ The current implementation slice includes:
 - `cmd/issue-tracker`
 - `cmd/tq`
 - `cmd/orchestrator`
+- `cmd/agent`
+- `cmd/web`
 - issue-tracker SQLite tables for issues and projects.
 - issue-tracker attachment metadata in SQLite and image bytes under `$TQ_HOME`.
 - orchestrator SQLite tables for runs, runner events, workspace metadata, and workspace setup failures.

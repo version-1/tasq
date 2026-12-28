@@ -14,7 +14,7 @@ Tasq は、マシン単位の設定、実行状態、サービスログ、SQLite
 export TQ_HOME="$PWD/.tasq"
 ```
 
-開発用バイナリには、`dev` のような小文字のビルドプロファイルを埋め込めます。この場合、既定のホームは `~/.tasq-dev` になります。`TQ_HOME` を明示した場合は常にそちらが優先されます。`tq`、Issue Tracker、orchestrator、Web UI が同じ状態を検出できるよう、すべてのバイナリで同じプロファイルを使用してください。
+ビルドプロファイルが `dev` の場合、既定のホームは `~/.tasq-dev` です。`TQ_HOME` を明示すると常にそちらが優先されます。起動時に決定したホームが4サービスすべてに渡されます。開発版と正式版のホームは分けてください。
 
 ## Directory Layout
 
@@ -27,10 +27,12 @@ $TQ_HOME/
     ├── log/
     │   ├── issue-tracker.log
     │   ├── orchestrator.log
+    │   ├── agent.log
     │   └── web.log
     └── data/
         ├── issues.sqlite
         ├── orchestrator.sqlite
+        ├── agent.sqlite
         └── attachments/
 ```
 
@@ -68,6 +70,12 @@ running services は discovery metadata を `system/state.json` に書き込み�
     "db": "/Users/me/.tasq/system/data/orchestrator.sqlite",
     "started_at": "2026-06-01T10:00:01Z"
   },
+  "agent": {
+    "pid": 12348,
+    "addr": "127.0.0.1:37654",
+    "db": "/Users/me/.tasq/system/data/agent.sqlite",
+    "started_at": "2026-06-01T10:00:03Z"
+  },
   "web": {
     "pid": 12347,
     "addr": "127.0.0.1:37653",
@@ -84,3 +92,5 @@ running services は discovery metadata を `system/state.json` に書き込み�
 | Web UI URL | `state.json` の web entry。Web UI が起動していない場合は `tq service start` が必要です。 |
 | Comment author | `--author`, `TQ_AUTHOR`, `config.yaml author`, `$USER` |
 | Orchestrator concurrency | DB の全体上限とプロジェクト上限 |
+
+Agent タスクの操作には `--agent-url` または `TQ_AGENT_URL` が必要です。[Agent タスク](../guides/agent-tasks.md)を参照してください。

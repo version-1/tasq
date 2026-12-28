@@ -63,7 +63,7 @@ Deletion removes the session and all runs.
 | `tq issue list [--project <key>]` | List issues, optionally scoped to one project. |
 | `tq issue get <id>` | Show one issue. |
 | `tq issue create [--project <key>] --title <title>` | Create an issue. |
-| `tq issue auto-merge <id>` | Start Auto Merge for a review issue with a GitHub PR. Use `--status` to inspect or `--stop` to stop. Add `--orchestrator-url URL` to select the service. |
+| `tq issue auto-merge <id>` | Start [Auto Merge](../guides/web-ui-operations.md#auto-merge) for a review issue with a GitHub PR. Use `--status` to inspect or `--stop` to stop. Add `--orchestrator-url URL` to select the service. |
 | `tq issue update <id> [flags]` | Update issue fields. |
 | `tq issue watch [--interval <seconds>] [--seen-ttl <seconds>] [--verbose]` | Poll ready issues and emit JSON event envelopes. |
 | `tq issue close <id>` | Move an issue to `done`. |
@@ -188,7 +188,7 @@ Issue creation and listing, status, sync, retry and settings select by `--projec
 
 Log services are `tracker` or `issue-tracker`, `orchestrator`, `agent`, and `web`.
 
-Run `tq migrate`, `tq migrate orchestrator` and `tq migrate agent` before startup. `service start` checks all three databases for pending migrations. Default ports are 37651 (issue-tracker), 37652 (orchestrator), 37653 (Web) and 37654 (agent). A conflict triggers a proposal for four alternative loopback ports. Pass `-y` to accept automatically. `service stop` stops Web, agent, orchestrator and issue-tracker in order. `service status` reports state, PID, port and uptime and supports JSON.
+Run `tq migrate`, `tq migrate orchestrator` and `tq migrate agent` before startup. `service start` checks all three databases for pending migrations. See [Installation](../getting-started/install.md#services) for ports and fallback confirmation. `service stop` stops Web, agent, orchestrator and issue-tracker in order. `service status` reports state, PID, port and uptime and supports JSON.
 
 `logs` reads files under `$TQ_HOME/system/log/`, supports `-n` and `-f`, and
 does not support JSON output. `web` opens the URL from service state and fails

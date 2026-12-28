@@ -15,10 +15,9 @@ Complete [Install](install.md) first.
 ## Prerequisites
 
 - The `tq` command is installed and available on your `PATH`.
-- `tq service start` is running. Confirm it with `tq service status`.
-- Codex CLI is installed and authenticated for GitHub, or Claude Code is
-  installed and authenticated. You can also perform the `tq` commands yourself
-  when neither agent is available.
+- Check that all four services are `running` with `tq service status`.
+- [Authenticate Codex](setup-guide.md#codex-authentication) for Codex runs. You can plan with Claude Code or run the CLI steps yourself.
+
 - GitHub CLI `gh` is installed and authenticated. Confirm it with `gh auth status`.
 - Git and a GitHub account are available.
 
@@ -202,6 +201,8 @@ details and alternatives such as `codex resume --last`, see
 When the agent completes the issue, confirm that the issue activity or comments
 link to a GitHub pull request. Review the change and its reported verification
 before merging.
+
+For a one-time merge request, see [Auto Merge](../guides/web-ui-operations.md#auto-merge).
 
 If an issue does not reach `review` and becomes `blocked` or another unexpected
 status, first inspect the comments in the Web UI to identify the reported cause.
