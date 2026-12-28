@@ -6,30 +6,6 @@
   "engines": {
     "node": ">=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1 <27"
   },
-  "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "dev:mock": "VITE_MSW=true vite --host 0.0.0.0",
-    "build": "tsc -b && vite build",
-    "generate:api": "orval --config orval.config.ts",
-    "storybook": "storybook dev -p 6006 --host 0.0.0.0",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@dagrejs/dagre": "^3.1.5",
-    "@tanstack/react-query": "^5.101.4",
-    "@xyflow/react": "^13.1.0",
-    "i18next": "^26.3.0",
-    "lucide-react": "^1.17.0",
-    "react": "19.2.0",
-    "react-dom": "19.2.0",
-    "react-i18next": "^17.0.8",
-    "react-markdown": "^10.1.0",
-    "react-router-dom": "^7.9.6",
-    "rehype-sanitize": "^6.0.0",
-    "remark-gfm": "^4.0.1",
-    "shiki": "^4.3.0"
-  },
   "devDependencies": {
     "@storybook/react-vite": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
@@ -50,9 +26,18 @@
   "overrides": {
     "postcss": "8.5.15"
   },
-  "msw": {
-    "workerDirectory": [
-      "public"
-    ]
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @tasq/issue-tracker --",
+    "dev:mock": "npm run dev:mock -w @tasq/issue-tracker --",
+    "build": "npm run build -w @tasq/issue-tracker --",
+    "generate:api": "npm run generate:api -w @tasq/issue-tracker --",
+    "storybook": "storybook dev -p 6006 --host 0.0.0.0",
+    "test": "npm test --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "build-storybook": "storybook build"
   }
 }

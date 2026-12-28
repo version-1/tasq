@@ -33,7 +33,7 @@ TQ_HOME=./.tasq go run ./cmd/issue-tracker -addr :37651
 1. Update the domain, store, API handler, and OpenAPI contract together when a behavior changes the public API.
 2. Keep SQLite schema changes in `db/schema/issue_tracker.sql`.
 3. Regenerate the Web UI API client when `docs/openapi/issue-tracker.yml` changes; see [../../docs/development.md](../../docs/development.md#api-generation) for the command.
-4. Do not manually edit generated files under `cmd/web/frontend/src/lib/generated`.
+4. Do not manually edit generated files under `cmd/web/frontend/apps/issue-tracker/src/lib/generated`.
 
 ## Verification
 

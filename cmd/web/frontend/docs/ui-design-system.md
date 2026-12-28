@@ -10,13 +10,15 @@ The goal is to give a single reference so that new screens look and behave
 consistently with the existing app shell, issue board, issue detail page, table
 view, workflow settings, dashboard, and dialogs.
 
+App paths are relative to `apps/issue-tracker/`. Shared components live in `packages/ui/src/`.
+
 ## Source of Truth
 
-- Tokens: `src/app/globals.css` defines CSS custom properties and global
+- Tokens: `packages/ui/src/globals.css` defines CSS custom properties and global
   element defaults.
 - Visual reference: `ui-design-system.html` provides a browser-friendly token
   and component pattern overview for quick inspection.
-- UI primitives: `src/components/ui/<name>/index.module.css` owns the styles for
+- UI primitives: `packages/ui/src/<name>/index.module.css` owns the styles for
   each shared component.
 - Layout: `src/components/layout/` owns the app shell, header, sidebar,
   breadcrumb, and shell-level dialogs.
@@ -111,7 +113,7 @@ the option that best preserves these principles.
 ## Design Tokens
 
 Design tokens are the implementation contract for the foundations above. All
-global tokens are declared on `:root` in `src/app/globals.css`. Components must
+global tokens are declared on `:root` in `packages/ui/src/globals.css`. Components must
 reference tokens through CSS variables and must not hardcode values for
 surfaces, text, borders, status tones, spacing, radius, shadows, z-index, or
 font stacks when a matching token exists.
@@ -213,7 +215,7 @@ the source value must come from `:root`.
 
 Each three-value state row is `accent / background / text` and documents both
 theme values. This table, together with the semantic-token table above, is the
-complete color-token reference; `src/app/globals.css` remains the executable
+complete color-token reference; `packages/ui/src/globals.css` remains the executable
 source of truth.
 
 | Role and tokens | Light values | Dark values |
@@ -239,7 +241,7 @@ source of truth.
 Status tones used by table rows (`statusToneClassName`) map to a single
 `--status-color`. They are declared in
 `src/features/issues/components/status-badge/index.module.css` and are reused by
-`src/components/ui/table/index.module.css` through the same status-aware row
+`src/features/issues/components/issue-table/index.module.css` through the same status-aware row
 class.
 
 The table view declares a scoped "ledger" palette so that the issue table reads
@@ -416,7 +418,7 @@ The application shell is a two-column grid declared in
 
 ### Breadcrumb
 
-`src/components/layout/header/breadcrumb` renders a horizontal list:
+`packages/ui/src/breadcrumb` renders a horizontal list:
 
 - `14px` text in `--medium-gray`.
 - `8px` gap between items.
@@ -430,7 +432,7 @@ table view) cancel this with `margin: -24px` and reapply their own padding.
 
 ## UI Primitives
 
-UI primitives live under `src/components/ui/`. They are domain-independent and
+UI primitives live under `packages/ui/src/`. They are domain-independent and
 must remain reusable.
 
 ### Button (`ui/button`)
@@ -828,7 +830,7 @@ Every component under `src/components/**/index.tsx` and
 
 Use titles that match ownership:
 
-- `UI/...` for `src/components/ui`.
+- `UI/...` for `packages/ui/src`.
 - `Layout/...` for `src/components/layout`.
 - `Features/<Feature>/...` for `src/features/<feature>`.
 

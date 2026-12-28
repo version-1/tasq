@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -110,5 +111,39 @@ func TestAgentProxyUnavailable(t *testing.T) {
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/agent/api/v1/projects/3/tasks", nil))
 	if response.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status=%d", response.Code)
+	}
+}
+
+func TestEmbeddedIssueTrackerDeepLinks(t *testing.T) {
+	handler, err := newMux("http://127.0.0.1:1", "http://127.0.0.1:2", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	get := func(path string) *httptest.ResponseRecorder {
+		t.Helper()
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+		if response.Code != http.StatusOK {
+			t.Fatalf("%s returned %d", path, response.Code)
+		}
+		return response
+	}
+
+	index := get("/").Body.String()
+	for _, path := range []string{"/dashboard/table", "/projects/demo/issues", "/issues/42"} {
+		if get(path).Body.String() != index {
+			t.Errorf("%s did not serve the embedded application", path)
+		}
+	}
+	for _, ext := range []string{"js", "css"} {
+		match := regexp.MustCompile(`(?:src|href)="(/assets/[^"]+\.` + ext + `)"`).FindStringSubmatch(index)
+		if match == nil {
+			t.Fatalf("missing %s asset in index", ext)
+		}
+		asset := get(match[1])
+		if asset.Body.Len() == 0 || strings.Contains(asset.Header().Get("Content-Type"), "text/html") {
+			t.Errorf("%s did not serve static content", match[1])
+		}
 	}
 }

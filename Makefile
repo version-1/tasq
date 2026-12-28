@@ -67,7 +67,7 @@ build-tq: ## Build tq for the host into ./bin/tq.
 
 .PHONY: build-tq-dev
 build-tq-dev: ## Build tq and service binaries with the dev profile.
-	cd cmd/web/frontend && npm ci && npm run build
+	cd cmd/web/frontend && npm ci && npm run build -w @tasq/issue-tracker
 	mkdir -p "$(HOME)/.tasq-dev/system/bin"
 	go build -ldflags "-X github.com/version-1/tasq/internal/buildinfo.commit=$(TQ_BUILD_COMMIT) -X github.com/version-1/tasq/internal/config.defaultHomeProfile=dev" -o ./tqdev ./cmd/tq
 	go build -o "$(HOME)/.tasq-dev/system/bin/issue-tracker" ./cmd/issue-tracker
@@ -177,10 +177,10 @@ dev-open: dev-check ## Open the Web UI and OpenAPI UI in a browser.
 	fi
 
 .PHONY: dev-test
-dev-test: dev-check ## Run Go tests and Web UI typecheck in the dev container.
+dev-test: dev-check ## Run Go and Web UI tests and Web UI typecheck in the dev container.
 	$(COMPOSE_GIT_ENV) ISSUE_TRACKER_PORT=$(ISSUE_TRACKER_PORT) ORCHESTRATOR_PORT=$(ORCHESTRATOR_PORT) OPENAPI_PORT=$(OPENAPI_PORT) WEB_PORT=$(WEB_PORT) $(COMPOSE) up --build -d dev
 	$(MAKE) dc-ready
-	$(DEV_EXEC) sh -c 'cd cmd/web/frontend && npm install && npm run build && npm run typecheck && cd ../../.. && go test ./...'
+	$(DEV_EXEC) sh -c 'cd cmd/web/frontend && npm install && npm run build && npm test && npm run typecheck && cd ../../.. && go test ./...'
 
 .PHONY: dev-build
 dev-build: dev-check ## Run Go tests and the Web UI production build in the dev container.

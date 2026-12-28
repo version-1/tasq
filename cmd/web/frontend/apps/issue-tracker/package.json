@@ -1,0 +1,30 @@
+{
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "dev:mock": "VITE_MSW=true vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "generate:api": "orval --config orval.config.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "^3.1.5",
+    "@tanstack/react-query": "^5.101.4",
+    "@xyflow/react": "^13.1.0",
+    "i18next": "^26.3.0",
+    "lucide-react": "^1.17.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-i18next": "^17.0.8",
+    "react-router-dom": "^7.9.6",
+    "@tasq/ui": "*"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  },
+  "name": "@tasq/issue-tracker",
+  "private": true,
+  "type": "module"
+}

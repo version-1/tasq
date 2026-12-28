@@ -50,7 +50,7 @@ jobs:
 
       - name: Build embedded Web assets
         working-directory: cmd/web/frontend
-        run: npm run build
+        run: npm run build -w @tasq/issue-tracker
 
       - name: Run tests
         run: go test ./...

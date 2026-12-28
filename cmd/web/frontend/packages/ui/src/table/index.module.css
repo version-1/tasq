@@ -1,0 +1,35 @@
+.tableWrap {
+  background: var(--surface);
+  border: 1px solid var(--ledger-rule, var(--border));
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  min-height: 920px;
+  overflow: auto;
+}
+
+.table {
+  border-collapse: collapse;
+  inline-size: 100%;
+}
+
+.headCell,
+.cell {
+  border-bottom: 1px solid var(--ledger-rule, var(--border));
+  font-size: 14px;
+  padding: var(--space-3-5) var(--space-3);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.headCell {
+  background: var(--surface);
+  color: var(--ledger-muted, var(--muted-foreground));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cell {
+  color: var(--ledger-ink, var(--foreground));
+}
