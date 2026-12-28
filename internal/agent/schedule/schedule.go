@@ -13,6 +13,8 @@ type Schedule struct {
 	location  *time.Location
 }
 
+var ErrStartedAt = errors.New("started_at must be an RFC 3339 timestamp")
+
 var timestamp = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$`)
 
 // New accepts nil for omitted API fields. Pass time.Local for the service zone.
@@ -27,7 +29,7 @@ func New(startedAt *string, repeat bool, formula *string, now time.Time, locatio
 	if startedAt != nil {
 		start, err := time.Parse(time.RFC3339, *startedAt)
 		if err != nil || !timestamp.MatchString(*startedAt) {
-			return Schedule{}, errors.New("started_at must be an RFC 3339 timestamp")
+			return Schedule{}, ErrStartedAt
 		}
 		s.StartedAt = start
 	}
