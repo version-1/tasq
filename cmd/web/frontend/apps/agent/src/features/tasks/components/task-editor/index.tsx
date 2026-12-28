@@ -9,16 +9,24 @@ import { usePreview } from "../../usePreview";
 import { ScheduleFields } from "./ScheduleFields";
 import styles from "./index.module.css";
 
+export type Destination = { id: number; label: string };
+
 type Props = {
+  destinations?: Destination[];
   project: number;
   task?: Task;
   text: TaskLabels;
   locked: boolean;
-  onSave: (fields: ReplaceTask) => void;
-  onDelete: () => void;
+  onSave: (fields: ReplaceTask, selected: Destination[]) => void;
+  onDelete?: () => void;
 };
 
-export function TaskEditor({ project, task, text, locked, onSave, onDelete }: Props) {
+export function TaskEditor({ project, task, destinations, text, locked, onSave, onDelete }: Props) {
+  const copying = !!task && !!destinations;
+  const editing = !!task && !destinations;
+  const [owners, setOwners] = useState([project]);
+  const selected = destinations?.filter(item => owners.includes(item.id)) ?? [];
+  const empty = !!destinations && !selected.length;
   const [schedule, setSchedule] = useState(() => readSchedule(task));
   const [now, setNow] = useState(!task);
   const [input, setInput] = useState<string>();
@@ -41,22 +49,31 @@ export function TaskEditor({ project, task, text, locked, onSave, onDelete }: Pr
     const name = String(data.get("name")).trim();
     const instruction = String(data.get("instruction"));
     if (!name || !instruction.trim()) return setValidation(text.required);
-    if (!ready) return;
+    if (locked || empty || !ready) return;
     setValidation("");
     onSave({
-      name, instruction, enabled: data.has("enabled"), repeat: cron !== undefined,
+      name, instruction, enabled: !copying && data.has("enabled"), repeat: cron !== undefined,
       started_at: instant ?? ready.started_at,
       ...(cron !== undefined && { cron_formula: cron }),
-    });
+    }, selected);
   }
 
   return <form onSubmit={submit} className={styles.editor}>
-    <h2>{task?.name ?? text.create}</h2>
-    {task && <div>{text[task.state]} · {text.next} <ServiceTime project={project} instant={task.scheduled_at} zone={zone} /></div>}
+    <h2>{copying ? text.copy : task?.name ?? text.create}</h2>
+    {editing && <div>{text[task.state]} · {text.next} <ServiceTime project={project} instant={task.scheduled_at} zone={zone} /></div>}
+    {copying && <div>{text.copyHint}</div>}
     <fieldset disabled={locked}>
+      {destinations && <fieldset className={styles.destinations}>
+        <legend>{text.destinations}</legend>
+        {destinations.map(({ id, label }) => <label key={id}>
+          <input type="checkbox" checked={owners.includes(id)} onChange={event => {
+            setOwners(event.target.checked ? [...owners, id] : owners.filter(value => value !== id));
+          }} /> {label}
+        </label>)}
+      </fieldset>}
       <label>{text.name}<input required name="name" defaultValue={task?.name} /></label>
       <label>{text.instruction}<textarea required rows={6} name="instruction" defaultValue={task?.instruction} /></label>
-      <label><input type="checkbox" name="enabled" defaultChecked={task?.enabled ?? false} /> {text.enabled}</label>
+      {!copying && <label><input type="checkbox" name="enabled" defaultChecked={task?.enabled ?? false} /> {text.enabled}</label>}
       <label><input type="checkbox" checked={now} onChange={e => setNow(e.target.checked)} /> {text.now}</label>
       <div>{text.zone} · {timeZone ?? "…"}</div>
       {!now && <label>{text.start}<input type="datetime-local" step="any" required
@@ -67,15 +84,15 @@ export function TaskEditor({ project, task, text, locked, onSave, onDelete }: Pr
           onClick={failure.retry}>{text.retry}</Button>}
       </div> : <output>{text.preview} · {ready ? displayTime(ready.scheduled_at, ready) : "…"}</output>}
       {validation && <div role="alert">{validation}</div>}
-      {task?.state === "running" && <div>{text.busy}</div>}
+      {editing && task.state === "running" && <div>{text.busy}</div>}
       <footer>
-        {task && <Button variant="secondary" disabled={task.state === "running"} onClick={() => {
+        {editing && <Button variant="secondary" disabled={task.state === "running"} onClick={() => {
           if (window.confirm(text.warning.replace("{{name}}", () => task.name))) {
             setValidation("");
-            onDelete();
+            onDelete?.();
           }
         }}>{text.delete}</Button>}
-        <Button type="submit" disabled={!ready}>{text.save}</Button>
+        <Button type="submit" disabled={empty || !ready}>{copying ? text.copy : text.save}</Button>
       </footer>
     </fieldset>
   </form>;

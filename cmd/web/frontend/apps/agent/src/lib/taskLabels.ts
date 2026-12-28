@@ -1,5 +1,9 @@
 export const taskLabels = {
   ja: {
+    destinations: "作成先のプロジェクト", copy: "タスクをコピー", cancelCopy: "元のタスクに戻る",
+    copyHint: "保存済みの設定を引き継ぎ、無効な状態で作成します。",
+    unknown: "作成結果が不明です。再作成する前にプロジェクトの一覧を確認してください。",
+    retryCreate: "失敗した作成先だけ再試行", createdTask: "作成済み",
     discard: "編集を破棄して最新の設定を表示",
     settings: "設定", missing: "このプロジェクトにタスクが見つかりません。", saved: "保存しました。",
     title: "Agent タスク",
@@ -57,6 +61,10 @@ export const taskLabels = {
     running: "実行中",
   },
   en: {
+    destinations: "Destination projects", copy: "Copy task", cancelCopy: "Back to original task",
+    copyHint: "Copies use the saved settings and are always created disabled.",
+    unknown: "Creation uncertain. Check the project list before creating another task.",
+    retryCreate: "Retry failed destinations", createdTask: "Created",
     discard: "Discard edits and load latest settings",
     settings: "Settings", missing: "Task not found in this project.", saved: "Saved.",
     title: "Agent tasks",

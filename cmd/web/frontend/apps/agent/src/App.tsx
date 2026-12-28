@@ -119,6 +119,7 @@ export function App() {
           detail && operations.pending ? <p className={styles.message} role="status">{text.updating}</p> :
           detail ? current && (creating || validTask)
             ? <TaskPage key={location.pathname} language={language} project={current.id}
+                destinations={projects.map(item => ({ id: item.id, label: projectLabel(item) }))}
                 id={creating ? undefined : taskId} onChange={invalidate} />
             : <p className={styles.message} role="alert">{taskLabels[language].missing}</p> :
           owner && !selected ? <p className={styles.message} role="status">{text.missing}</p> :
