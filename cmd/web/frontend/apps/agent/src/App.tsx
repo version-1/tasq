@@ -1,3 +1,4 @@
+import { useTaskOperations } from "./features/tasks/useTaskOperations";
 import { TaskPage } from "./features/tasks/TaskPage";
 import { taskLabels } from "./lib/taskLabels";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +19,7 @@ export function App() {
   const location = useLocation();
   const scroll = useRef<{ url: string; y: number } | null>(null);
   const { result, retry, invalidate } = useOverview(!!detail);
+  const operations = useTaskOperations(invalidate);
   const projects = typeof result === "string" ? [] : result.projects;
   const names = new Map<string, number>();
   for (const { name } of projects) names.set(name, (names.get(name) ?? 0) + 1);
@@ -114,6 +116,7 @@ export function App() {
             <p>{text.error}</p>
             <Button variant="secondary" onClick={retry}>{text.retry}</Button>
           </div> :
+          detail && operations.pending ? <p className={styles.message} role="status">{text.updating}</p> :
           detail ? current && (creating || validTask)
             ? <TaskPage key={location.pathname} language={language} project={current.id}
                 id={creating ? undefined : taskId} onChange={invalidate} />
@@ -122,7 +125,7 @@ export function App() {
           <>
           {selected && <Link className={styles.create} to={`/projects/${selected.id}/tasks/new`}
             state={{ listSearch: search }}>{taskLabels[language].create}</Link>}
-          <TaskList language={language} scroll={scroll} tasks={selected
+          <TaskList operations={operations} language={language} scroll={scroll} tasks={selected
             ? result.tasks.filter(task => task.project.id === selected.id)
             : result.tasks} />
           </>
