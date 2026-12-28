@@ -73,6 +73,19 @@ Run `go test -race ./internal/agent/tools -args -tqdev-dir=/absolute/bin`
 with the directory containing `tqdev` to exercise two Projects on a temporary
 loopback tracker. Without the flag the package runs its fake CLI tests only.
 
+## Project and cross-project task lists
+
+`GET /api/v1/projects` returns IDs, keys and names from the default Tracker project
+list, including projects without tasks. `GET /api/v1/tasks` returns ownership,
+schedule, enablement and current state ordered by project ID then task ID.
+`latest_result` contains the ID, status and finish time of the highest-ID terminal
+Run, or `null` if none has finished. A new active Run leaves the previous result
+visible. Use the individual Run API for output.
+
+Empty lists return 200 with `[]`. Tracker failures and duplicate IDs or keys
+return 502. If an owner ID is missing, for example after archival, the task
+list returns 409 without partial results.
+
 ## Ownership and requests
 
 A Project can have many Tasks. A single transaction creates one Task, one

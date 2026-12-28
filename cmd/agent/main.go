@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"syscall"
@@ -98,7 +100,7 @@ func run(ctx context.Context, cfg config.Agent) error {
 	if err != nil {
 		return fmt.Errorf("recover agent: %w", err)
 	}
-	handler := api.New(projectLookup(rc), task.New(db, time.Now, time.Local), db, rt, func(ctx context.Context, p, t, id int64) (store.Run, error) {
+	handler := api.New(projectLookup(rc), projectList(rc, command), task.New(db, time.Now, time.Local), db, rt, func(ctx context.Context, p, t, id int64) (store.Run, error) {
 		result, err := rt.Cancel(ctx, p, t, id)
 		if errors.Is(err, runtime.ErrFinished) {
 			return store.Run{}, sql.ErrNoRows
@@ -127,6 +129,24 @@ func run(ctx context.Context, cfg config.Agent) error {
 	}()
 	log.Printf("agent listening on %s", listener.Addr())
 	return serve(ctx, listener, handler, rt)
+}
+
+func projectList(cfg runtime.Config, command string) api.ProjectList {
+	return func(ctx context.Context) ([]api.Project, error) {
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, filepath.Join(cfg.BinDir, command), "--api-url="+cfg.TrackerURL, "--output=json", "project", "list")
+		cmd.Env = []string{}
+		data, err := cmd.Output()
+		if err != nil {
+			return nil, err
+		}
+		var projects []api.Project
+		if err := json.Unmarshal(data, &projects); err != nil {
+			return nil, err
+		}
+		return projects, nil
+	}
 }
 
 func projectLookup(cfg runtime.Config) api.ProjectLookup {

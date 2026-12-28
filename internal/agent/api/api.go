@@ -27,16 +27,19 @@ type Queue interface {
 type CancelRunning func(ctx context.Context, project, task, run int64) (store.Run, error)
 
 type server struct {
-	projects ProjectLookup
-	tasks    *task.Service
-	db       *store.Store
-	queue    Queue
-	cancel   CancelRunning
+	projects     ProjectLookup
+	listProjects ProjectList
+	tasks        *task.Service
+	db           *store.Store
+	queue        Queue
+	cancel       CancelRunning
 }
 
-func New(projects ProjectLookup, tasks *task.Service, db *store.Store, queue Queue, cancel CancelRunning) http.Handler {
-	s := server{projects, tasks, db, queue, cancel}
+func New(projects ProjectLookup, listProjects ProjectList, tasks *task.Service, db *store.Store, queue Queue, cancel CancelRunning) http.Handler {
+	s := server{projects, listProjects, tasks, db, queue, cancel}
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v1/projects", s.handle(200, s.projectsIndex))
+	mux.HandleFunc("GET /api/v1/tasks", s.handle(200, s.tasksIndex))
 	const collection = "/api/v1/projects/{project_id}/tasks"
 	const item = collection + "/{task_id}"
 	const runs = item + "/runs"
@@ -79,9 +82,11 @@ func (s server) handle(status int, action func(request) (any, error)) http.Handl
 				return
 			}
 		}
-		if err := s.projects(q.ctx, q.project); err != nil {
-			writeError(w, err)
-			return
+		if q.project != 0 {
+			if err := s.projects(q.ctx, q.project); err != nil {
+				writeError(w, err)
+				return
+			}
 		}
 		result, err := action(q)
 		if err != nil {
@@ -110,6 +115,8 @@ func writeError(w http.ResponseWriter, err error) {
 		status        int
 		code, message string
 	}{
+		{errTracker, 502, "tracker_unavailable", "Cannot verify Tracker projects."},
+		{errOwner, 409, "unknown_project", "Task owner missing from Tracker projects."},
 		{task.ErrInvalid, 400, "invalid_input", "Invalid identifier or body or schedule."},
 		{sql.ErrNoRows, 404, "not_found", "Resource missing or outside the parent scope."},
 		{store.ErrBusy, 409, "agent_busy", "Run already queued or running."},
