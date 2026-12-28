@@ -17,7 +17,7 @@ function owned(task: Task, project: number, id?: number) {
   return task;
 }
 
-export async function loadTask(project: number, id: number, signal: AbortSignal) {
+export async function loadTask(project: number, id: number, signal?: AbortSignal) {
   const result = await getTask(project, id, { signal });
   if (result.status !== 200) throw new TaskError(result.status);
   return owned(result.data, project, id);
@@ -48,4 +48,14 @@ export async function performRunAction(project: number, task: number, action: Ru
     : action === "reset" ? await resetSession(project, task)
     : await cancelRun(project, task, action.cancel);
   if (result.status !== 200 && result.status !== 202) throw new TaskError(result.status);
+}
+
+export async function setTaskEnabled(project: number, id: number, enabled: boolean) {
+  const current = await loadTask(project, id);
+  if (current.enabled === enabled) return;
+  const { name, instruction, started_at, repeat, cron_formula } = current;
+  const saved = await saveTask(project, id, {
+    name, instruction, started_at, repeat, cron_formula, enabled,
+  });
+  if (saved.enabled !== enabled) throw new TaskError(409);
 }

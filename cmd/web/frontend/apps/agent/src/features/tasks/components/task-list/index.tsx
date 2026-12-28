@@ -1,4 +1,9 @@
-import { useLayoutEffect, type RefObject } from "react";
+import { Button } from "@tasq/ui/button";
+import { Switch } from "@tasq/ui/switch";
+import { setTaskEnabled } from "../../../../lib/tasks";
+import { OperationResults } from "../../OperationResults";
+import type { TaskOperations } from "../../useTaskOperations";
+import { useLayoutEffect, useState, type RefObject } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { Badge } from "@tasq/ui/badge";
 import { Table, TableCell, TableHeadCell } from "@tasq/ui/table";
@@ -23,13 +28,22 @@ function matches(task: TaskOverview, state?: State) {
   }
 }
 
+function taskKey(task: TaskOverview) {
+  return `${task.project.id}/${task.id}`;
+}
+
+function taskLabel(task: TaskOverview) {
+  return `${task.project.key} / ${task.name} #${task.id}`;
+}
+
 type Props = {
+  operations: TaskOperations;
   tasks: TaskOverview[];
   language: Language;
   scroll: RefObject<{ url: string; y: number } | null>;
 };
 
-export function TaskList({ tasks, language, scroll }: Props) {
+export function TaskList({ tasks, language, scroll, operations }: Props) {
   const text = labels[language];
   const { search } = useLocation();
   const [params, setParams] = useSearchParams();
@@ -37,6 +51,23 @@ export function TaskList({ tasks, language, scroll }: Props) {
   const state = states.find(value => value === params.get("state"));
   const needle = query.trim().toLowerCase();
   const rows = tasks.filter(task => matches(task, state) && task.name.toLowerCase().includes(needle));
+  const [selection, setSelection] = useState(new Set<string>());
+  useLayoutEffect(() => setSelection(new Set()), [search]);
+  const visible = new Set(rows.map(taskKey));
+  const selected = rows.filter(task => selection.has(taskKey(task)));
+  const { pending } = operations;
+
+  function apply(targets: TaskOverview[], enabled: boolean) {
+    if (pending || !targets.length) return;
+    setSelection(new Set());
+    void operations.submit(targets.map(task => ({
+      key: taskKey(task),
+      label: taskLabel(task),
+      action: enabled ? "enable" : "disable",
+      run: () => setTaskEnabled(task.project.id, task.id, enabled),
+    })));
+  }
+
   const date = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
   const time = (value: string) => <time dateTime={value}>{date.format(new Date(value))}</time>;
 
@@ -63,10 +94,21 @@ export function TaskList({ tasks, language, scroll }: Props) {
           <option value="">{text.all}</option>
           {states.map(key => <option key={key} value={key}>{text[key]}</option>)}
         </select>
+        <span>{text.selected} {selected.length}</span>
+        {[true, false].map(enabled => <Button key={String(enabled)} size="compact"
+          variant="secondary" disabled={pending || !selected.length}
+          onClick={() => apply(selected, enabled)}>{enabled ? text.enable : text.disable}</Button>)}
       </div>
+      <OperationResults operations={operations} visible={visible} language={language} />
       {!rows.length ? <p role="status">{tasks.length ? text.noMatch : text.empty}</p> :
         <Table className={styles.table} aria-label={text.home}>
           <thead><tr>
+            <TableHeadCell scope="col">
+              <input type="checkbox" aria-label={text.selectAll} disabled={pending}
+                checked={selected.length === rows.length}
+                ref={node => { if (node) node.indeterminate = selected.length > 0 && selected.length < rows.length; }}
+                onChange={event => setSelection(event.target.checked ? visible : new Set())} />
+            </TableHeadCell>
             {[text.task, text.project, text.schedule, text.latest, text.next, text.enabled].map(label =>
               <TableHeadCell scope="col" key={label}>{label}</TableHeadCell>)}
           </tr></thead>
@@ -75,6 +117,15 @@ export function TaskList({ tasks, language, scroll }: Props) {
             const result = task.latest_result;
             const path = `/projects/${task.project.id}/tasks/${task.id}`;
             return <tr key={path}>
+              <TableCell>
+                <input type="checkbox" disabled={pending} aria-label={text.select + " " + taskLabel(task)}
+                  checked={selection.has(taskKey(task))} onChange={event => {
+                    const next = new Set(selection);
+                    if (event.target.checked) next.add(taskKey(task));
+                    else next.delete(taskKey(task));
+                    setSelection(next);
+                  }} />
+              </TableCell>
               <TableCell>
                 <Link to={path} state={{ listSearch: search }}
                   onClick={() => { scroll.current = { url: search, y: window.scrollY }; }}>
@@ -91,9 +142,14 @@ export function TaskList({ tasks, language, scroll }: Props) {
                 {text[result.status]}<small>{time(result.finished_at)}</small>
               </> : active ? text.pending : text.never}</TableCell>
               <TableCell>{task.scheduled_at ? time(task.scheduled_at) : text.none}</TableCell>
-              <TableCell><Badge variant={task.enabled ? "status-ready" : "status-muted"}>
-                {task.enabled ? text.enabled : text.disabled}
-              </Badge></TableCell>
+              <TableCell>
+                <Switch checked={task.enabled} disabled={pending}
+                  aria-label={text.enabled + " " + taskLabel(task)}
+                  onChange={enabled => apply([task], enabled)} />
+                <Badge variant={task.enabled ? "status-ready" : "status-muted"}>
+                  {task.enabled ? text.enabled : text.disabled}
+                </Badge>
+              </TableCell>
             </tr>;
           })}</tbody>
         </Table>}

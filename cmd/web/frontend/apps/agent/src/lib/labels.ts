@@ -1,5 +1,8 @@
 export const labels = {
   en: {
+    select: "Select", selectAll: "Select all visible tasks", selected: "Selected",
+    enable: "Enable", disable: "Disable", updating: "Updating tasks…",
+    retryVisible: "Retry visible failures",
     services: { switchService: "Switch service", checking: "Checking…", unavailable: "Unavailable", retry: "Check again", },
     home: "All Tasks", project: "Project", task: "Task",
     navigation: "Navigation", path: "Breadcrumb", theme: "Dark mode", language: "Language",
@@ -13,6 +16,9 @@ export const labels = {
     timed_out: "Timed out", cancelled: "Cancelled", interrupted: "Interrupted", skipped: "Skipped",
   },
   ja: {
+    select: "選択", selectAll: "表示中のタスクをすべて選択", selected: "選択中",
+    enable: "有効化", disable: "無効化", updating: "タスクを更新中…",
+    retryVisible: "表示中の失敗分を再試行",
     services: { switchService: "サービスを切り替え", checking: "確認中…", unavailable: "利用できません", retry: "再確認", },
     home: "すべてのタスク", project: "プロジェクト", task: "タスク",
     navigation: "ナビゲーション", path: "パンくず", theme: "ダークモード", language: "言語",

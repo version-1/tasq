@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router-dom";
 import type { TaskOverview } from "./lib/generated/agent";
@@ -161,4 +161,162 @@ it("restores language and theme when reopening the application", async () => {
   expect(document.documentElement).toHaveAttribute("lang", "ja");
   expect(document.documentElement).toHaveAttribute("data-theme", "dark");
   expect(screen.getByRole("checkbox")).toBeChecked();
+});
+
+function serveUpdates() {
+  const rows = tasks.map(task => ({ ...task }));
+  const errors = new Map<number, number>();
+  const reads: number[] = [];
+  const writes: { id: number; fields: unknown }[] = [];
+  const state = { instruction: "line one\nline two", failRefresh: false, wait: Promise.resolve() };
+  vi.mocked(fetch).mockImplementation(async (url, init) => {
+    if (url === "/api/v1/tasks") {
+      return state.failRefresh ? Response.json({}, { status: 503 }) : Response.json(rows);
+    }
+    const row = rows.find(task => url === `/api/v1/projects/${task.project.id}/tasks/${task.id}`);
+    if (!row) return serve(String(url));
+    const details = { ...row, project_id: row.project.id, instruction: state.instruction };
+    if (init?.method !== "PUT") {
+      reads.push(row.id);
+      return Response.json(details);
+    }
+    const fields = JSON.parse(String(init.body));
+    writes.push({ id: row.id, fields });
+    await state.wait;
+    const status = errors.get(row.id);
+    if (status) return Response.json({}, { status });
+    row.enabled = fields.enabled;
+    if (!row.enabled) row.scheduled_at = null;
+    return Response.json({ ...details, ...fields });
+  });
+  return { errors, reads, writes, state };
+}
+
+const selectAll = () => screen.findByLabelText("Select all visible tasks");
+const action = (name: string | RegExp) => screen.getByRole("button", { name });
+
+it("updates selected rows and keeps instructions, schedule inputs and previous results", async () => {
+  const { writes, state } = serveUpdates();
+  openPage("/?project=1");
+  await userEvent.click(await selectAll());
+  await userEvent.click(action("Disable"));
+  expect(await screen.findByText("Succeeded 2 · Failed 0")).toBeVisible();
+  expect(writes.map(item => item.id).sort()).toEqual([11, 13]);
+  expect(writes.find(item => item.id === 11)?.fields).toEqual({
+    name: first.name, instruction: state.instruction, enabled: false,
+    started_at: first.started_at, repeat: true, cron_formula: first.cron_formula,
+  });
+  const row = within(screen.getByRole("link", { name: "Report" }).closest("tr")!);
+  expect(row.getByText("Disabled")).toBeVisible();
+  expect(row.getByText("No next run")).toBeVisible();
+  expect(row.getByText("Failed")).toBeVisible();
+  expect(action("Disable")).toBeDisabled();
+});
+
+it("clears selections on search, state and project changes and skips empty selections", async () => {
+  const { reads } = serveUpdates();
+  openPage("/");
+  await selectAll();
+  await userEvent.click(action("Enable"));
+  await userEvent.click(screen.getByLabelText("Select alpha / Report #11"));
+  expect(await selectAll()).toBePartiallyChecked();
+  await userEvent.type(screen.getByRole("searchbox"), "r");
+  expect(action("Disable")).toBeDisabled();
+  await userEvent.click(await selectAll());
+  await userEvent.selectOptions(screen.getByLabelText("State"), "disabled");
+  expect(action("Enable")).toBeDisabled();
+  await userEvent.click(await selectAll());
+  await userEvent.click(sidebar().getByText("Beta"));
+  expect(action("Enable")).toBeDisabled();
+  expect(reads).toEqual([]);
+  await userEvent.click(await selectAll());
+  await userEvent.click(action("Enable"));
+  expect(await screen.findByText("Succeeded 1 · Failed 0")).toBeVisible();
+  expect(reads).toEqual([12]);
+  expect(screen.getByText("No matching tasks.")).toBeVisible();
+});
+
+it("keeps successes after refresh and reloads only failed tasks with their latest fields", async () => {
+  const { errors, reads, writes, state } = serveUpdates();
+  errors.set(13, 409);
+  openPage("/?project=1");
+  await userEvent.click(await selectAll());
+  await userEvent.click(action("Disable"));
+  expect(await screen.findByText("Succeeded 1 · Failed 1")).toBeVisible();
+  expect(screen.getByText(/Audit #13.*task changed/)).toBeVisible();
+  expect(screen.getByLabelText("Enabled alpha / Report #11")).not.toBeChecked();
+  expect(screen.getByLabelText("Enabled alpha / Audit #13")).toBeChecked();
+  errors.clear();
+  state.instruction = "edited since failure";
+  await userEvent.click(action(/Retry visible failures/));
+  expect(await screen.findByText("Succeeded 2 · Failed 0")).toBeVisible();
+  expect(reads.sort()).toEqual([11, 13, 13]);
+  expect(writes.at(-1)).toEqual({ id: 13, fields: expect.objectContaining({
+    instruction: state.instruction, enabled: false,
+  }) });
+  expect(screen.queryByText(/Retry visible/)).toBeNull();
+});
+
+it("retains all failures through a failed refetch and retries only visible rows", async () => {
+  const { errors, reads, state } = serveUpdates();
+  errors.set(11, 400);
+  errors.set(13, 503);
+  openPage("/?project=1");
+  await userEvent.click(await selectAll());
+  state.failRefresh = true;
+  await userEvent.click(action("Disable"));
+  await screen.findByRole("alert");
+  state.failRefresh = false;
+  await userEvent.click(action("Retry"));
+  expect(await screen.findByText("Succeeded 0 · Failed 2")).toBeVisible();
+  expect(screen.getByText(/Report #11.*Check the task fields/)).toBeVisible();
+  expect(screen.getByText(/Audit #13.*connection/)).toBeVisible();
+  await userEvent.type(screen.getByRole("searchbox"), "Audit");
+  errors.clear();
+  await userEvent.click(action("Retry visible failures (1)"));
+  expect(await screen.findByText("Succeeded 1 · Failed 1")).toBeVisible();
+  expect(action(/Retry visible failures/)).toBeDisabled();
+  expect(reads.sort()).toEqual([11, 13, 13]);
+  await userEvent.clear(screen.getByRole("searchbox"));
+  await userEvent.click(action(/Retry visible failures/));
+  expect(await screen.findByText("Succeeded 2 · Failed 0")).toBeVisible();
+  expect(reads.sort()).toEqual([11, 11, 13, 13]);
+});
+
+it("locks switches and bulk controls during a double click and updates only that row", async () => {
+  const { state, reads, writes } = serveUpdates();
+  let finish!: () => void;
+  state.wait = new Promise(resolve => { finish = resolve; });
+  openPage("/");
+  await userEvent.click(await selectAll());
+  const toggle = screen.getByLabelText("Enabled beta / Report #12");
+  fireEvent.click(toggle);
+  fireEvent.click(toggle);
+  expect(toggle).toBeDisabled();
+  expect(action("Disable")).toBeDisabled();
+  expect(await selectAll()).toBeDisabled();
+  expect(screen.getByLabelText("Enabled alpha / Report #11")).toBeDisabled();
+  finish();
+  expect(await screen.findByText("Succeeded 1 · Failed 0")).toBeVisible();
+  expect(reads).toEqual([12]);
+  expect(writes).toHaveLength(1);
+  expect(screen.getByLabelText("Enabled beta / Report #12")).toBeChecked();
+});
+
+it("does not open stale settings while a bulk update is pending or write unchanged rows", async () => {
+  const { state, writes, reads } = serveUpdates();
+  let finish!: () => void;
+  state.wait = new Promise(resolve => { finish = resolve; });
+  openPage("/");
+  await userEvent.click(await selectAll());
+  const enable = action("Enable");
+  fireEvent.click(enable);
+  fireEvent.click(enable);
+  await userEvent.click(screen.getAllByRole("link", { name: "Report" })[1]);
+  expect(screen.getByRole("status")).toHaveTextContent("Updating tasks");
+  expect(reads.sort()).toEqual([11, 12, 13]);
+  expect(writes.map(item => item.id)).toEqual([12]);
+  finish();
+  expect(await screen.findByLabelText("Enabled")).toBeChecked();
+  expect(reads.sort()).toEqual([11, 12, 12, 13]);
 });

@@ -100,6 +100,20 @@ run is scheduled. Select a task name to open its project-scoped detail route.
 Browser Back restores the filters and scroll position. If either list fails,
 select Retry to reload both lists.
 
+### Enable or disable tasks
+
+Use a row switch to change one task. To change several, select rows and
+choose **Enable** or **Disable**. The header checkbox selects all visible
+rows. Changing the project, search or state filter clears the selection.
+
+Each attempt reads the task's current settings before replacing them with
+the requested enabled state. Tasks already in that state need no write.
+The list reloads after the batch. Successful changes remain in place.
+The summary shows counts and a reason for each failure. **Retry visible
+failures** repeats the original action only for failed tasks still in view.
+Clear filters to include hidden failures. Starting a new operation replaces
+the previous summary.
+
 ### Task settings and run history
 
 Select a project and choose **New task** to open `/projects/:projectId/tasks/new`.
