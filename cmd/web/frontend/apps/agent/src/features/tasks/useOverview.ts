@@ -3,9 +3,17 @@ import { loadOverview } from "../../lib/overview";
 
 type Overview = Awaited<ReturnType<typeof loadOverview>>;
 
-export function useOverview() {
+export function useOverview(detail: boolean) {
   const [result, setResult] = useState<Overview | "loading" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
+
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!detail && dirty) {
+      setDirty(false);
+      retry();
+    }
+  }, [detail, dirty]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -22,5 +30,5 @@ export function useOverview() {
     setAttempt(value => value + 1);
   }
 
-  return { result, retry };
+  return { result: !detail && dirty ? "loading" as const : result, retry, invalidate: () => setDirty(true) };
 }

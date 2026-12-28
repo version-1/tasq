@@ -1,3 +1,5 @@
+import { TaskPage } from "./features/tasks/TaskPage";
+import { taskLabels } from "./lib/taskLabels";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useMatch } from "react-router-dom";
 import { Button } from "@tasq/ui/button";
@@ -15,7 +17,7 @@ export function App() {
   const detail = useMatch("/projects/:projectId/tasks/:taskId");
   const location = useLocation();
   const scroll = useRef<{ url: string; y: number } | null>(null);
-  const { result, retry } = useOverview();
+  const { result, retry, invalidate } = useOverview(!!detail);
   const projects = typeof result === "string" ? [] : result.projects;
   const names = new Map<string, number>();
   for (const { name } of projects) names.set(name, (names.get(name) ?? 0) + 1);
@@ -38,7 +40,10 @@ export function App() {
   );
   const text = labels[language];
   const home = { label: text.home, href: listUrl() };
-  const title = detail ? `${text.task} #${detail.params.taskId}` : selected ? projectLabel(selected) : text.home;
+  const creating = detail?.params.taskId === "new";
+  const taskId = Number(detail?.params.taskId);
+  const validTask = Number.isSafeInteger(taskId) && taskId > 0 && String(taskId) === detail?.params.taskId;
+  const title = creating ? taskLabels[language].create : detail ? `${text.task} #${detail.params.taskId}` : selected ? projectLabel(selected) : text.home;
   const projectId = detail?.params.projectId ?? owner;
   const current = projects.find(item => String(item.id) === projectId);
   const project = {
@@ -94,17 +99,25 @@ export function App() {
             </select>
           }
         />
-        {!detail && (
+        {
           result === "loading" ? <p className={styles.message} role="status">{text.loading}</p> :
           result === "error" ? <div className={styles.message} role="alert">
             <p>{text.error}</p>
             <Button variant="secondary" onClick={retry}>{text.retry}</Button>
           </div> :
+          detail ? current && (creating || validTask)
+            ? <TaskPage key={location.pathname} language={language} project={current.id}
+                id={creating ? undefined : taskId} onChange={invalidate} />
+            : <p className={styles.message} role="alert">{taskLabels[language].missing}</p> :
           owner && !selected ? <p className={styles.message} role="status">{text.missing}</p> :
+          <>
+          {selected && <Link className={styles.create} to={`/projects/${selected.id}/tasks/new`}
+            state={{ listSearch: search }}>{taskLabels[language].create}</Link>}
           <TaskList language={language} scroll={scroll} tasks={selected
             ? result.tasks.filter(task => task.project.id === selected.id)
             : result.tasks} />
-        )}
+          </>
+        }
       </main>
     </div>
   );

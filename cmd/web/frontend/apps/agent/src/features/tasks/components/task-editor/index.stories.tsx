@@ -1,0 +1,15 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { taskLabels } from "../../../../lib/taskLabels";
+import { TaskEditor } from ".";
+
+const meta = {
+  title: "Features/Agent/TaskEditor",
+  component: TaskEditor,
+  args: {
+    text: taskLabels.en, locked: false,
+    onSave: () => {}, onDelete: () => {},
+  },
+} satisfies Meta<typeof TaskEditor>;
+export default meta;
+
+export const New: StoryObj<typeof meta> = {};

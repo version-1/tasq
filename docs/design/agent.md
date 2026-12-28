@@ -100,6 +100,19 @@ run is scheduled. Select a task name to open its project-scoped detail route.
 Browser Back restores the filters and scroll position. If either list fails,
 select Retry to reload both lists.
 
+### Task settings and run history
+
+Select a project and choose **New task** to open `/projects/:projectId/tasks/new`.
+Tasks start disabled unless you select **Enabled**. Saving opens the saved task
+at `/projects/:projectId/tasks/:taskId`. The page verifies both IDs before
+showing controls. Deleting a task also removes its history after confirmation.
+
+Switching between **Settings** and **Run history** keeps unsaved edits.
+**Run saved task** uses the saved instructions and requires an enabled task.
+You can cancel a queued or running execution. Expand a run to inspect its
+instructions, final answer or error. Confirming **Reset session** starts a
+new conversation on the next run and keeps the history.
+
 ## Ownership and requests
 
 A Project can have many Tasks. A single transaction creates one Task, one
