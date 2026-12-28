@@ -1,0 +1,211 @@
+import "@testing-library/jest-dom/vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { App } from "./App";
+import type { Task } from "./lib/tasks";
+
+const path = "/projects/1/tasks/11";
+const url = "/api/v1" + path;
+const time = "2026-12-01T09:00:00Z";
+const project = { id: 1, name: "Alpha", key: "alpha" };
+const initial: Task = {
+  id: 11, project_id: 1, agent_id: 3, name: "Report", instruction: "Saved instructions",
+  enabled: true, state: "idle", started_at: time, scheduled_at: null, repeat: false,
+  session: { id: 4, thread_id: "old" },
+};
+let task: Task;
+const run = { task_id: 11, trigger: "manual", created_at: time, started_at: time, finished_at: time };
+const rows = [
+  { ...run, id: 55, status: "failed", error: "Agent offline", instruction: "Previous request" },
+  { ...run, id: 54, status: "succeeded", final_answer: "All clear", instruction: "Earlier request" },
+];
+const request = vi.fn(async (endpoint: string, options: RequestInit) => {
+  if (endpoint === "/api/v1/projects") return Response.json([project]);
+  if (endpoint === "/api/v1/tasks") return Response.json([]);
+  if (endpoint === "/api/v1/projects/1/tasks" || (endpoint === url && options.method === "PUT")) {
+    task = { ...initial, ...JSON.parse(String(options.body)) };
+    return Response.json(task, { status: options.method === "PUT" ? 200 : 201 });
+  }
+  if (endpoint === url && options.method === "DELETE") return new Response(null, { status: 204 });
+  if (endpoint === url) return Response.json(task);
+  if (endpoint === url + "/runs" && options.method === "GET") return Response.json(rows);
+  if (endpoint === url + "/runs") return Response.json({}, { status: 202 });
+  if (endpoint === url + "/session/reset" || endpoint === url + "/runs/77/cancel") return Response.json({});
+  throw new Error(endpoint);
+});
+
+beforeEach(() => {
+  task = initial;
+  vi.stubGlobal("fetch", request);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  }));
+  vi.stubGlobal("confirm", vi.fn(() => true));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  request.mockReset();
+});
+
+function open(route = path) {
+  render(<MemoryRouter initialEntries={[route]}><App /></MemoryRouter>);
+}
+const button = (name: string) => screen.getByRole("button", { name });
+async function history() {
+  await userEvent.click(await screen.findByRole("tab", { name: "Run history" }));
+  await screen.findByText(/#55/);
+}
+
+it.each([{ project_id: 2 }, { id: 22 }])("rejects a mismatched detail response %o", async mismatch => {
+  task = { ...initial, ...mismatch };
+  open();
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(screen.queryByRole("tab")).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+it.each(["/projects/2/tasks/11", "/projects/1/tasks/0", "/projects/1/tasks/1e2"])(
+  "rejects invalid scope %s before loading a task", async route => {
+    open(route);
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(request).toHaveBeenCalledTimes(2);
+  },
+);
+
+it.each([false, true])("creates one task with enabled=%s and displays its saved values", async enabled => {
+  open("/?project=1");
+  await userEvent.click(await screen.findByRole("link", { name: "New task" }));
+  expect(screen.getByLabelText("Enabled")).not.toBeChecked();
+  if (enabled) await userEvent.click(screen.getByLabelText("Enabled"));
+  await userEvent.type(screen.getByLabelText("Name"), " Weekly ");
+  await userEvent.type(screen.getByLabelText("Instructions"), "Summarize");
+  await userEvent.click(button("Save"));
+  expect(await screen.findByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByLabelText("Name")).toHaveValue("Weekly");
+  expect(task.enabled).toBe(enabled);
+  expect(request.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(1);
+});
+
+it("keeps the draft across tabs and runs only the saved task", async () => {
+  open();
+  await userEvent.type(await screen.findByLabelText("Instructions"), " draft");
+  await history();
+  await userEvent.click(button("Run saved task"));
+  expect(request).toHaveBeenCalledWith(url + "/runs", expect.objectContaining({ method: "POST" }));
+  expect(request.mock.calls.find(([, options]) => options.method === "POST")?.[1].body).toBeUndefined();
+  await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+  expect(screen.getByLabelText("Instructions")).toHaveValue("Saved instructions draft");
+  await userEvent.click(button("Save"));
+  expect(await screen.findByText("Saved.")).toBeVisible();
+  expect(task.instruction).toBe("Saved instructions draft");
+  expect(task.started_at).toBe(time);
+});
+
+it("can dismiss deletion, then confirm and return to the project", async () => {
+  open();
+  vi.mocked(confirm).mockReturnValueOnce(false);
+  await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining("Report"));
+  expect(request.mock.calls.some(([, options]) => options.method === "DELETE")).toBe(false);
+  await userEvent.click(button("Delete"));
+  expect(await screen.findByRole("searchbox")).toBeVisible();
+  expect(request).toHaveBeenCalledWith(url, expect.objectContaining({ method: "DELETE" }));
+});
+
+it("blocks manual execution even after an unsaved enable", async () => {
+  task = { ...initial, enabled: false };
+  open();
+  await userEvent.click(await screen.findByLabelText("Enabled"));
+  await history();
+  expect(button("Run saved task")).toBeDisabled();
+});
+
+it.each(["queued", "running"] as const)("cancels the active %s run", async state => {
+  task = { ...initial, state, active_run_id: 77 };
+  open();
+  await history();
+  expect(button("Run saved task")).toBeDisabled();
+  await userEvent.click(button("Cancel run"));
+  expect(request).toHaveBeenCalledWith(url + "/runs/77/cancel", expect.objectContaining({ method: "POST" }));
+});
+
+it("confirms reset and retains snapshots, answers and errors", async () => {
+  open();
+  await history();
+  await userEvent.click(screen.getByText(/#55/));
+  await userEvent.click(screen.getByText(/#54/));
+  vi.mocked(confirm).mockReturnValueOnce(false);
+  await userEvent.click(button("Reset session"));
+  expect(request.mock.calls.some(([endpoint]) => endpoint.endsWith("/reset"))).toBe(false);
+  await userEvent.click(button("Reset session"));
+  expect(await screen.findByText("Session reset.")).toBeVisible();
+  expect(request).toHaveBeenCalledWith(url + "/session/reset", expect.objectContaining({ method: "POST" }));
+  for (const value of ["Previous request", "Agent offline", "All clear"]) {
+    expect(screen.getByText(value)).toBeVisible();
+  }
+});
+
+it("displays a conflict without losing edits", async () => {
+  open();
+  await userEvent.type(await screen.findByLabelText("Name"), " revised");
+  request.mockResolvedValueOnce(Response.json({}, { status: 409 }));
+  await userEvent.click(button("Save"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("task changed");
+  expect(screen.getByLabelText("Name")).toHaveValue("Report revised");
+});
+
+it("recovers from a failed history request", async () => {
+  open();
+  const tab = await screen.findByRole("tab", { name: "Run history" });
+  request.mockResolvedValueOnce(Response.json(task)).mockRejectedValueOnce(new Error("offline"));
+  await userEvent.click(tab);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not load run history");
+  await userEvent.click(button("Refresh"));
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  expect(await screen.findByText(/#55/)).toBeVisible();
+});
+
+it.each([false, true])("handles changed schedules with dirty=%s and updates the list", async dirty => {
+  open();
+  const name = await screen.findByLabelText("Name");
+  if (dirty) await userEvent.type(name, " draft");
+  task = { ...initial, repeat: true, cron_formula: "0 9 * * 1" };
+  await history();
+  await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+  if (dirty) {
+    expect(button("Save")).toBeDisabled();
+    expect(screen.getByLabelText("Name")).toHaveValue("Report draft");
+    await userEvent.click(button("Discard edits and load latest settings"));
+  }
+  expect(screen.getByLabelText("Repeat")).toBeChecked();
+  expect(screen.getByLabelText(/Cron/)).toHaveValue("0 9 * * 1");
+  await userEvent.click(screen.getByRole("link", { name: "Agent tasks" }));
+  await screen.findByRole("searchbox");
+  expect(request.mock.calls.filter(([endpoint]) => endpoint === "/api/v1/tasks")).toHaveLength(2);
+});
+
+it("prevents another run while the updated task is loading", async () => {
+  open();
+  await history();
+  let finish!: (response: Response) => void;
+  const next = new Promise<Response>(resolve => { finish = resolve; });
+  request.mockResolvedValueOnce(Response.json({}, { status: 202 })).mockReturnValueOnce(next);
+  await userEvent.click(button("Run saved task"));
+  expect(button("Run saved task")).toBeDisabled();
+  finish(Response.json({ ...task, state: "queued", active_run_id: 77 }));
+  await waitFor(() => expect(button("Cancel run")).toBeEnabled());
+  expect(button("Run saved task")).toBeDisabled();
+});
+
+it("rejects history returned for a different task", async () => {
+  open();
+  const tab = await screen.findByRole("tab", { name: "Run history" });
+  request.mockResolvedValueOnce(Response.json(task))
+    .mockResolvedValueOnce(Response.json([{ ...rows[0], task_id: 12 }]));
+  await userEvent.click(tab);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not load run history");
+  expect(screen.queryByText("Previous request")).toBeNull();
+});
