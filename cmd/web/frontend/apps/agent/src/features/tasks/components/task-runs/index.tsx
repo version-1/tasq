@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { usePreview } from "../../usePreview";
 import { Button } from "@tasq/ui/button";
 import type { Task, Run, RunAction } from "../../../../lib/tasks";
@@ -19,6 +20,7 @@ type Props = {
 
 export function TaskRuns({ task, text, runs, loading, failed, locked, resetDone, onAction, refresh }: Props) {
   const clock = usePreview(task.project_id);
+  const [opened, setOpened] = useState(() => new Set<number>());
   const active = task.active_run_id;
   const busy = !!active || runs?.some(run => run.status === "queued" || run.status === "running");
   return <section className={styles.runs} aria-label={text.history}>
@@ -42,19 +44,23 @@ export function TaskRuns({ task, text, runs, loading, failed, locked, resetDone,
     {failed && <div role="alert">{text.historyError}</div>}
     {loading && !runs && <div>{text.loading}</div>}
     {runs?.length === 0 && <div>{text.noRuns}</div>}
-    {runs?.map(run => <details key={run.id}>
+    {runs?.map(run => <details key={run.id} onToggle={event => {
+      if (event.currentTarget.open && !opened.has(run.id)) {
+        setOpened(previous => new Set(previous).add(run.id));
+      }
+    }}>
       <summary>
         #{run.id} · {text[run.status === "failed" ? "runFailed" : run.status]} · {text[run.trigger]}
         {" · "}{text.created} <ServiceTime project={task.project_id} instant={run.created_at} zone={clock.data} />
         {"reason" in run && " · " + text[run.reason === "busy" ? "reasonBusy" : "downtime"]}
       </summary>
-      <dl>
+      {opened.has(run.id) && <dl>
         <dt>{text.started}</dt><dd><ServiceTime project={task.project_id} instant={"started_at" in run ? run.started_at : null} zone={clock.data} /></dd>
         <dt>{text.finished}</dt><dd><ServiceTime project={task.project_id} instant={"finished_at" in run ? run.finished_at : null} zone={clock.data} /></dd>
         <dt>{text.snapshot}</dt><dd>{"instruction" in run ? run.instruction : "—"}</dd>
         <dt>{text.answer}</dt><dd>{"final_answer" in run && run.final_answer || "—"}</dd>
         <dt>{text.error}</dt><dd>{"error" in run ? run.error : "—"}</dd>
-      </dl>
+      </dl>}
     </details>)}
   </section>;
 }

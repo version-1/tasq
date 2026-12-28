@@ -41,7 +41,7 @@ it("edits, saves and reopens a service date across midnight", async () => {
   expect(screen.getByLabelText("Start time")).toHaveValue("2027-01-01T01:15");
   fireEvent.change(screen.getByLabelText("Start time"), { target: { value: "2027-01-02T00:45" } });
   expect(save()).toBeDisabled();
-  await screen.findByText(/Next run for these settings · 2027-01-02 00:45:00 Asia\/Tokyo/);
+  await screen.findByText(/First run from start time · 2027-01-02 00:45:00 Asia\/Tokyo/);
   await userEvent.click(save());
   const fields = onSave.mock.calls[0][0];
   expect(fields.started_at).toBe("2027-01-01T15:45:00.000Z");
