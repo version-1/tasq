@@ -24,6 +24,7 @@ import (
 	"github.com/version-1/tasq/internal/agent/store"
 	"github.com/version-1/tasq/internal/agent/tools"
 	"github.com/version-1/tasq/internal/config"
+	"github.com/version-1/tasq/internal/uiswitch"
 )
 
 func modelFlags(flags *flag.FlagSet, cfg *config.Agent) {
@@ -39,6 +40,7 @@ func main() {
 	var cfg config.Agent
 	flag.StringVar(&cfg.Addr, "addr", fmt.Sprintf("127.0.0.1:%d", config.DefaultAgentPort), "loopback listen address")
 	flag.StringVar(&cfg.TrackerURL, "tracker-url", fmt.Sprintf("http://127.0.0.1:%d", config.DefaultIssueTrackerPort), "Issue Tracker origin")
+	flag.StringVar(&cfg.WebURL, "web-url", "", "Issue Tracker web origin")
 	flag.StringVar(&cfg.BinDir, "bin-dir", filepath.Dir(executable), "absolute Tasq CLI directory")
 	flag.IntVar(&cfg.Limit, "limit", scheduler.DefaultLimit, "concurrent turns")
 	flag.DurationVar(&cfg.Timeout, "timeout", runtime.DefaultTimeout, "per-turn timeout")
@@ -57,6 +59,10 @@ func main() {
 func run(ctx context.Context, cfg config.Agent) error {
 	if err := cfg.Validate(); err != nil {
 		return err
+	}
+	webURL, err := uiswitch.Origin(cfg.WebURL)
+	if err != nil {
+		return fmt.Errorf("web-url: %w", err)
 	}
 	command, err := config.TasqCommand()
 	if err != nil {
@@ -127,7 +133,7 @@ func run(ctx context.Context, cfg config.Agent) error {
 		}
 	}()
 	log.Printf("agent listening on %s", listener.Addr())
-	return serve(ctx, listener, agentHandler(handler), rt)
+	return serve(ctx, listener, uiswitch.Handler(agentHandler(handler), "agent", webURL), rt)
 }
 
 func projectList(cfg runtime.Config, command string) api.ProjectList {

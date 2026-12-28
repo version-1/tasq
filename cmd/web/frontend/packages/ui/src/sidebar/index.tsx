@@ -1,4 +1,5 @@
 import { IconProxy, type IconProxyName } from "../icon-proxy";
+import { ServiceSwitch, type ServiceSwitchProps } from "./service-switch";
 import { Switch } from "../switch";
 import type { NavigationItem, NavigationLink } from "../navigation";
 import styles from "./index.module.css";
@@ -16,6 +17,7 @@ type SidebarProps = {
     addLabel: string;
     onAdd: () => void;
   };
+  serviceSwitch?: ServiceSwitchProps;
   settings?: NavigationItem;
   themeLabel: string;
   isDarkMode: boolean;
@@ -24,7 +26,7 @@ type SidebarProps = {
 };
 
 export function Sidebar({
-  Link, brand, home, navigationLabel, navigation, section, settings,
+  Link, brand, home, navigationLabel, navigation, section, settings, serviceSwitch,
   themeLabel, isDarkMode, onDarkModeChange, buildInfo,
 }: SidebarProps) {
   return (
@@ -87,6 +89,8 @@ export function Sidebar({
           {settings.label}
         </Link>
       )}
+
+      {serviceSwitch && <ServiceSwitch key={serviceSwitch.path} {...serviceSwitch} />}
 
       <label className={styles.themeSwitch}>
         <span>{themeLabel}</span>

@@ -1,5 +1,6 @@
 export const labels = {
   en: {
+    services: { switchService: "Switch service", checking: "Checking…", unavailable: "Unavailable", retry: "Check again", },
     home: "All Tasks", project: "Project", task: "Task",
     navigation: "Navigation", path: "Breadcrumb", theme: "Dark mode", language: "Language",
     loading: "Loading tasks…", error: "Could not load projects and tasks.", retry: "Retry",
@@ -12,6 +13,7 @@ export const labels = {
     timed_out: "Timed out", cancelled: "Cancelled", interrupted: "Interrupted", skipped: "Skipped",
   },
   ja: {
+    services: { switchService: "サービスを切り替え", checking: "確認中…", unavailable: "利用できません", retry: "再確認", },
     home: "すべてのタスク", project: "プロジェクト", task: "タスク",
     navigation: "ナビゲーション", path: "パンくず", theme: "ダークモード", language: "言語",
     loading: "タスクを読み込み中…", error: "プロジェクトとタスクを取得できませんでした。", retry: "再試行",
