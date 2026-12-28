@@ -44,6 +44,7 @@ Web の `-agent-url` と Agent の `-web-url` に渡します。個別起動時�
 - `/projects/:projectKey`
 - `/projects/:projectKey/issues`
 - `/projects/:projectKey/table`
+- `/projects/:projectKey/dependencies`
 - `/projects/:projectKey/settings`
 - `/issues/:id`
 - `/settings`
@@ -58,10 +59,11 @@ dashboard page は固定で 3 つのタブを持ちます。
 
 `/dashboard/stats` には URL から直接アクセスできます。
 
-project detail page は固定で 3 つのタブを持ちます。
+プロジェクトの詳細ページには次のタブがあります。
 
 - `issues`: 選択したプロジェクトに絞り込んだ既存の課題ボードを表示します。
 - `table`: 選択したプロジェクトに絞り込んだページング付き issue table を表示します。
+- `dependencies`は選択したプロジェクト内の課題の依存関係を全体または連結グループ別に表示します。
 - `settings`: 選択したプロジェクトの同期済み `WORKFLOW.md` を読み取り専用データとして表示します。
 
 project settings tab は、既存の issue-tracker エンドポイント `GET /api/v1/projects/{id}/workflow` から読み込みます。`ProjectWorkflow.body` はサニタイズ済み Markdown として表示し、`ProjectWorkflow.frontmatter` は再帰的な key-value tree として表示し、`ProjectWorkflow.updatedAt` は同期時刻として表示します。フロントエンドコードからローカルの `WORKFLOW.md` ファイルを直接読んではいけません。編集用コントロールも表示しません。

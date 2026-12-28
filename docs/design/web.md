@@ -47,6 +47,7 @@ User-facing views are split by React Router routes:
 - `/projects/:projectKey`
 - `/projects/:projectKey/issues`
 - `/projects/:projectKey/table`
+- `/projects/:projectKey/dependencies`
 - `/projects/:projectKey/settings`
 - `/issues/:id`
 - `/settings`
@@ -61,10 +62,11 @@ Dashboard pages have exactly three fixed tabs:
 
 Dashboard metrics remain available directly at `/dashboard/stats`.
 
-Project detail pages have exactly three fixed tabs:
+Project detail tabs include the following views.
 
 - `issues`: shows the existing issue board scoped to the selected project.
 - `table`: shows a paginated issue table scoped to the selected project.
+- `dependencies` shows dependencies between issues in the selected project as one graph or by connected group.
 - `settings`: shows the synchronized `WORKFLOW.md` for the selected project as read-only data.
 
 The project settings tab reads from the existing issue-tracker endpoint `GET /api/v1/projects/{id}/workflow`. It renders `ProjectWorkflow.body` as sanitized Markdown, renders `ProjectWorkflow.frontmatter` as a recursive key-value tree, and displays `ProjectWorkflow.updatedAt` as the synchronization timestamp. It must not read local `WORKFLOW.md` files directly and must not expose editing controls.
