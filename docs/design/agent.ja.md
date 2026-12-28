@@ -126,6 +126,20 @@ Project ID はパスで固定する。各 Run はその Task に属する。
   それ以外は消化済みの単発を `completed`、残りを `idle` とする。
   完了した単発も手動で再実行でき、定期にも変更できる。
 
+### 保存前のプレビュー
+
+`/api/v1/projects/{project_id}/tasks/schedule-preview` に
+`{"repeat":true,"cron_formula":"0 9 * * *"}` または `{"repeat":false}`
+を POST します。`started_at` は省略できます。有効な Task を新規作成する場合の
+開始日時 `started_at` と初回予定 `scheduled_at` が返ります。作成時にこの
+`started_at` を指定すると、同じ基準日時で保存できます。試算で DB やキューは変化しません。
+
+予定の表示には、実行予定日時における Agent の `utc_offset_seconds`（UTC より東を正とする秒数）
+と `time_zone`（地域名または現地のタイムゾーンの略称）を使います。
+単発の `scheduled_at` には入力時の時差が残ることがあります。
+HTTP 400 では日時の誤りを `invalid_started_at`、Cron の誤りを `invalid_cron_formula`、
+本文の形式の誤りを `invalid_input` で区別します。
+
 ### 実行予定の計算
 
 `internal/agent/schedule` に現在日時とサービスのタイムゾーンを渡す。

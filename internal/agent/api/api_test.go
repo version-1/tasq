@@ -18,7 +18,6 @@ import (
 	"github.com/version-1/tasq/db/migrations"
 	"github.com/version-1/tasq/internal/agent/scheduler"
 	"github.com/version-1/tasq/internal/agent/store"
-	"github.com/version-1/tasq/internal/agent/task"
 	"github.com/version-1/tasq/internal/migration"
 )
 
@@ -70,7 +69,7 @@ func setup(t *testing.T) *fixture {
 		return st.Finish(ctx, p, id, r, "cancelled", stamp, nil, nil)
 	}
 	queue := scheduler.New(st, now, time.UTC, 1)
-	return &fixture{t, st, queue, New(projects, testProjects, task.New(st, now, time.UTC), st, queue, cancel)}
+	return &fixture{t, st, queue, New(projects, testProjects, st, now, time.UTC, queue, cancel)}
 }
 
 type object = map[string]any
@@ -236,7 +235,7 @@ func TestCompletionWinsCancellation(t *testing.T) {
 	_, err := f.queue.Claim(t.Context())
 	check(t, err)
 	f.handler = New(func(context.Context, int64) error { return nil }, testProjects,
-		task.New(f.db, time.Now, time.UTC), f.db, f.queue,
+		f.db, time.Now, time.UTC, f.queue,
 		func(ctx context.Context, p, id, r int64) (store.Run, error) {
 			_, err := f.db.Finish(ctx, p, id, r, "succeeded", stamp, new(""), nil)
 			check(t, err)
@@ -285,7 +284,7 @@ func TestCatalogValidation(t *testing.T) {
 	var failure error
 	calls := 0
 	list := func(context.Context) ([]Project, error) { calls++; return projects, failure }
-	f.handler = New(nil, list, nil, f.db, nil, nil)
+	f.handler = New(nil, list, f.db, time.Now, time.UTC, nil, nil)
 	for _, path := range []string{"/api/v1/projects", "/api/v1/tasks"} {
 		projects = []Project{}
 		equal(t, f.send("GET", path, "", 200), []any{})

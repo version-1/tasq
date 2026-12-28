@@ -16,30 +16,37 @@ func decodeTask(body io.Reader) (task.Input, error) {
 		"name": &in.Name, "instruction": &in.Instruction, "enabled": &in.Enabled,
 		"repeat": &repeat, "started_at": &in.StartedAt, "cron_formula": &in.CronFormula,
 	}
+	if err := decodeFields(body, fields); err != nil || repeat == nil {
+		return in, task.ErrInvalid
+	}
+	in.Repeat = *repeat
+	return in, nil
+}
+
+func decodeFields(body io.Reader, fields map[string]any) error {
 	d := json.NewDecoder(body)
 	if tok, err := d.Token(); err != nil || tok != json.Delim('{') {
-		return in, task.ErrInvalid
+		return task.ErrInvalid
 	}
 	for d.More() {
 		key, err := d.Token()
 		name, ok := key.(string)
 		if err != nil || !ok || fields[name] == nil {
-			return in, task.ErrInvalid
+			return task.ErrInvalid
 		}
 		var raw json.RawMessage
 		if d.Decode(&raw) != nil || string(raw) == "null" || json.Unmarshal(raw, fields[name]) != nil {
-			return in, task.ErrInvalid
+			return task.ErrInvalid
 		}
 		delete(fields, name)
 	}
-	if tok, err := d.Token(); err != nil || tok != json.Delim('}') || repeat == nil {
-		return in, task.ErrInvalid
+	if tok, err := d.Token(); err != nil || tok != json.Delim('}') {
+		return task.ErrInvalid
 	}
 	if _, err := d.Token(); err != io.EOF {
-		return in, task.ErrInvalid
+		return task.ErrInvalid
 	}
-	in.Repeat = *repeat
-	return in, nil
+	return nil
 }
 
 type session struct {

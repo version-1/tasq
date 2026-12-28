@@ -9,7 +9,9 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"time"
 
+	"github.com/version-1/tasq/internal/agent/schedule"
 	"github.com/version-1/tasq/internal/agent/store"
 	"github.com/version-1/tasq/internal/agent/task"
 )
@@ -27,6 +29,8 @@ type Queue interface {
 type CancelRunning func(ctx context.Context, project, task, run int64) (store.Run, error)
 
 type server struct {
+	now          func() time.Time
+	location     *time.Location
 	projects     ProjectLookup
 	listProjects ProjectList
 	tasks        *task.Service
@@ -35,8 +39,11 @@ type server struct {
 	cancel       CancelRunning
 }
 
-func New(projects ProjectLookup, listProjects ProjectList, tasks *task.Service, db *store.Store, queue Queue, cancel CancelRunning) http.Handler {
-	s := server{projects, listProjects, tasks, db, queue, cancel}
+func New(projects ProjectLookup, listProjects ProjectList, db *store.Store, now func() time.Time, location *time.Location, queue Queue, cancel CancelRunning) http.Handler {
+	s := server{
+		now: now, location: location, projects: projects, listProjects: listProjects,
+		tasks: task.New(db, now, location), db: db, queue: queue, cancel: cancel,
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/projects", s.handle(200, s.projectsIndex))
 	mux.HandleFunc("GET /api/v1/tasks", s.handle(200, s.tasksIndex))
@@ -44,6 +51,7 @@ func New(projects ProjectLookup, listProjects ProjectList, tasks *task.Service, 
 	const item = collection + "/{task_id}"
 	const runs = item + "/runs"
 	const run = runs + "/{run_id}"
+	mux.HandleFunc("POST "+collection+"/schedule-preview", s.handle(200, s.preview))
 	mux.HandleFunc("GET "+collection, s.handle(200, s.listTasks))
 	mux.HandleFunc("POST "+collection, s.handle(201, s.create))
 	mux.HandleFunc("GET "+item, s.handle(200, s.get))
@@ -117,6 +125,8 @@ func writeError(w http.ResponseWriter, err error) {
 	}{
 		{errTracker, 502, "tracker_unavailable", "Cannot verify Tracker projects."},
 		{errOwner, 409, "unknown_project", "Task owner missing from Tracker projects."},
+		{schedule.ErrStartedAt, 400, "invalid_started_at", schedule.ErrStartedAt.Error()},
+		{errCron, 400, "invalid_cron_formula", "Invalid or unreachable cron_formula for repeat."},
 		{task.ErrInvalid, 400, "invalid_input", "Invalid identifier or body or schedule."},
 		{sql.ErrNoRows, 404, "not_found", "Resource missing or outside the parent scope."},
 		{store.ErrBusy, 409, "agent_busy", "Run already queued or running."},
