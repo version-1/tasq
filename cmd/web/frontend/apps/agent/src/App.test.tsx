@@ -246,23 +246,31 @@ it("clears selections on search, state and project changes and skips empty selec
   expect(screen.getByText("No matching tasks.")).toBeVisible();
 });
 
-it("keeps successes after refresh and reloads only failed tasks with their latest fields", async () => {
-  const { errors, reads, writes, state } = serveUpdates();
+it.each([
+  { label: "Enable", enabled: true },
+  { label: "Disable", enabled: false },
+])("$label keeps successes after refresh and retries only failed tasks with their latest fields", async ({ label, enabled }) => {
+  const { errors, reads, writes, state, rows } = serveUpdates();
+  for (const row of rows) {
+    if (row.project.id === 1) row.enabled = !enabled;
+  }
   errors.set(13, 409);
   openPage("/?project=1");
   await userEvent.click(await selectAll());
-  await userEvent.click(action("Disable"));
+  await userEvent.click(action(label));
   expect(await screen.findByText("Succeeded 1 · Failed 1")).toBeVisible();
   expect(screen.getByText(/Audit #13.*task changed/)).toBeVisible();
-  expect(screen.getByLabelText("Enabled alpha / Report #11")).not.toBeChecked();
-  expect(screen.getByLabelText("Enabled alpha / Audit #13")).toBeChecked();
+  expect(screen.getByLabelText<HTMLInputElement>("Enabled alpha / Report #11").checked).toBe(enabled);
+  expect(screen.getByLabelText<HTMLInputElement>("Enabled alpha / Audit #13").checked).toBe(!enabled);
+  expect(writes.map(item => item.id).sort()).toEqual([11, 13]);
   errors.clear();
   state.instruction = "edited since failure";
   await userEvent.click(action(/Retry visible failures/));
   expect(await screen.findByText("Succeeded 2 · Failed 0")).toBeVisible();
   expect(reads.sort()).toEqual([11, 13, 13]);
+  expect(writes.map(item => item.id).sort()).toEqual([11, 13, 13]);
   expect(writes.at(-1)).toEqual({ id: 13, fields: expect.objectContaining({
-    instruction: state.instruction, enabled: false,
+    instruction: state.instruction, enabled,
   }) });
   expect(screen.queryByText(/Retry visible/)).toBeNull();
 });
