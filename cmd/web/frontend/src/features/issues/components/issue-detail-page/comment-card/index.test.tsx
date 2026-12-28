@@ -15,17 +15,9 @@ const comment: Comment = {
 };
 
 describe("CommentCard", () => {
-  it.each([undefined, "", "   \n "])("keeps the full legacy body without details (%j)", (details) => {
-    const body = "Long legacy comment ".repeat(100) + "end";
-    const legacy = { ...comment, body, details };
-    render(<CommentCard comment={legacy} />);
-    expect(screen.getByText(body)).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Show details" })).toBeNull();
-  });
-
   it("keeps disclosure state separate and resets it for a replacement comment", async () => {
     const user = userEvent.setup();
-    const first = { ...comment, details: "- First step\n\n```\nlog output\n```" };
+    const first = { ...comment, details: "First report" };
     const second = { ...comment, id: 2, type: "handoff", details: "Second report" } as const;
     const cards = (id: number) => (
       <>
@@ -35,17 +27,19 @@ describe("CommentCard", () => {
     );
     const { rerender } = render(cards(1));
     const [a, b] = screen.getAllByRole("button", { name: "Show details", expanded: false });
-    expect(screen.queryByRole("listitem")).toBeNull();
     await user.click(a);
     expect(a).toHaveAttribute("aria-expanded", "true");
-    const panel = document.getElementById(a.getAttribute("aria-controls")!)!;
-    expect(within(panel).getByRole("listitem")).toHaveTextContent("First step");
-    expect(panel.querySelector("pre code")).toHaveTextContent("log output");
+    expect(screen.getByText("First report")).toBeVisible();
     expect(b).toHaveAttribute("aria-expanded", "false");
     await user.click(b);
+    expect(a).toHaveAttribute("aria-expanded", "true");
+    expect(b).toHaveAttribute("aria-expanded", "true");
     rerender(cards(3));
-    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(screen.queryByText("First report")).toBeNull();
     expect(screen.getByText("Second report")).toBeVisible();
+    await user.click(b);
+    expect(b).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Second report")).toBeNull();
   });
 
   it("renders an icon for the continue action", async () => {

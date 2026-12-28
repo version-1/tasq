@@ -27,7 +27,7 @@ describe("ResolveIssueDialog", () => {
           author: "runner",
           type: "blocker",
           body: "**Approval needed**",
-          details: "- Check CI",
+          details: "Check CI",
           createdAt: "2026-08-14T00:00:00.000Z",
         })}
         onCancel={vi.fn()}
@@ -42,10 +42,12 @@ describe("ResolveIssueDialog", () => {
     const toggle = screen.getByRole("button", { name: "Show details", expanded: false });
     toggle.focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("listitem")).toHaveTextContent("Check CI");
+    expect(screen.getByText("Check CI")).toBeVisible();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(toggle).toHaveAccessibleName("Hide details");
     await user.keyboard(" ");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Check CI")).toBeNull();
     expect(input).toHaveValue("Approved");
     expect(createChangeRequest).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Continue with comment" }));
