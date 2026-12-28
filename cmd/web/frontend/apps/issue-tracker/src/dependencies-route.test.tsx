@@ -7,7 +7,7 @@ import { App } from "./App";
 import { i18n } from "@/lib/i18n";
 import { handlers } from "@/mocks/handlers";
 
-vi.mock("@/components/layout/use-theme", () => ({ useTheme: () => ({ isDark: false, setIsDark: vi.fn() }) }));
+vi.mock("@tasq/ui/use-theme", () => ({ useTheme: () => ({ isDark: false, setIsDark: vi.fn() }) }));
 vi.mock("@/features/dashboard/components/dependencies/Canvas", () => ({
   Canvas: ({ tasks }: { tasks: { projectKey: string }[] }) => (
     <output>{[...new Set(tasks.map((issue) => issue.projectKey))].sort().join(",")}</output>
@@ -22,6 +22,7 @@ afterEach(() => localStorage.removeItem("tasq.dashboard.dependencies"));
 describe("dependency routes", () => {
   it.each([
     ["/projects/tasq/dependencies", "tasq"],
+    ["/projects/tasq/Dependencies", "tasq"],
     ["/projects/agent-docs/dependencies", "agent-docs"],
     ["/dashboard/dependencies", "agent-docs,some-project,tasq"],
   ])("passes the scoped issues to %s", async (path, projects) => {
@@ -34,6 +35,6 @@ describe("dependency routes", () => {
 
     expect(await screen.findByText(projects, { selector: "output" })).toBeInTheDocument();
     expect(Boolean(screen.queryByRole("combobox", { name: i18n.t("graph.projects") }))).toBe(path.startsWith("/dashboard/"));
-    expect(document.querySelector(`a[href="${path}"]`)).toBeInTheDocument();
+    expect(document.querySelector(`a[href="${path.toLowerCase()}"]`)).toBeInTheDocument();
   });
 });
