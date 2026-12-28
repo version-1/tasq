@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 )
 
 type Event struct {
@@ -151,14 +150,14 @@ func (p *process) turn(ctx context.Context, thread string, r RunRequest) (string
 				}
 			case "error":
 				if !n.WillRetry && n.Error != nil {
-					return "", errors.New(n.Error.Message)
+					return "", providerError(n.Error.Message)
 				}
 			case "turn/completed":
 				if n.Turn.Error != nil {
-					return "", errors.New(n.Turn.Error.Message)
+					return "", providerError(n.Turn.Error.Message)
 				}
 				if n.Turn.Status != "completed" {
-					return "", fmt.Errorf("turn ended with status %q", n.Turn.Status)
+					return "", errors.New("Codex turn did not complete")
 				}
 				if answer == "" {
 					return "", errors.New("turn completed without a final answer")

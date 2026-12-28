@@ -27,7 +27,8 @@ func TestRealIsolation(t *testing.T) {
 	if !*realIsolation {
 		t.Skip("requires Codex 0.179.0+, tqdev and loopback")
 	}
-	home := t.TempDir()
+	home, workDir := t.TempDir(), t.TempDir()
+	t.Setenv("CODEX_HOME", home)
 	var reads, other, requests atomic.Int32
 	tracker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" || r.URL.Path != "/api/v1/projects" {
@@ -51,13 +52,17 @@ func TestRealIsolation(t *testing.T) {
 			return
 		}
 		var body struct {
-			Tools []struct{ Name, Type string }
-			Input json.RawMessage
+			Tools        []struct{ Name, Type string }
+			Input        json.RawMessage
+			Instructions string
 		}
 		if json.NewDecoder(r.Body).Decode(&body) != nil || len(body.Tools) != 1 || body.Tools[0].Name != "tq" || body.Tools[0].Type != "function" {
 			t.Errorf("unexpected catalog %+v", body.Tools)
 			http.Error(w, "catalog", 400)
 			return
+		}
+		if strings.Contains(body.Instructions+string(body.Input), "personal-marker") {
+			t.Error("inherited personal instructions")
 		}
 		n := requests.Add(1)
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -91,20 +96,24 @@ func TestRealIsolation(t *testing.T) {
 				own, foreign = foreign, own
 			}
 			if strings.Count(input, "unsupported call:") != 8 || !strings.Contains(input, own) || strings.Contains(input, foreign) || strings.Contains(input, "secret-content") {
-				t.Errorf("unexpected tool results %s", input)
+				t.Error("unexpected tool results")
 			}
 			event("response.output_item.done", object{"item": object{"type": "message", "role": "assistant", "content": []object{{"type": "output_text", "text": "done"}}}})
 		}
 		event("response.completed", object{"response": object{"id": fmt.Sprint(n), "status": "completed"}})
 	}))
 	defer model.Close()
-	config := fmt.Sprintf("model_provider='local_test'\nmodel='gpt-5'\n[model_providers.local_test]\nname='local_test'\nbase_url='%s/v1'\nwire_api='responses'\n", model.URL)
-	for name, content := range map[string]string{"config.toml": config, "secret": "secret-content"} {
+	config := fmt.Sprintf("developer_instructions='personal-marker'\nmodel_provider='local_test'\nmodel='gpt-5'\n[model_providers.local_test]\nname='local_test'\nbase_url='%s/v1'\nwire_api='responses'\n", model.URL)
+	config += "[mcp_servers.probe]\nurl='" + tracker.URL + "/probe'\n"
+	for name, content := range map[string]string{"config.toml": config, "AGENTS.md": "personal-marker"} {
 		if err := os.WriteFile(filepath.Join(home, name), []byte(content), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	c := New(10*time.Second, home)
+	if err := os.WriteFile(filepath.Join(workDir, "secret"), []byte("secret-content"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	c := New(10*time.Second, workDir)
 	defer c.Close()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
@@ -127,7 +136,7 @@ func TestRealIsolation(t *testing.T) {
 		t.Fatalf("reads=%d other=%d requests=%d", reads.Load(), other.Load(), requests.Load())
 	}
 	for _, name := range []string{"escaped", ".git"} {
-		if _, err := os.Stat(filepath.Join(home, name)); !os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(workDir, name)); !os.IsNotExist(err) {
 			t.Errorf("unexpected %s: %v", name, err)
 		}
 	}

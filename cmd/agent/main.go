@@ -80,11 +80,11 @@ func run(ctx context.Context, cfg config.Agent) error {
 		return fmt.Errorf("open agent database: %w", err)
 	}
 	defer db.Close()
-	codexHome := filepath.Join(config.SystemDir(home), "agent-codex")
-	if err := os.MkdirAll(codexHome, 0700); err != nil {
+	codexWorkDir := filepath.Join(config.SystemDir(home), "agent-codex")
+	if err := os.MkdirAll(codexWorkDir, 0700); err != nil {
 		return err
 	}
-	client := codex.New(0, codexHome)
+	client := codex.New(0, codexWorkDir)
 	defer client.Close()
 	rc := runtime.Config{
 		Limit: cfg.Limit, Timeout: cfg.Timeout, Model: cfg.Model, ReasoningEffort: cfg.ReasoningEffort,

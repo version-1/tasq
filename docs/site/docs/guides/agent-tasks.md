@@ -104,9 +104,12 @@ Consumed one-shots stay consumed. Check history before requesting another manual
   does not configure a running Web server.
 - **Missing task or conflict**. Check both origins, the project key and IDs.
   Refresh before retrying. Wait for an active run to finish or cancel it before resetting.
-- **Failed run**. Inspect `tqdev logs agent` and the run error. Agent uses
-  `system/agent-codex` under the selected home. Check Codex availability and authentication
-  there. For `cannot verify isolated Codex thread`, check the field named in the error.
+- **Failed run**. Inspect `tqdev logs agent` and the run error. Run `codex login status`
+  as the user who starts Agent, with the same `CODEX_HOME` (default `~/.codex`).
+  Agent uses that login. No separate login or credential copy is needed.
+  Restart Agent after changing its environment. If the model is unsupported,
+  select one available to your account.
+  For `cannot verify isolated Codex thread`, check the field named in the error.
   For `cliVersion`, compare the detected version with `codex --version` in the Agent
   environment. Codex CLI 0.179.0 or later is required. If the version is missing or
   invalid, check which app-server the Agent starts. For other fields, verify the

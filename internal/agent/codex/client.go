@@ -4,6 +4,7 @@ package codex
 import (
 	"context"
 	"errors"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"sync"
@@ -29,17 +30,27 @@ type Client struct {
 
 // New starts the command lazily. The timeout bounds individual RPCs.
 // Use the Run context for the whole turn's deadline.
-func New(timeout time.Duration, home string) *Client {
+func New(timeout time.Duration, workDir string) *Client {
 	if timeout <= 0 {
 		timeout = 30 * time.Second
 	}
 	return &Client{timeout: timeout, busy: make(map[int64]bool), command: func() *exec.Cmd {
-		if !filepath.IsAbs(home) {
+		home, err := os.UserHomeDir()
+		if err != nil || !filepath.IsAbs(home) || !filepath.IsAbs(workDir) {
+			return nil
+		}
+		codexHome := os.Getenv("CODEX_HOME")
+		if codexHome == "" {
+			codexHome = filepath.Join(home, ".codex")
+		}
+		// Resolve relative paths before changing the child working directory.
+		codexHome, err = filepath.Abs(codexHome)
+		if err != nil {
 			return nil
 		}
 		cmd := exec.Command("codex", "app-server")
-		cmd.Dir = home
-		cmd.Env = []string{"CODEX_HOME=" + home, "HOME=" + home}
+		cmd.Dir = workDir
+		cmd.Env = []string{"CODEX_HOME=" + codexHome, "HOME=" + home}
 		return cmd
 	}}
 }
