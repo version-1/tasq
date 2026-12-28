@@ -204,7 +204,7 @@ func TestServer(t *testing.T) {
 				os.Exit(4)
 			case "failed":
 				f.accept()
-				f.event("turn/completed", object{"turn": object{"id": f.id, "status": "failed", "error": object{"message": "failed turn"}}})
+				f.event("turn/completed", object{"turn": object{"id": f.id, "status": "failed", "error": object{"message": "401 Unauthorized: Bearer secret-token"}}})
 			default:
 				f.accept()
 				stale := f

@@ -16,8 +16,8 @@ arguments, files, endpoint overrides, deletion or configuration changes.
 ## Running the service
 
 For development, use the same `TQ_HOME` for migration and startup. Put
-`codex` on PATH and provision the trusted provider configuration and credentials
-in `$TQ_HOME/system/agent-codex`. Use the directory containing `tqdev` below.
+`codex` on PATH and check `codex login status` as the user starting Agent.
+Use the directory containing `tqdev` below.
 
 ```sh
 tqdev migrate agent
@@ -166,10 +166,13 @@ and release its slot once. Ignore late events. No automatic retry.
 ## Shared Codex process
 
 Use one `internal/agent/codex.Client` per service. Give `New` an absolute,
-service-owned directory with trusted provider configuration and credentials.
-It becomes the working directory, HOME and CODEX_HOME. No other environment
-variables are forwarded. Keep project checkouts and user configuration out
-of this directory. The service trusts the installed Codex binary and its
+service-owned working directory (`$TQ_HOME/system/agent-codex`) outside project
+checkouts. The app-server receives only the caller's `HOME` and `CODEX_HOME`.
+Resolve relative paths before changing directories and default an empty or
+unset `CODEX_HOME` to `$HOME/.codex`. This shares the normal Codex login and
+trusted provider configuration. Do not copy credentials into the working
+directory. Keep raw provider errors out of Run history and logs.
+The service trusts the installed Codex binary and its
 stdio metadata. The restrictions below apply to model actions. Codex itself
 still needs provider access and local state.
 

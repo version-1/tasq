@@ -9,6 +9,7 @@ import (
 	"io"
 	"os/exec"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -182,7 +183,7 @@ func (p *process) call(ctx context.Context, method string, params any, result an
 		return ErrDisconnected
 	case reply := <-ch:
 		if reply.Error != nil {
-			return fmt.Errorf("%s: %s", method, reply.Error.Message)
+			return fmt.Errorf("%s: %w", method, providerError(reply.Error.Message))
 		}
 		if len(reply.Result) == 0 {
 			return fmt.Errorf("%s: missing result", method)
@@ -191,5 +192,17 @@ func (p *process) call(ctx context.Context, method string, params any, result an
 			return json.Unmarshal(reply.Result, result)
 		}
 		return nil
+	}
+}
+
+// Provider diagnostics may contain credentials and Run errors are persisted.
+func providerError(message string) error {
+	switch {
+	case strings.Contains(message, "401 Unauthorized"):
+		return errors.New("Codex authentication failed (401)")
+	case strings.Contains(message, "not supported") && strings.Contains(message, "model"):
+		return errors.New("Codex model not supported")
+	default:
+		return errors.New("Codex request failed")
 	}
 }

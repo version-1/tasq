@@ -225,7 +225,7 @@ func TestFailures(t *testing.T) {
 		t.Fatal(err, log())
 	}
 	_, err = c.Run(ctx, RunRequest{Tools: executor(1), AgentID: 1, Instruction: "failed"})
-	if err == nil || err.Error() != "failed turn" {
+	if err == nil || err.Error() != "Codex authentication failed (401)" {
 		t.Fatal(err)
 	}
 }
@@ -277,5 +277,43 @@ func TestFailClosed(t *testing.T) {
 				t.Fatal(err, log())
 			}
 		})
+	}
+}
+
+func TestCommandEnvironment(t *testing.T) {
+	home, workDir, custom := t.TempDir(), t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("UNRELATED_SECRET", "private")
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ setting, want string }{
+		{"", filepath.Join(home, ".codex")}, {custom, custom}, {"relative", filepath.Join(cwd, "relative")},
+	} {
+		t.Setenv("CODEX_HOME", tc.setting)
+		if tc.setting == "" {
+			if err := os.Unsetenv("CODEX_HOME"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		cmd := New(time.Second, workDir).command()
+		if cmd.Dir != workDir || len(cmd.Env) != 2 || cmd.Env[0] != "CODEX_HOME="+tc.want || cmd.Env[1] != "HOME="+home {
+			t.Error("unexpected Codex working directory or environment")
+		}
+	}
+}
+
+func TestCommandWithoutHome(t *testing.T) {
+	t.Setenv("HOME", "")
+	custom := t.TempDir()
+	t.Setenv("CODEX_HOME", custom)
+	c := New(time.Second, t.TempDir())
+	if cmd := c.command(); cmd == nil || len(cmd.Env) != 1 || cmd.Env[0] != "CODEX_HOME="+custom {
+		t.Fatal("explicit CODEX_HOME should work without HOME")
+	}
+	t.Setenv("CODEX_HOME", "")
+	if c.command() != nil {
+		t.Fatal("missing both homes must fail closed")
 	}
 }
