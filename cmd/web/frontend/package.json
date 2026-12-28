@@ -31,10 +31,10 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @tasq/issue-tracker",
-    "dev:mock": "npm run dev:mock -w @tasq/issue-tracker",
-    "build": "npm run build -w @tasq/issue-tracker",
-    "generate:api": "npm run generate:api -w @tasq/issue-tracker",
+    "dev": "npm run dev -w @tasq/issue-tracker --",
+    "dev:mock": "npm run dev:mock -w @tasq/issue-tracker --",
+    "build": "npm run build -w @tasq/issue-tracker --",
+    "generate:api": "npm run generate:api -w @tasq/issue-tracker --",
     "storybook": "storybook dev -p 6006 --host 0.0.0.0",
     "test": "npm test --workspaces",
     "typecheck": "npm run typecheck --workspaces",
