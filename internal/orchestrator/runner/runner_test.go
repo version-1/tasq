@@ -586,7 +586,8 @@ func TestRenderPromptInjectsTaskWorkPromptByDefault(t *testing.T) {
 		"Do not call the issue tracker API directly with `curl`, `wget`, or a custom HTTP script.",
 		"does not apply to other services or local endpoint verification",
 		"Before requesting approval for a command execution or file change",
-		"issue\x27s language", "short cause in `--body`", "Markdown `--details`",
+		"issue's language", "short cause in `--body`", "Markdown `--details`",
+		approvalRequestGuidance + "\n- " + blockerGuidance + "\n- If you create or update a pull request",
 		"the command and working directory or the file paths",
 		"why approval is required, and the expected effect",
 		"Do not send a null, empty, or vague reason",
@@ -600,6 +601,9 @@ func TestRenderPromptInjectsTaskWorkPromptByDefault(t *testing.T) {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("prompt missing contract wording %q: %q", want, prompt)
 		}
+	}
+	if count := strings.Count(prompt, blockerGuidance); count != 1 {
+		t.Fatalf("initial blocker guidance count = %d, want 1", count)
 	}
 	artifactIndex := strings.Index(prompt, "tq artifact set 7 --type pull_request <pr-url>")
 	handoffIndex := strings.Index(prompt, "tq comment add 7 --author codex --type handoff")
@@ -708,7 +712,7 @@ func TestContinuationGuidanceIncludesChangeRequests(t *testing.T) {
 		"leave a blocker comment and do not move to `review` if it remains unresolved",
 		"Otherwise, artifact registration is not required.",
 		"Before requesting approval for a command execution or file change",
-		"issue\x27s language", "short cause in `--body`", "Markdown `--details`",
+		approvalRequestGuidance + " " + blockerGuidance + " If this continuation creates or updates a pull request",
 		"the command and working directory or the file paths",
 		"why approval is required, and the expected effect",
 		"Do not send a null, empty, or vague reason",
@@ -723,6 +727,9 @@ func TestContinuationGuidanceIncludesChangeRequests(t *testing.T) {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("prompt missing %q: %q", want, prompt)
 		}
+	}
+	if count := strings.Count(prompt, blockerGuidance); count != 1 {
+		t.Fatalf("continuation blocker guidance count = %d, want 1", count)
 	}
 	if strings.Index(prompt, "If this continuation creates or updates a pull request") > strings.Index(prompt, "Change requests assigned to this continuation:") {
 		t.Fatalf("change-request guidance moved before continuation reminder: %q", prompt)
