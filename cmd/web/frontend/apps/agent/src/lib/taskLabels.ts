@@ -1,5 +1,6 @@
 export const taskLabels = {
   ja: {
+    discard: "編集を破棄して最新の設定を表示",
     settings: "設定", missing: "このプロジェクトにタスクが見つかりません。", saved: "保存しました。",
     title: "Agent タスク",
     run: "保存済みの内容で実行",
@@ -53,6 +54,7 @@ export const taskLabels = {
     running: "実行中",
   },
   en: {
+    discard: "Discard edits and load latest settings",
     settings: "Settings", missing: "Task not found in this project.", saved: "Saved.",
     title: "Agent tasks",
     run: "Run saved task",

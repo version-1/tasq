@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { loadOverview } from "../../lib/overview";
 
 type Overview = Awaited<ReturnType<typeof loadOverview>>;
@@ -30,5 +30,6 @@ export function useOverview(detail: boolean) {
     setAttempt(value => value + 1);
   }
 
-  return { result: !detail && dirty ? "loading" as const : result, retry, invalidate: () => setDirty(true) };
+  const invalidate = useCallback(() => setDirty(true), []);
+  return { result: !detail && dirty ? "loading" as const : result, retry, invalidate };
 }

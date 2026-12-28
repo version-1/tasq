@@ -168,6 +168,25 @@ it("recovers from a failed history request", async () => {
   expect(await screen.findByText(/#55/)).toBeVisible();
 });
 
+it.each([false, true])("handles changed schedules with dirty=%s and updates the list", async dirty => {
+  open();
+  const name = await screen.findByLabelText("Name");
+  if (dirty) await userEvent.type(name, " draft");
+  task = { ...initial, repeat: true, cron_formula: "0 9 * * 1" };
+  await history();
+  await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+  if (dirty) {
+    expect(button("Save")).toBeDisabled();
+    expect(screen.getByLabelText("Name")).toHaveValue("Report draft");
+    await userEvent.click(button("Discard edits and load latest settings"));
+  }
+  expect(screen.getByLabelText("Repeat")).toBeChecked();
+  expect(screen.getByLabelText(/Cron/)).toHaveValue("0 9 * * 1");
+  await userEvent.click(screen.getByRole("link", { name: "Agent tasks" }));
+  await screen.findByRole("searchbox");
+  expect(request.mock.calls.filter(([endpoint]) => endpoint === "/api/v1/tasks")).toHaveLength(2);
+});
+
 it("prevents another run while the updated task is loading", async () => {
   open();
   await history();
