@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -9,6 +10,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"os"
@@ -53,7 +55,8 @@ func check(t *testing.T, err error) {
 }
 
 func TestAppServer(t *testing.T) {
-	if os.Getenv("FAKE_CODEX") != "1" {
+	mode := os.Getenv("FAKE_CODEX")
+	if mode != "success" && mode != "auth" && mode != "model" {
 		return
 	}
 	check(t, os.WriteFile("pid", []byte(strconv.Itoa(os.Getpid())), 0600))
@@ -74,6 +77,23 @@ func TestAppServer(t *testing.T) {
 		case "turn/start":
 			if r.Params.Model != "test-model" || r.Params.Effort != "high" {
 				os.Exit(2)
+			}
+			if mode != "success" {
+				data, err := os.ReadFile(filepath.Join(os.Getenv("CODEX_HOME"), "auth.json"))
+				check(t, err)
+				var auth struct{ Token string }
+				check(t, json.Unmarshal(data, &auth))
+				if auth.Token != dummyToken {
+					os.Exit(4)
+				}
+				fmt.Fprintln(os.Stderr, "Bearer", auth.Token)
+				if mode == "model" {
+					fmt.Printf(`{"id":%d,"error":{"code":-32602,"message":"model is not supported for this account: Bearer %s"}}`+"\n", r.ID, auth.Token)
+				} else {
+					fmt.Printf(`{"id":%d,"result":{"turn":{"id":"turn"}}}`+"\n", r.ID)
+					fmt.Printf(`{"method":"turn/completed","params":{"threadId":"th","turn":{"id":"turn","status":"failed","error":{"message":"401 Unauthorized: Bearer %s"}}}}`+"\n", auth.Token)
+				}
+				continue
 			}
 			fmt.Printf(`{"id":%d,"result":{"turn":{"id":"turn"}}}`+"\n", r.ID)
 			fmt.Println(`{"method":"item/completed","params":{"threadId":"th","turnId":"turn","item":{"type":"agentMessage","phase":"final_answer","text":"done"}}}`)
@@ -128,7 +148,17 @@ func request(t *testing.T, method, url, body string, status int) string {
 	return string(data)
 }
 
-func TestService(t *testing.T) {
+const dummyToken = "agent-test-secret-178"
+
+func serviceConfig(t *testing.T, mode string) (string, config.Agent, net.Listener) {
+	t.Helper()
+	userHome := t.TempDir()
+	t.Setenv("HOME", userHome)
+	codexHome := filepath.Join(userHome, ".codex")
+	t.Setenv("CODEX_HOME", codexHome)
+	check(t, os.Mkdir(codexHome, 0700))
+	check(t, os.WriteFile(filepath.Join(codexHome, "auth.json"), []byte(`{"token":"`+dummyToken+`"}`), 0600))
+
 	t.Setenv("TQ_HOME", t.TempDir())
 	home, err := config.EnsureHome()
 	check(t, err)
@@ -137,26 +167,27 @@ func TestService(t *testing.T) {
 	exe, err := os.Executable()
 	check(t, err)
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	check(t, os.WriteFile(filepath.Join(bin, "codex"), []byte("#!/bin/sh\nexport FAKE_CODEX=1\nexec \""+exe+"\" -test.run=^TestAppServer$\n"), 0700))
+	check(t, os.WriteFile(filepath.Join(bin, "codex"), []byte("#!/bin/sh\nexport FAKE_CODEX="+mode+"\nexec \""+exe+"\" -test.run=^TestAppServer$\n"), 0700))
 	l := listen(t)
 	cfg := config.Agent{Addr: l.Addr().String(), TrackerURL: "http://127.0.0.1:1234", BinDir: bin, Limit: 1, Timeout: 5 * time.Second, Model: "test-model", ReasoningEffort: "high"}
+	return home, cfg, l
+}
+
+func startService(t *testing.T, cfg config.Agent) func() {
+	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	if err := run(ctx, cfg); !errors.Is(err, syscall.EADDRINUSE) {
-		t.Fatalf("occupied: %v", err)
-	}
-	check(t, l.Close())
 	done := make(chan error, 1)
 	go func() { done <- run(ctx, cfg); close(done) }()
-	t.Cleanup(func() {
+	stop := func() {
 		cancel()
 		select {
 		case err := <-done:
 			check(t, err)
 		case <-time.After(5 * time.Second):
-			t.Error("service did not stop")
+			t.Fatal("service did not stop")
 		}
-	})
+	}
+	t.Cleanup(stop)
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		// The listener is reserved before recovery and state publication.
@@ -174,6 +205,27 @@ func TestService(t *testing.T) {
 			t.Fatal("startup timeout")
 		}
 	}
+	return stop
+}
+
+func installTrackerStub(t *testing.T, bin string) {
+	t.Helper()
+	name, err := config.TasqCommand()
+	check(t, err)
+	check(t, os.WriteFile(filepath.Join(bin, name), []byte(`#!/bin/sh
+[ "$*" = "--api-url=http://127.0.0.1:1234 --output=json project list" ] || exit 1
+echo '[{"id":1,"key":"demo"}]'
+`), 0700))
+}
+
+func TestService(t *testing.T) {
+	home, cfg, l := serviceConfig(t, "success")
+	ctx := t.Context()
+	if err := run(ctx, cfg); !errors.Is(err, syscall.EADDRINUSE) {
+		t.Fatalf("occupied: %v", err)
+	}
+	check(t, l.Close())
+	stop := startService(t, cfg)
 	state, err := config.ReadState()
 	check(t, err)
 	if state.Agent == nil || state.Agent.Addr != cfg.Addr || state.Agent.PID != os.Getpid() || state.Agent.DB != config.AgentDBPath(home) {
@@ -187,12 +239,7 @@ func TestService(t *testing.T) {
 	base := origin + "/api/v1/projects/1/tasks"
 	const task = `{"name":"test","instruction":"hello","repeat":false}`
 	request(t, "POST", base, task, 500)
-	name, err := config.TasqCommand()
-	check(t, err)
-	check(t, os.WriteFile(filepath.Join(bin, name), []byte(`#!/bin/sh
-[ "$*" = "--api-url=http://127.0.0.1:1234 --output=json project list" ] || exit 1
-echo '[{"id":1,"key":"demo"}]'
-`), 0700))
+	installTrackerStub(t, cfg.BinDir)
 	request(t, "GET", strings.Replace(base, "/1/", "/2/", 1), "", 404)
 	history := request(t, "GET", base+"/1/runs", "", 200)
 	if !strings.Contains(history, `"status":"interrupted"`) || !strings.Contains(history, `"status":"skipped"`) {
@@ -209,7 +256,7 @@ echo '[{"id":1,"key":"demo"}]'
 	if !strings.Contains(created, `"id":2,`) {
 		t.Fatal(created)
 	}
-	deadline = time.Now().Add(6 * time.Second)
+	deadline := time.Now().Add(6 * time.Second)
 	for {
 		history = request(t, "GET", base+"/2/runs", "", 200)
 		if strings.Contains(history, `"status":"succeeded"`) && strings.Contains(history, `"final_answer":"done"`) {
@@ -225,13 +272,7 @@ echo '[{"id":1,"key":"demo"}]'
 	pid, err := strconv.Atoi(string(data))
 	check(t, err)
 	check(t, syscall.Kill(pid, 0))
-	cancel()
-	select {
-	case err := <-done:
-		check(t, err)
-	case <-time.After(5 * time.Second):
-		t.Fatal("shutdown timeout")
-	}
+	stop()
 	state, err = config.ReadState()
 	check(t, err)
 	if state.Agent != nil {
@@ -239,5 +280,86 @@ echo '[{"id":1,"key":"demo"}]'
 	}
 	if err := syscall.Kill(pid, 0); !errors.Is(err, syscall.ESRCH) {
 		t.Fatalf("child still alive: %v", err)
+	}
+}
+
+func TestServiceProviderFailures(t *testing.T) {
+	for _, tc := range []struct{ mode, want string }{
+		{"auth", "Codex authentication failed (401)"},
+		{"model", "turn/start: Codex model not supported"},
+	} {
+		t.Run(tc.mode, func(t *testing.T) {
+			home, cfg, l := serviceConfig(t, tc.mode)
+			installTrackerStub(t, cfg.BinDir)
+			logs, err := os.CreateTemp(t.TempDir(), "agent.log")
+			check(t, err)
+			previous, stderr := log.Writer(), os.Stderr
+			os.Stderr = logs
+			log.SetOutput(logs)
+			t.Cleanup(func() {
+				log.SetOutput(previous)
+				os.Stderr = stderr
+				check(t, logs.Close())
+			})
+			check(t, l.Close())
+			stop := startService(t, cfg)
+			base := "http://" + cfg.Addr + "/api/v1/projects/1/tasks"
+			created := request(t, "POST", base, `{"name":"test","instruction":"hello","repeat":false}`, 201)
+			var task struct{ ID int64 }
+			check(t, json.Unmarshal([]byte(created), &task))
+			verifyFailureHistory(t, fmt.Sprintf("%s/%d/runs", base, task.ID), tc.want)
+			stop()
+			output, err := os.ReadFile(logs.Name())
+			check(t, err)
+			if !bytes.Contains(output, []byte("agent listening")) {
+				t.Error("agent log capture failed")
+			}
+			if bytes.Contains(output, []byte(dummyToken)) {
+				t.Error("credential leaked in agent logs")
+			}
+			db, err := store.Open(t.Context(), config.AgentDBPath(home))
+			check(t, err)
+			defer db.Close()
+			runs, err := db.Runs(t.Context(), 1, task.ID)
+			check(t, err)
+			data, err := json.Marshal(runs)
+			check(t, err)
+			if bytes.Contains(data, []byte(dummyToken)) {
+				t.Fatal("credential leaked in stored run")
+			}
+			if len(runs) != 1 {
+				t.Fatalf("expected one persisted run, got %d", len(runs))
+			}
+			run := runs[0]
+			if run.Status != "failed" || run.FinishedAt == nil || run.FinalAnswer != nil || run.Error == nil || *run.Error != tc.want {
+				t.Fatalf("unexpected persisted run: %s", data)
+			}
+		})
+	}
+}
+
+func verifyFailureHistory(t *testing.T, url, want string) {
+	t.Helper()
+	deadline := time.Now().Add(6 * time.Second)
+	for {
+		history := request(t, "GET", url, "", 200)
+		if strings.Contains(history, dummyToken) {
+			t.Fatal("credential leaked in run history")
+		}
+		var runs []struct {
+			Status, Error string
+			FinishedAt    string `json:"finished_at"`
+		}
+		check(t, json.Unmarshal([]byte(history), &runs))
+		if len(runs) == 1 && runs[0].FinishedAt != "" {
+			if runs[0].Status != "failed" || runs[0].Error != want {
+				t.Fatalf("unexpected history: %s", history)
+			}
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("run did not finish: %s", history)
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
 }
