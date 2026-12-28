@@ -16,7 +16,7 @@ func (s *Store) DeleteProjectIssueData(ctx context.Context, issueIDs []int64) er
 	return s.deleteIssueData(ctx, issueIDs, false)
 }
 
-// DeleteConfirmedIssueData applies committed deletions. The exclusive
+// DeleteConfirmedIssueData applies committed legacy deletions. The exclusive
 // project lock excludes live workers, including when a crash left stale rows.
 func (s *Store) DeleteConfirmedIssueData(ctx context.Context, issueIDs []int64) error {
 	return s.deleteIssueData(ctx, issueIDs, true)

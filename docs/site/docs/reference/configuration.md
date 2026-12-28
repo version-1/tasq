@@ -48,7 +48,7 @@ max_concurrent_agents: 3
 | Field | Default | Description |
 | --- | ---: | --- |
 | `author` | `$USER` | Default comment author when `--author` and `TQ_AUTHOR` are not set. |
-| `max_concurrent_agents` | `10` | Legacy setting. Set concurrency with `tq project settings`. |
+| `max_concurrent_agents` | `10` | Legacy setting. Configure concurrency in the DB. |
 
 ## state.json
 
@@ -81,6 +81,6 @@ Running services write discovery metadata to `system/state.json`.
 | Value | Resolution |
 | --- | --- |
 | Issue-tracker API URL | `--api-url`, `TQ_API_URL`, `state.json`, `http://localhost:37651` |
-| Web UI URL | `tq web` reads the URL from the `web` entry in `state.json`. If the Web UI is stopped, `tq web` exits with an error. Run `tq service start` manually, then retry `tq web`. |
+| Web UI URL | `state.json` web entry, then `tq service start` if the Web UI is not running |
 | Comment author | `--author`, `TQ_AUTHOR`, `config.yaml author`, `$USER` |
-| Orchestrator concurrency | Global and project limits both apply. |
+| Orchestrator concurrency | Global and project limits in the DB |

@@ -101,7 +101,11 @@ workflow. Common examples include npm, pnpm, Go, Cargo, Gradle, Maven, Python
 package caches, and SDK-specific cache directories. Keep the paths narrow:
 grant the exact cache directory instead of the whole home directory.
 
-For a managed run, the Orchestrator grants access to the required Git metadata. Keep the original checkout and sibling worktrees outside the write scope.
+Tasq uses Git worktrees for agent work. When you add a project to Tasq, also
+allow writes to that project's root `.git` path. A worktree checkout can store
+its Git metadata as a file that points back to the root repository, and Codex
+may need write access to the root `.git` directory for branch, commit, stash,
+and worktree operations.
 
 ## 3. Allow Routine Local Commands
 

@@ -18,9 +18,12 @@ type Connection struct {
 	mu     sync.Mutex
 }
 
-func Start(ctx context.Context, command string, cwd string) (*Connection, error) {
+func Start(ctx context.Context, command string, cwd string, env ...string) (*Connection, error) {
 	cmd := exec.CommandContext(ctx, "bash", "-lc", command)
 	cmd.Dir = cwd
+	if len(env) > 0 {
+		cmd.Env = append(cmd.Environ(), env...)
+	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, fmt.Errorf("create stdin pipe: %w", err)

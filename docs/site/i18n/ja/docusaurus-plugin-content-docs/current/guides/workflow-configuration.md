@@ -9,9 +9,9 @@ sidebar_position: 1
 Managed Project の実行設定は項目ごとに組み込みの既定値、DB の全体設定、プロジェクト設定の順で適用します。次の実行から変更が反映されます。実行中のエージェントは開始時の設定を使います。
 
 ```sh
-tq project settings --global
-tq project settings --project demo
-tq project settings --project demo --patch '{"before_run":"./scripts/prepare","hook_timeout_ms":30000}'
+tqdev project settings --global
+tqdev project settings --project demo
+tqdev project settings --project demo --patch '{"before_run":"./scripts/prepare","hook_timeout_ms":30000}'
 ```
 
 `null` で上位の設定を継承し、空文字列で hook を無効にします。全体とプロジェクトの両方の同時実行数の上限が適用されます。
@@ -27,4 +27,4 @@ tq project settings --project demo --patch '{"before_run":"./scripts/prepare","h
 
 ## 旧設定
 
-`WORKFLOW.md` は自動生成、読み込み、同期の対象外です。登録時に `.gitignore` や `AGENTS.md` を変更しません。既存の `AGENTS.md` は引き続き利用できます。移行前の DB 設定は保持され、`tq workflow show --project demo` で確認できます。未移行のプロジェクトには実行を割り当てません。
+`WORKFLOW.md` は自動生成、読み込み、同期の対象外です。登録時に `.gitignore` や `AGENTS.md` を変更しません。既存の `AGENTS.md` は引き続き利用できます。移行前の DB 設定は保持され、`tqdev workflow show --project demo` で確認できます。未移行のプロジェクトには実行を割り当てません。

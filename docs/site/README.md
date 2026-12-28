@@ -90,7 +90,7 @@ For Docusaurus pages, keep the English source under `docs/site/docs/` and the Ja
 
 Use relative Markdown links such as `[Install](install.md)` between documents so Docusaurus resolves them within the same language and version. After rendering, `npm run build` checks links between generated documents for language and version changes and missing fragments.
 
-On `main`, edit the current v0.7.x pages under `docs/` and `i18n/ja/docusaurus-plugin-content-docs/current/`. On `develop`, these folders contain the Next guides, including unreleased features. Each branch serves its current pages at `/tasq/` and `/tasq/ja/`.
+On `main`, edit the current v0.6.x pages under `docs/` and `i18n/ja/docusaurus-plugin-content-docs/current/`. On `develop`, these folders contain the Next guides, including unreleased features. Each branch serves its current pages at `/tasq/` and `/tasq/ja/`.
 
 Both branches preserve v0.5.x from v0.5.3 and the v0.4.x archive. On `develop`, select v0.6.x for the stable guides copied from `main`. Version paths such as `0.5.x/` follow the locale prefix.
 

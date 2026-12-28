@@ -30,13 +30,31 @@ a matching `.down.sql` file.
 
 ## Commands
 
-Apply all pending migrations for local databases:
+### Agent
+
+Run `tq migrate agent` to apply `db/migrations/agent/` to
+`$TQ_HOME/system/data/agent.sqlite`. Check progress with `tq migrate agent status`.
+`tq migrate agent down` reverses the latest Agent migration. Reversing the
+initial migration deletes all Agent data. These commands leave both other
+databases untouched. See `db/schema/agent.sql` for the snapshot.
+
+Only the numeric Project ID crosses the service boundary. Task, Agent and
+Session share one primary key. A deferred foreign key requires all three
+records at commit. Enable foreign keys on every connection. The Session starts
+with a null thread ID. Deleting a Task cascades to its Agent, Session and Runs.
+Deletion also queues the bound thread ID for disposal in the same transaction.
+A partial unique index allows one queued or running Run per Task. Claiming a
+Run captures the instruction, so edits leave prior results intact.
+
+### Issue tracker
+
+Apply pending issue-tracker migrations:
 
 ```sh
 tq migrate
 ```
 
-Roll back one migration per local database:
+Roll back one issue-tracker migration:
 
 ```sh
 tq migrate down

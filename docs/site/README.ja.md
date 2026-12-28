@@ -90,7 +90,7 @@ Docusaurus page では、英語 source を `docs/site/docs/` に置き、日本�
 
 文書間のリンクには `[インストール](install.md)` のような相対 Markdown リンクを使います。Docusaurus が同じ言語・版の文書を参照できます。`npm run build` は HTML 生成後に文書間のリンクを検査し、言語や版の変化とフラグメントの欠落を検出します。
 
-`main` では `docs/` と `i18n/ja/docusaurus-plugin-content-docs/current/` に v0.7.x の日英ページを置きます。`develop` では同じ場所に未リリース機能を含む開発版のページを置きます。各ブランチの既定のページは `/tasq/` と `/tasq/ja/` で表示します。
+`main` では `docs/` と `i18n/ja/docusaurus-plugin-content-docs/current/` に v0.6.x の日英ページを置きます。`develop` では同じ場所に未リリース機能を含む開発版のページを置きます。各ブランチの既定のページは `/tasq/` と `/tasq/ja/` で表示します。
 
 どちらのブランチでも v0.5.3 時点の v0.5.x と従来の v0.4.x を選べます。`develop` で正式版を読むには、`main` から複製した v0.6.x を選択します。旧版のパスは言語別の接頭辞の後に `0.5.x/` などを追加します。
 

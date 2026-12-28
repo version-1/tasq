@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,11 +34,18 @@ func WritableRoots(ctx context.Context, path string) ([]string, error) {
 	}
 	for _, root := range roots {
 		real, err := filepath.EvalSymlinks(root)
-		if err != nil || real != root {
-			return nil, errPath
+		if err != nil {
+			return nil, fmt.Errorf("%w: resolve %s: %w", errPath, root, err)
 		}
-		if info, err := os.Stat(root); err != nil || !info.IsDir() {
-			return nil, errPath
+		if real != root {
+			return nil, fmt.Errorf("%w: symlink in %s resolves to %s", errPath, root, real)
+		}
+		info, err := os.Stat(root)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", errPath, err)
+		}
+		if !info.IsDir() {
+			return nil, fmt.Errorf("%w: %s is not a directory", errPath, root)
 		}
 	}
 	return roots, nil

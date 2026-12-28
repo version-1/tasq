@@ -31,6 +31,7 @@ const (
 	serviceIssueTracker serviceName = "issue-tracker"
 	serviceOrchestrator serviceName = "orchestrator"
 	serviceWeb          serviceName = "web"
+	serviceAgent        serviceName = "agent"
 )
 
 var serviceMatchesProcessIdentity = func(service *tqconfig.ServiceState) (bool, error) {
@@ -57,6 +58,7 @@ type serviceAddresses struct {
 	issueTracker string
 	orchestrator string
 	web          string
+	agent        string
 }
 
 type serviceStartLock struct {
@@ -145,8 +147,10 @@ func (a app) orchestratorStart(ctx context.Context, args []string, cfg config) e
 	if err := checkOrchestratorMigrationTargetNoPending(ctx, home); err != nil {
 		return fmt.Errorf("migration pre-flight check failed: %w", err)
 	}
-	if err := confirmServicePortAvailable(defaultServiceAddresses().orchestrator); err != nil {
-		return err
+	addr := defaultServiceAddresses().orchestrator
+	if err := confirmServicePortAvailable(addr); err != nil {
+		// Port zero lets the orchestrator bind a free loopback port and publish it in state.
+		addr = "127.0.0.1:0"
 	}
 	issueTrackerURL, ok, err := tqconfig.IssueTrackerURLFromState()
 	if err != nil {
@@ -155,21 +159,8 @@ func (a app) orchestratorStart(ctx context.Context, args []string, cfg config) e
 	if !ok {
 		return errors.New("issue-tracker is not running; run `tq service start` first")
 	}
-	orchestrator := managedService{
-		name:    serviceOrchestrator,
-		logName: "orchestrator.log",
-		args: []string{
-			"-db", tqconfig.OrchestratorDBPath(home),
-			"-issue-tracker", issueTrackerURL,
-			"-port", strconv.Itoa(tqconfig.DefaultOrchestratorPort),
-		},
-	}
-	if _, err := startManagedService(ctx, home, orchestrator); err != nil {
+	if err := launchServices(ctx, home, []managedService{orchestratorCommand(home, issueTrackerURL, addr)}); err != nil {
 		return err
-	}
-	if err := waitServiceRunning(ctx, serviceOrchestrator); err != nil {
-		_ = stopServiceByName(context.Background(), serviceOrchestrator)
-		return fmt.Errorf("orchestrator startup failed: %w", err)
 	}
 	if cfg.output == "json" {
 		return a.orchestratorStatus(ctx, nil, cfg)
@@ -242,6 +233,9 @@ func (a app) serviceStart(ctx context.Context, args []string, cfg config) error 
 	if state.Web != nil && processAlive(state.Web.PID) {
 		return usageError("web is already running")
 	}
+	if state.Agent != nil || state.Orchestrator != nil {
+		return usageError("agent or orchestrator is already running")
+	}
 	if err := validateServiceExecutables(home); err != nil {
 		return err
 	}
@@ -249,6 +243,12 @@ func (a app) serviceStart(ctx context.Context, args []string, cfg config) error 
 		return fmt.Errorf("migration pre-flight check failed: %w", err)
 	}
 
+	if err := checkOrchestratorMigrationTargetNoPending(ctx, home); err != nil {
+		return err
+	}
+	if err := checkServiceMigration(ctx, "agent", tqconfig.AgentDBPath(home)); err != nil {
+		return err
+	}
 	addresses, fallback, err := serviceStartAddresses()
 	if err != nil {
 		return err
@@ -267,48 +267,58 @@ func (a app) serviceStart(ctx context.Context, args []string, cfg config) error 
 			return err
 		}
 	}
-	issueAddr := addresses.issueTracker
-	webAddr := addresses.web
-	issueDB := tqconfig.IssueTrackerDBPath(home)
-
-	issueService := managedService{
-		name:    serviceIssueTracker,
-		logName: "issue-tracker.log",
-		args: []string{
-			"-addr", issueAddr,
-			"-db", issueDB,
-		},
-	}
-	if _, err := startManagedService(ctx, home, issueService); err != nil {
+	if err := startAllServices(ctx, home, addresses); err != nil {
 		return err
 	}
-	if err := waitIssueTrackerHealthy(ctx, "http://"+issueAddr); err != nil {
-		_ = stopServiceByName(context.Background(), serviceIssueTracker)
-		return fmt.Errorf("issue-tracker health check failed: %w", err)
-	}
-
-	webService := managedService{
-		name:    serviceWeb,
-		logName: "web.log",
-		args: []string{
-			"-addr", webAddr,
-			"-tracker-url", "http://" + issueAddr,
-		},
-	}
-	if _, err := startManagedService(ctx, home, webService); err != nil {
-		_ = stopServiceByName(context.Background(), serviceIssueTracker)
-		return err
-	}
-	if err := waitWebHealthy(ctx, "http://"+webAddr); err != nil {
-		_ = stopServiceByName(context.Background(), serviceWeb)
-		_ = stopServiceByName(context.Background(), serviceIssueTracker)
-		return fmt.Errorf("web health check failed: %w", err)
-	}
-
 	if cfg.output == "json" {
 		return a.serviceStatus(ctx, nil, cfg)
 	}
 	return writeServicesStarted(a.stdout)
+}
+
+func orchestratorCommand(home, tracker, addr string) managedService {
+	_, port, _ := net.SplitHostPort(addr)
+	return managedService{serviceOrchestrator, "orchestrator.log", []string{"-db", tqconfig.OrchestratorDBPath(home), "-issue-tracker", tracker, "-port", port}}
+}
+
+func startAllServices(ctx context.Context, home string, addr serviceAddresses) error {
+	executable, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	tracker := "http://" + addr.issueTracker
+	services := []managedService{
+		{serviceIssueTracker, "issue-tracker.log", []string{"-addr", addr.issueTracker, "-db", tqconfig.IssueTrackerDBPath(home)}},
+		{serviceWeb, "web.log", []string{"-addr", addr.web, "-tracker-url", tracker, "-agent-url", "http://" + addr.agent}},
+		{serviceAgent, "agent.log", []string{"-addr", addr.agent, "-tracker-url", tracker, "-bin-dir", filepath.Dir(executable)}},
+		orchestratorCommand(home, tracker, addr.orchestrator),
+	}
+	return launchServices(ctx, home, services)
+}
+
+// Roll back only children started by this invocation, even before they publish state.
+func launchServices(ctx context.Context, home string, services []managedService) (err error) {
+	var started []*os.Process
+	defer func() {
+		if err == nil {
+			return
+		}
+		for i := len(started) - 1; i >= 0; i-- {
+			err = errors.Join(err, terminateProcess(context.Background(), started[i], serviceStopGraceFor(services[i].name)))
+		}
+		err = errors.Join(err, cleanupStaleServices())
+	}()
+	for _, service := range services {
+		child, startErr := startManagedService(ctx, home, service)
+		if startErr != nil {
+			return startErr
+		}
+		started = append(started, child)
+		if err := waitServiceRunning(ctx, service.name, child.Pid); err != nil {
+			return fmt.Errorf("%s startup failed: %w", service.name, err)
+		}
+	}
+	return nil
 }
 
 func acquireServiceStartLock(home string) (*serviceStartLock, error) {
@@ -347,6 +357,7 @@ func defaultServiceAddresses() serviceAddresses {
 		issueTracker: "127.0.0.1:" + strconv.Itoa(tqconfig.DefaultIssueTrackerPort),
 		orchestrator: "127.0.0.1:" + strconv.Itoa(tqconfig.DefaultOrchestratorPort),
 		web:          "127.0.0.1:" + strconv.Itoa(tqconfig.DefaultWebPort),
+		agent:        "127.0.0.1:" + strconv.Itoa(tqconfig.DefaultAgentPort),
 	}
 }
 
@@ -364,8 +375,8 @@ func serviceStartAddresses() (serviceAddresses, bool, error) {
 }
 
 func allocateServiceAddresses() (serviceAddresses, error) {
-	listeners := make([]net.Listener, 0, 3)
-	for range 3 {
+	listeners := make([]net.Listener, 0, 4)
+	for range 4 {
 		listener, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
 			for _, openListener := range listeners {
@@ -378,6 +389,7 @@ func allocateServiceAddresses() (serviceAddresses, error) {
 	addresses := serviceAddresses{
 		issueTracker: listeners[0].Addr().String(),
 		orchestrator: listeners[1].Addr().String(),
+		agent:        listeners[3].Addr().String(),
 		web:          listeners[2].Addr().String(),
 	}
 	for _, listener := range listeners {
@@ -389,8 +401,8 @@ func allocateServiceAddresses() (serviceAddresses, error) {
 }
 
 func confirmServicePortsAvailable(addresses serviceAddresses) error {
-	listeners := make([]net.Listener, 0, 2)
-	serviceAddresses := []string{addresses.issueTracker, addresses.web}
+	listeners := make([]net.Listener, 0, 4)
+	serviceAddresses := []string{addresses.issueTracker, addresses.web, addresses.orchestrator, addresses.agent}
 	for _, address := range serviceAddresses {
 		listener, err := net.Listen("tcp", address)
 		if err != nil {
@@ -428,6 +440,7 @@ func (a app) confirmServicePortFallback(addresses serviceAddresses) (bool, error
 	fmt.Fprintf(a.stdout, "  issue-tracker: %s\n", addresses.issueTracker)
 	fmt.Fprintf(a.stdout, "  orchestrator:  %s\n", addresses.orchestrator)
 	fmt.Fprintf(a.stdout, "  web:           %s\n", addresses.web)
+	fmt.Fprintf(a.stdout, "  agent:         %s\n", addresses.agent)
 	fmt.Fprint(a.stdout, "Start services with these ports? [y/N] ")
 	line, err := bufio.NewReader(a.stdin).ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
@@ -450,23 +463,13 @@ func (a app) serviceStop(ctx context.Context, args []string, cfg config) error {
 	if len(args) != 0 {
 		return usageError("service stop does not accept positional arguments")
 	}
-	if err := stopServiceByName(ctx, serviceWeb); err != nil {
-		return err
-	}
-	if err := stopServiceByName(ctx, serviceOrchestrator); err != nil {
-		return err
-	}
-	if err := stopServiceByName(ctx, serviceIssueTracker); err != nil {
-		return err
-	}
-	if err := cleanupServiceState(serviceWeb, true); err != nil {
-		return err
-	}
-	if err := cleanupServiceState(serviceOrchestrator, true); err != nil {
-		return err
-	}
-	if err := cleanupServiceState(serviceIssueTracker, true); err != nil {
-		return err
+	for _, name := range []serviceName{serviceWeb, serviceAgent, serviceOrchestrator, serviceIssueTracker} {
+		if err := stopServiceByName(ctx, name); err != nil {
+			return err
+		}
+		if err := cleanupServiceState(name, true); err != nil {
+			return err
+		}
 	}
 	if cfg.output == "json" {
 		return a.serviceStatus(ctx, nil, cfg)
@@ -489,6 +492,7 @@ func (a app) serviceStatus(ctx context.Context, args []string, cfg config) error
 		statusForService(serviceIssueTracker, state.IssueTracker),
 		statusForService(serviceOrchestrator, state.Orchestrator),
 		statusForService(serviceWeb, state.Web),
+		statusForService(serviceAgent, state.Agent),
 	}
 	if cfg.output == "json" {
 		return writeJSON(a.stdout, statuses)
@@ -496,23 +500,24 @@ func (a app) serviceStatus(ctx context.Context, args []string, cfg config) error
 	return writeServiceStatuses(a.stdout, statuses)
 }
 
-func startManagedService(ctx context.Context, home string, service managedService) (int, error) {
+func startManagedService(ctx context.Context, home string, service managedService) (*os.Process, error) {
 	cmd, err := commandForService(ctx, home, service)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	logFile, err := openServiceLog(home, service.logName)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	defer logFile.Close()
 	cmd.Stdout = logFile
 	cmd.Stderr = logFile
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := cmd.Start(); err != nil {
-		return 0, fmt.Errorf("start %s: %w", service.name, err)
+		return nil, fmt.Errorf("start %s: %w", service.name, err)
 	}
-	return cmd.Process.Pid, nil
+	go func() { _ = cmd.Wait() }()
+	return cmd.Process, nil
 }
 
 func commandForService(ctx context.Context, home string, service managedService) (*exec.Cmd, error) {
@@ -526,8 +531,8 @@ func commandForService(ctx context.Context, home string, service managedService)
 }
 
 func validateServiceExecutables(home string) error {
-	problems := make([]string, 0, 2)
-	names := []serviceName{serviceIssueTracker, serviceWeb}
+	problems := make([]string, 0, 4)
+	names := []serviceName{serviceIssueTracker, serviceWeb, serviceAgent, serviceOrchestrator}
 	for _, name := range names {
 		path := serviceExecutablePath(home, name)
 		if err := validateServiceExecutable(name, path); err != nil {
@@ -639,15 +644,24 @@ func waitHTTPHealthy(ctx context.Context, url string) error {
 	return lastErr
 }
 
-func waitServiceRunning(ctx context.Context, name serviceName) error {
+func waitServiceRunning(ctx context.Context, name serviceName, pid int) error {
 	deadline := time.Now().Add(serviceHealthTimeout)
 	for time.Now().Before(deadline) {
 		state, err := tqconfig.ReadState()
 		if err != nil {
 			return err
 		}
-		if service := serviceStateByName(state, name); service != nil && processAlive(service.PID) {
+		if service := serviceStateByName(state, name); service != nil && service.PID == pid && processAlive(pid) {
+			switch name {
+			case serviceIssueTracker:
+				return waitIssueTrackerHealthy(ctx, "http://"+service.Addr)
+			case serviceWeb:
+				return waitWebHealthy(ctx, "http://"+service.Addr)
+			}
 			return nil
+		}
+		if !processAlive(pid) {
+			return fmt.Errorf("process exited, see %s.log", name)
 		}
 		select {
 		case <-ctx.Done():
@@ -678,7 +692,7 @@ func stopServiceByName(ctx context.Context, name serviceName) error {
 }
 
 func serviceStopGraceFor(name serviceName) time.Duration {
-	if name == serviceOrchestrator {
+	if name == serviceOrchestrator || name == serviceAgent {
 		return orchestratorServiceStopGrace
 	}
 	return serviceStopGrace
@@ -689,10 +703,15 @@ func terminatePID(ctx context.Context, pid int, grace time.Duration) error {
 	if err != nil {
 		return nil
 	}
-	if !processAlive(pid) {
-		return nil
-	}
-	if err := process.Signal(syscall.SIGTERM); err != nil && !isProcessDone(err) {
+	return terminateProcess(ctx, process, grace)
+}
+
+func terminateProcess(ctx context.Context, process *os.Process, grace time.Duration) error {
+	pid := process.Pid
+	if err := process.Signal(syscall.SIGTERM); err != nil {
+		if isProcessDone(err) {
+			return nil
+		}
 		return err
 	}
 	deadline := time.Now().Add(grace)
@@ -728,6 +747,13 @@ func cleanupStaleServices() error {
 		if !orchestratorRunning {
 			state.Orchestrator = nil
 		}
+		agentRunning, err := serviceStateRunning(state.Agent)
+		if err != nil {
+			return err
+		}
+		if !agentRunning {
+			state.Agent = nil
+		}
 		webRunning, err := serviceStateRunning(state.Web)
 		if err != nil {
 			return err
@@ -760,6 +786,10 @@ func cleanupServiceState(name serviceName, force bool) error {
 			if shouldClearServiceState(state.Orchestrator, force) {
 				state.Orchestrator = nil
 			}
+		case serviceAgent:
+			if shouldClearServiceState(state.Agent, force) {
+				state.Agent = nil
+			}
 		case serviceWeb:
 			if shouldClearServiceState(state.Web, force) {
 				state.Web = nil
@@ -786,6 +816,8 @@ func serviceStateByName(state tqconfig.State, name serviceName) *tqconfig.Servic
 		return state.IssueTracker
 	case serviceOrchestrator:
 		return state.Orchestrator
+	case serviceAgent:
+		return state.Agent
 	case serviceWeb:
 		return state.Web
 	default:
@@ -842,8 +874,8 @@ func printServiceHelp(w io.Writer) {
 	fmt.Fprintln(w, "Usage: tq service <action>")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Actions:")
-	fmt.Fprintln(w, "  start    Start issue-tracker and web (-y skips fallback port confirmation)")
-	fmt.Fprintln(w, "  stop     Stop web, orchestrator, and issue-tracker")
+	fmt.Fprintln(w, "  start    Start issue-tracker, orchestrator, agent and web (-y skips fallback port confirmation)")
+	fmt.Fprintln(w, "  stop     Stop web, agent, orchestrator, and issue-tracker")
 	fmt.Fprintln(w, "  status   Show service status")
 }
 

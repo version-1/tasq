@@ -24,6 +24,18 @@ func installUpdateTestCLI(t *testing.T, script string) {
 	}
 }
 
+func TestInstalledMigrationCLI(t *testing.T) {
+	if os.Getenv("TQ_TEST_EXECUTABLE") == "" {
+		return
+	}
+	if len(os.Args) < 4 || os.Args[2] != "--" || os.Args[3] != "migrate" {
+		t.Fatalf("unexpected arguments: %v", os.Args)
+	}
+	if code := Run(t.Context(), os.Args[3:], os.Stdout, os.Stderr); code != 0 {
+		t.Fatalf("migration exited with %d", code)
+	}
+}
+
 func TestUpdateRunsInstalledCLI(t *testing.T) {
 	t.Setenv(tqconfig.EnvHome, t.TempDir())
 	installUpdateTestCLI(t, `echo "$TQ_HOME $*"
@@ -42,7 +54,7 @@ fi`)
 		}
 	}
 	var want strings.Builder
-	for _, args := range []string{"migrate", "migrate orchestrator", "service start", "service start -y"} {
+	for _, args := range []string{"migrate", "migrate orchestrator", "migrate agent", "service start", "service start -y"} {
 		want.WriteString(os.Getenv(tqconfig.EnvHome) + " " + args + "\n")
 	}
 	if out.String() != want.String() || stderr.String() != "yes\n" {
@@ -51,18 +63,6 @@ fi`)
 }
 
 func TestInstalledMigrationStopsOnFailure(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
-	installUpdateTestCLI(t, `echo "$*"
-exit 1`)
-	var out bytes.Buffer
-	r := defaultUpdateRunner{app: app{stdout: &out}}
-	err := r.migrate(t.Context())
-	if err == nil || !strings.Contains(err.Error(), "migrate") || out.String() != "migrate\n" {
-		t.Fatalf("err=%v calls=%q", err, out.String())
-	}
-}
-
-func TestInstalledOrchestratorMigrationFailure(t *testing.T) {
 	t.Setenv(tqconfig.EnvHome, t.TempDir())
 	installUpdateTestCLI(t, `echo "$*"
 if [ "$*" = "migrate orchestrator" ]; then exit 1; fi`)
@@ -80,5 +80,5 @@ func TestUpdateDoesNotStartServicesAfterMigrationFailure(t *testing.T) {
 	if code != 1 || !strings.Contains(stderr, "migration failed") {
 		t.Fatalf("code=%d stderr=%s", code, stderr)
 	}
-	assertStringSlice(t, r.calls, []string{"current", "target:", "stop", "install:v0.9.0", "installed", "migrate"})
+	assertStringSlice(t, r.calls, []string{"current", "target:", "prepare", "stop", "install:v0.9.0", "installed", "migrate"})
 }

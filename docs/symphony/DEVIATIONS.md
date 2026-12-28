@@ -190,7 +190,7 @@ This deviates from the following SPEC.md sections:
 
 ## Project Deletion Cleanup
 
-Symphony leaves project deletion unspecified.
+Symphony leaves project deletion unspecified. The following applies to legacy projects. Managed projects retain their archive and purge workflow.
 
 Project deletion records issue IDs in the tracker transaction. The orchestrator calls `POST /api/v1/issues/deleted` with batches of local issue IDs on startup and each poll. Only confirmed deletions trigger removal of runs, runner events, workspace metadata, and setup failures. Cleanup retries on later polls, including after downtime. The tracker retains deleted IDs for replay.
 
@@ -243,12 +243,6 @@ Where Symphony says "tracker" for scheduling, Tasq's orchestrator should read th
 
 Where Symphony describes Linear-specific query semantics, Tasq records those requirements as not applicable to the orchestrator while the local issue-tracker boundary remains the selected tracker adapter.
 
-## Failure reporting (§11.5)
-
-Tasq extends the tracker contract with `report-failure`. The dispatcher reports
-the failed operation and reason. The local tracker decides whether to block the
-issue and writes the comment atomically with the transition.
-
 ## Review continuation for Auto Merge
 
 Tasq extends dispatch to [explicit Auto Merge requests](../design/status.md#issue-auto-merge)
@@ -256,3 +250,9 @@ in review. The orchestrator exposes GET and POST on
 `/api/v1/issue-{id}/auto-merge` for status and start/stop actions. A dedicated
 resume prompt replaces the usual continuation. GitHub operations stay with
 the agent. Stopping permits one result check on the same thread.
+
+## Failure reporting (§11.5)
+
+Tasq extends the tracker contract with `report-failure`. The dispatcher reports
+the failed operation and reason. The local tracker decides whether to block the
+issue and writes the comment atomically with the transition.

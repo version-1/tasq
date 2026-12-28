@@ -48,7 +48,7 @@ max_concurrent_agents: 3
 | Field | Default | Description |
 | --- | ---: | --- |
 | `author` | `$USER` | `--author` と `TQ_AUTHOR` が未設定の場合の default comment author。 |
-| `max_concurrent_agents` | `10` | 旧形式の設定です。同時実行数は `tq project settings` で指定します。 |
+| `max_concurrent_agents` | `10` | 旧設定。現在は DB で管理します。 |
 
 ## state.json
 
@@ -81,6 +81,6 @@ running services は discovery metadata を `system/state.json` に書き込み�
 | Value | Resolution |
 | --- | --- |
 | Issue-tracker API URL | `--api-url`, `TQ_API_URL`, `state.json`, `http://localhost:37651` |
-| Web UI URL | `tq web` は `state.json` の `web` 項目から URL を取得します。Web UI が停止している場合、`tq web` はエラーで終了します。`tq service start` を手動で実行してから、もう一度 `tq web` を実行してください。 |
+| Web UI URL | `state.json` の web entry。Web UI が起動していない場合は `tq service start` が必要です。 |
 | Comment author | `--author`, `TQ_AUTHOR`, `config.yaml author`, `$USER` |
-| オーケストレーターの同時実行数 | 全体とプロジェクトごとの上限が両方適用されます。 |
+| Orchestrator concurrency | DB の全体上限とプロジェクト上限 |

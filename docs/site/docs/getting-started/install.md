@@ -24,7 +24,7 @@ tq version
 ```
 
 Review the installer before running it. It installs `tq` in `~/.local/bin` by
-default, and installs `issue-tracker`, `orchestrator`, and `web` in
+default, and installs `issue-tracker`, `orchestrator`, `agent`, and `web` in
 `$TQ_HOME/system/bin`. The service binaries are managed by `tq service start`;
 running them directly is not a supported distribution interface.
 
@@ -36,19 +36,25 @@ when starting services.
 
 ```sh
 tq migrate
+tq migrate orchestrator
+tq migrate agent
 tq service start
 tq service status
 ```
 
-`tq service start` tries these local ports by default.
+`tq service start` launches all four services on local
+loopback ports and writes discovery state to
+`$TQ_HOME/system/state.json`.
 
-| Service | Default port |
+| Service | Port |
 | --- | ---: |
 | issue-tracker | `37651` |
+| orchestrator | `37652` |
 | web | `37653` |
+| agent | `37654` |
 
-If either default port is in use, `tq service start` proposes alternative ports
-for both services. Review the addresses and enter `y` to accept them.
+If any default port is in use, `tq service start` proposes alternative ports
+for all four services. Review the addresses and enter `y` to accept them.
 To accept without a prompt, run `tq service start -y`.
 
 After startup, check the `PORT` column for `issue-tracker` and `web` in
@@ -59,12 +65,7 @@ If the tracker address changes, a running orchestrator keeps using the old
 address. Run `tq orchestrator stop` followed by `tq orchestrator start` to
 connect it to the new tracker address.
 
-To enable agent execution, apply its separate migration and start it explicitly:
-
-```sh
-tq migrate orchestrator
-tq orchestrator start
-```
+Use `tq logs agent` to inspect scheduler and management API logs.
 
 ## Update Tasq
 

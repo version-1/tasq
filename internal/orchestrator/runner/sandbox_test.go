@@ -91,7 +91,10 @@ func TestManagedSandbox(t *testing.T) {
 	if _, err := s.createOrResumeThread(ctx, task); err != nil {
 		t.Fatal(err)
 	}
-	command := []string{"/bin/sh", "-ec", `echo yes > ok
+	command := []string{"/bin/sh", "-ec", `touch "$TMPDIR/check" "$GOTMPDIR/check" "$GOCACHE/check"
+test "$(go env GOTMPDIR)" = "$GOTMPDIR"
+test "$(go env GOCACHE)" = "$GOCACHE"
+echo yes > ok
 git add ok
 git -c user.name=test -c user.email=test@example.test commit -m probe
 for f in "$@"; do if echo forbidden >> "$f"; then exit 99; fi; done`, "sh"}
@@ -106,6 +109,11 @@ for f in "$@"; do if echo forbidden >> "$f"; then exit 99; fi; done`, "sh"}
 	if result.ExitCode != 0 || !strings.Contains(result.Stdout, "probe") {
 		t.Fail()
 	}
+	for _, sub := range []string{"tmp", "go-tmp", "go-build"} {
+		if _, err := os.Stat(filepath.Join(task.Workspace.ManagedCache(), sub, "check")); err != nil {
+			t.Error(err)
+		}
+	}
 	for path, original := range before {
 		if b, err := os.ReadFile(path); err != nil || !bytes.Equal(b, original) || !strings.Contains(result.Stderr, path) {
 			t.Errorf("write denial not verified for %s", path)
@@ -116,7 +124,10 @@ for f in "$@"; do if echo forbidden >> "$f"; then exit 99; fi; done`, "sh"}
 func TestManagedThreadAndTurn(t *testing.T) {
 	for _, resume := range []string{"", "previous"} {
 		for _, network := range []string{"true", "false"} {
-			dir := t.TempDir()
+			dir := filepath.Join(cacheTestRoot(t), "worktrees", "issue-1")
+			if err := os.MkdirAll(dir, 0700); err != nil {
+				t.Fatal(err)
+			}
 			script := `read -r thread
 echo "$thread" > thread.json
 echo '{"id":1,"result":{"thread":{"id":"current"},"sandbox":{"type":"workspaceWrite","networkAccess":` + network + `,"writableRoots":["/unrelated"]}}}'
@@ -126,6 +137,9 @@ echo '{"id":2,"result":{"turn":{"id":"turn"}}}'
 cat >/dev/null`
 			task := Task{Model: "configured", ReasoningEffort: "high", Command: script, ResumeThreadID: resume, ReadTimeout: 5 * time.Second, WritableRoots: []string{"/managed/objects"}}
 			task.Workspace.Path = dir
+			if err := os.Mkdir(task.Workspace.ManagedCache(), 0700); err != nil {
+				t.Fatal(err)
+			}
 			ctx := t.Context()
 			s, err := startSession(ctx, task)
 			if err != nil {

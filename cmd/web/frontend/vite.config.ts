@@ -10,6 +10,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      "/agent": "http://127.0.0.1:37653",
       "/tracker": "http://127.0.0.1:37653",
       "/orchestrator": "http://127.0.0.1:37653",
     },

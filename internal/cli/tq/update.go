@@ -27,8 +27,9 @@ type updateRunner interface {
 	currentVersion(context.Context) (string, error)
 	targetVersion(context.Context, string) (string, error)
 	confirm(context.Context) (bool, error)
+	prepare(context.Context, string, string) error
 	stopServices(context.Context) error
-	install(context.Context, string) error
+	install(string, string) error
 	installedVersion(context.Context) (string, error)
 	migrate(context.Context) error
 	startServices(context.Context, bool) error
@@ -87,13 +88,23 @@ func (a app) update(ctx context.Context, args []string, cfg config) error {
 		}
 	}
 
+	tmpDir, err := os.MkdirTemp("", "tq-update-*")
+	if err != nil {
+		return fmt.Errorf("create temporary directory: %w", err)
+	}
+	defer os.RemoveAll(tmpDir)
+	if err := runUpdateStep(a.stdout, "Verifying release", func() error {
+		return runner.prepare(ctx, target, tmpDir)
+	}); err != nil {
+		return err
+	}
 	if err := runUpdateStep(a.stdout, "Stopping services", func() error {
 		return runner.stopServices(ctx)
 	}); err != nil {
 		return err
 	}
 	if err := runUpdateStep(a.stdout, "Installing tq", func() error {
-		return runner.install(ctx, target)
+		return runner.install(target, tmpDir)
 	}); err != nil {
 		return err
 	}
@@ -163,10 +174,6 @@ func (r defaultUpdateRunner) stopServices(ctx context.Context) error {
 	return r.app.serviceStop(ctx, nil, r.cfg)
 }
 
-func (r defaultUpdateRunner) install(ctx context.Context, tag string) error {
-	return installRelease(ctx, tag, r.app.stdout)
-}
-
 func (r defaultUpdateRunner) installedVersion(ctx context.Context) (string, error) {
 	path, err := installedTQPath()
 	if err != nil {
@@ -195,10 +202,12 @@ func (r defaultUpdateRunner) runInstalled(ctx context.Context, stdin io.Reader, 
 }
 
 func (r defaultUpdateRunner) migrate(ctx context.Context) error {
-	if err := r.runInstalled(ctx, nil, "migrate"); err != nil {
-		return err
+	for _, args := range [][]string{{"migrate"}, {"migrate", "orchestrator"}, {"migrate", "agent"}} {
+		if err := r.runInstalled(ctx, nil, args...); err != nil {
+			return err
+		}
 	}
-	return r.runInstalled(ctx, nil, "migrate", "orchestrator")
+	return nil
 }
 
 func (r defaultUpdateRunner) startServices(ctx context.Context, yes bool) error {
@@ -251,17 +260,11 @@ func releaseTag(ctx context.Context, tag string) (string, error) {
 	return resolved, nil
 }
 
-func installRelease(ctx context.Context, tag string, w io.Writer) error {
+func (r defaultUpdateRunner) prepare(ctx context.Context, tag, tmpDir string) error {
 	platform, err := releasePlatform()
 	if err != nil {
 		return err
 	}
-	tmpDir, err := os.MkdirTemp("", "tq-update-*")
-	if err != nil {
-		return fmt.Errorf("create temporary directory: %w", err)
-	}
-	defer os.RemoveAll(tmpDir)
-
 	assetPattern := "tasq_*_" + platform + ".tar.gz"
 	output, err := newGHCommand(ctx, "release", "download", tag,
 		"--repo", updateReleaseRepo,
@@ -281,10 +284,11 @@ func installRelease(ctx context.Context, tag string, w io.Writer) error {
 	if err := verifyDownloadedAsset(assetPath, filepath.Join(tmpDir, "checksums.txt")); err != nil {
 		return err
 	}
+	return extractReleaseArchive(assetPath, filepath.Join(tmpDir, "extracted"))
+}
+
+func (r defaultUpdateRunner) install(tag, tmpDir string) error {
 	extractDir := filepath.Join(tmpDir, "extracted")
-	if err := extractReleaseArchive(assetPath, extractDir); err != nil {
-		return err
-	}
 	if err := installExtractedExecutables(extractDir); err != nil {
 		return err
 	}
@@ -292,7 +296,7 @@ func installRelease(ctx context.Context, tag string, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(w, "Installed tq from %s to %s\n", tag, path)
+	fmt.Fprintf(r.app.stdout, "Installed tq from %s to %s\n", tag, path)
 	return nil
 }
 
@@ -389,6 +393,7 @@ func extractReleaseArchive(archivePath string, extractDir string) error {
 		"tq":            false,
 		"issue-tracker": false,
 		"orchestrator":  false,
+		"agent":         false,
 		"web":           false,
 	}
 	reader := tar.NewReader(gzipReader)
@@ -442,7 +447,7 @@ func installExtractedExecutables(extractDir string) error {
 	if err := os.MkdirAll(serviceDir, 0o755); err != nil {
 		return fmt.Errorf("create service install dir: %w", err)
 	}
-	for _, executable := range []string{"issue-tracker", "orchestrator", "web"} {
+	for _, executable := range []string{"issue-tracker", "orchestrator", "web", "agent"} {
 		if err := installExecutable(filepath.Join(extractDir, executable), filepath.Join(serviceDir, executable)); err != nil {
 			return err
 		}

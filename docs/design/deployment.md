@@ -73,19 +73,19 @@ Override them only when validating release behavior outside the normal repositor
 
 ## Release Artifacts
 
-Each platform archive contains `tq`, `issue-tracker`, `orchestrator`, and `web`. The `web`
+Each platform archive contains `tq`, `issue-tracker`, `orchestrator`, `agent`, and `web`. The `web`
 binary embeds `cmd/web/frontend/dist`, so the Release workflow must run the frontend production
 build before GoReleaser.
 
 `make install-tq` and `make install-tq-prerelease` both delegate to `scripts/install.sh`. They install `tq` using
 `TQ_INSTALL_NAME` into the public install directory, and install the fixed-name service executables under
 `$TQ_HOME/system/bin`. The Make targets use `gh` to preserve authenticated downloads, while the standalone installer
-uses curl by default. `tq service start` starts the Issue Tracker and Web executables from that managed directory; it does
+uses curl by default. `tq service start` only starts the four service executables from that managed directory; it does
 not search sibling binaries, `PATH`, or the source tree.
 
-Starting with v0.5.3, `tq update` runs `migrate` and `service start` through the newly installed `~/.local/bin/tq`. This applies the target release's embedded Issue Tracker migrations under the same `TQ_HOME`. A failed migration leaves services stopped. The orchestrator still requires separate migration and startup.
+After installation, the running updater still contains the previous release's migrations. It invokes the installed `~/.local/bin/tq` directly for `migrate`, `migrate orchestrator`, `migrate agent` and finally `service start`. Each command inherits the same `TQ_HOME`. The updater forwards `-y` to service startup when requested. A failed migration stops the sequence and leaves services stopped.
 
-Use `--tag` to select a release or prerelease. The default is the latest formal release.
+`tq update` selects the latest formal release by default. Use `--tag` to select a compatible release or prerelease containing all four services.
 
 ## Failure Handling
 
