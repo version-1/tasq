@@ -196,11 +196,18 @@ func TestCrash(t *testing.T) {
 	if got := <-a; !errors.Is(got.err, ErrDisconnected) {
 		t.Fatal(got)
 	}
-	got, err := c.Run(ctx, RunRequest{Tools: executor(1), AgentID: 1, ThreadID: "thread1", Instruction: "again"})
-	if !errors.Is(err, ErrThread) || got != "" {
-		t.Fatal(got, err)
+	var saved string
+	r := RunRequest{Tools: executor(1), AgentID: 2, ThreadID: "thread2", Instruction: "again",
+		Bind: func(id string) error { saved = id; return nil }}
+	got, err := c.Run(ctx, r)
+	if err != nil || saved != "thread1" || got != "thread1/again" {
+		t.Fatal(saved, got, err)
 	}
-	if requests := log(); strings.Count(requests, "initialize ") != 2 || strings.Contains(requests, "thread/resume") || strings.Count(requests, "turn/start") != 2 {
+	r.ThreadID = saved
+	if _, err := c.Run(ctx, r); err != nil {
+		t.Fatal(err)
+	}
+	if requests := log(); strings.Count(requests, "initialize ") != 2 || strings.Contains(requests, "thread/resume") || strings.Count(requests, "thread/start") != 3 || strings.Count(requests, "turn/start") != 4 {
 		t.Fatal(requests)
 	}
 }
@@ -249,6 +256,7 @@ func TestProjectIsolation(t *testing.T) {
 		{AgentID: 2, Tools: executor(1), ThreadID: ids[0]},
 		{AgentID: 1, Tools: executor(1), ThreadID: ids[1]},
 	} {
+		r.Bind = func(string) error { t.Fatal("replaced a live thread"); return nil }
 		if _, err := c.Run(ctx, r); !errors.Is(err, ErrThread) {
 			t.Fatal(err)
 		}

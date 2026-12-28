@@ -99,9 +99,10 @@ func changed(result sql.Result, err error) error {
 	return err
 }
 
-func (s *Store) BindThread(ctx context.Context, project, id int64, thread string) error {
-	return changed(s.db.ExecContext(ctx, `UPDATE sessions SET thread_id=? WHERE id=? AND thread_id IS NULL AND NOT EXISTS(SELECT 1 FROM pending_thread_disposals WHERE thread_id=?)
- AND EXISTS(SELECT 1 FROM tasks WHERE id=? AND project_id=?)`, thread, id, thread, id, project))
+func (s *Store) BindThread(ctx context.Context, project, id int64, expected *string, thread string) error {
+	return changed(s.db.ExecContext(ctx, `UPDATE sessions SET thread_id=? WHERE id=? AND thread_id IS ?
+ AND NOT EXISTS(SELECT 1 FROM pending_thread_disposals WHERE thread_id=?)
+ AND EXISTS(SELECT 1 FROM tasks WHERE id=? AND project_id=?)`, thread, id, expected, thread, id, project))
 }
 
 var ErrRunning = errors.New("agent running")

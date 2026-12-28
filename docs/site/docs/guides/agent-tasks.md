@@ -113,5 +113,7 @@ Consumed one-shots stay consumed. Check history before requesting another manual
   For `cliVersion`, compare the detected version with `codex --version` in the Agent
   environment. Codex CLI 0.179.0 or later is required. If the version is missing or
   invalid, check which app-server the Agent starts. For other fields, verify the
-  expected isolation setting shown in the error before retrying. If an ephemeral thread
-  is unavailable after restart, reset the session before running again.
+  expected isolation setting shown in the error before retrying.
+  If a restart or disconnect removes the ephemeral thread, the next run starts
+  a new conversation automatically. Run history remains available. You do not
+  need to reset the session before running again.

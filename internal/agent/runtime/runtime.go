@@ -191,7 +191,7 @@ func (r *Runtime) execute(ctx context.Context, t *turn) (string, error) {
 		AgentID: task.AgentID, Tools: executor, Instruction: *t.run.Instruction,
 		Model: r.cfg.Model, ReasoningEffort: r.cfg.ReasoningEffort,
 		Bind: func(id string) error {
-			return r.db.BindThread(context.WithoutCancel(ctx), task.ProjectID, task.ID, id)
+			return r.db.BindThread(context.WithoutCancel(ctx), task.ProjectID, task.ID, task.ThreadID, id)
 		},
 	}
 	if task.ThreadID != nil {

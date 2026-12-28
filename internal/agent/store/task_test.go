@@ -11,7 +11,7 @@ func TestTaskRollback(t *testing.T) {
 	s, _ := setup(t)
 	ctx := t.Context()
 	id := create(t, s).ID
-	check(t, s.BindThread(ctx, 1, id, "old"))
+	check(t, s.BindThread(ctx, 1, id, nil, "old"))
 	r, err := s.Queue(ctx, 1, id, now)
 	check(t, err)
 	before, err := s.Task(ctx, 1, id)
@@ -45,15 +45,15 @@ func TestDisposalDelivery(t *testing.T) {
 	s, path := setup(t)
 	ctx := t.Context()
 	id := create(t, s).ID
-	check(t, s.BindThread(ctx, 1, id, "old"))
+	check(t, s.BindThread(ctx, 1, id, nil, "old"))
 	for range 2 {
 		_, err := s.ResetSession(ctx, 1, id)
 		check(t, err)
 	}
-	if err := s.BindThread(ctx, 1, id, "old"); !errors.Is(err, sql.ErrNoRows) {
+	if err := s.BindThread(ctx, 1, id, nil, "old"); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatal(err)
 	}
-	check(t, s.BindThread(ctx, 1, id, "new"))
+	check(t, s.BindThread(ctx, 1, id, nil, "new"))
 	check(t, s.DeleteTask(ctx, 1, id))
 	check(t, s.Close())
 	reopened, err := Open(ctx, path)
@@ -69,5 +69,22 @@ func TestDisposalDelivery(t *testing.T) {
 	check(t, err)
 	if !reflect.DeepEqual(ids, []string{"new"}) {
 		t.Fatal(ids)
+	}
+}
+
+func TestReplaceLostThread(t *testing.T) {
+	s, _ := setup(t)
+	ctx := t.Context()
+	id := create(t, s).ID
+	old := "lost"
+	check(t, s.BindThread(ctx, 1, id, nil, old))
+	check(t, s.BindThread(ctx, 1, id, &old, "fresh"))
+	if err := s.BindThread(ctx, 1, id, &old, "late"); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatal(err)
+	}
+	task, err := s.Task(ctx, 1, id)
+	check(t, err)
+	if task.ThreadID == nil || *task.ThreadID != "fresh" {
+		t.Fatal(task)
 	}
 }
