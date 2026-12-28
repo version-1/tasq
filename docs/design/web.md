@@ -2,6 +2,22 @@
 
 The Web UI is a Vite + React + TypeScript single-page app served by `cmd/web`. The Go server embeds the production build, serves SPA fallback routes, and proxies API calls.
 
+## Agent UI
+
+The Agent service embeds `cmd/web/frontend/apps/agent/dist` and serves it
+on the same loopback listener as its management API. Open the actual Agent
+address recorded at startup. The port may differ from the default.
+The UI works without the Issue Tracker Web process.
+
+The home page (`/`) and task detail page (`/projects/:projectId/tasks/:taskId`)
+accept direct navigation and reloads. Both IDs are positive decimal numbers.
+Use origin-relative `/api/v1/` URLs for management requests. Missing assets
+and unknown API paths return 404. The list does not load data yet.
+
+Run `npm ci` and `npm run build:apps` in `cmd/web/frontend` before testing
+all Go packages. For Agent alone, use `npm test -w @tasq/agent` and
+`npm run build -w @tasq/agent` after installation.
+
 ## Routes
 
 User-facing views are split by React Router routes:

@@ -9,18 +9,18 @@ type SidebarProps = {
   home: NavigationItem;
   navigationLabel: string;
   navigation: (NavigationItem & { icon?: IconProxyName })[];
-  section: {
+  section?: {
     label: string;
     title: string;
     items: NavigationItem[];
     addLabel: string;
     onAdd: () => void;
   };
-  settings: NavigationItem;
+  settings?: NavigationItem;
   themeLabel: string;
   isDarkMode: boolean;
   onDarkModeChange: (isDark: boolean) => void;
-  buildInfo: { version: string; commit?: string | null };
+  buildInfo?: { version: string; commit?: string | null };
 };
 
 export function Sidebar({
@@ -53,36 +53,40 @@ export function Sidebar({
         ))}
       </nav>
 
-      <section className={styles.projects} aria-label={section.label}>
-        <div className={styles.sectionHeader}>
-          <span>{section.title}</span>
-          <button
-            className={styles.addProjectButton}
-            type="button"
-            aria-label={section.addLabel}
-            title={section.addLabel}
-            onClick={section.onAdd}
-          >
-            <IconProxy name="plus" size={15} />
-          </button>
-        </div>
-        <div className={styles.projectList}>
-          {section.items.map((item) => (
-            <Link
-              key={item.href}
-              className={item.active ? `${styles.projectItem} ${styles.active}` : styles.projectItem}
-              to={item.href}
+      {section && (
+        <section className={styles.projects} aria-label={section.label}>
+          <div className={styles.sectionHeader}>
+            <span>{section.title}</span>
+            <button
+              className={styles.addProjectButton}
+              type="button"
+              aria-label={section.addLabel}
+              title={section.addLabel}
+              onClick={section.onAdd}
             >
-              {item.label}
-            </Link>
-          ))}
-        </div>
-      </section>
+              <IconProxy name="plus" size={15} />
+            </button>
+          </div>
+          <div className={styles.projectList}>
+            {section.items.map((item) => (
+              <Link
+                key={item.href}
+                className={item.active ? `${styles.projectItem} ${styles.active}` : styles.projectItem}
+                to={item.href}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
-      <Link className={styles.settingsLink} to={settings.href}>
-        <IconProxy name="settings" className={styles.navIcon} />
-        {settings.label}
-      </Link>
+      {settings && (
+        <Link className={styles.settingsLink} to={settings.href}>
+          <IconProxy name="settings" className={styles.navIcon} />
+          {settings.label}
+        </Link>
+      )}
 
       <label className={styles.themeSwitch}>
         <span>{themeLabel}</span>
@@ -93,12 +97,14 @@ export function Sidebar({
         />
       </label>
 
-      <small
-        className={styles.version}
-        title={buildInfo.commit ? `commit: ${buildInfo.commit}` : undefined}
-      >
-        {buildInfo.version}
-      </small>
+      {buildInfo && (
+        <small
+          className={styles.version}
+          title={buildInfo.commit ? `commit: ${buildInfo.commit}` : undefined}
+        >
+          {buildInfo.version}
+        </small>
+      )}
     </aside>
   );
 }

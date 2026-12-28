@@ -236,6 +236,12 @@ func TestService(t *testing.T) {
 	if !ok || origin != "http://"+cfg.Addr {
 		t.Fatalf("agent origin: %q", origin)
 	}
+	index := request(t, "GET", origin+"/", "", 200)
+	if !strings.Contains(index, "Tasq Agent") || request(t, "GET", origin+"/projects/1/tasks/1", "", 200) != index {
+		t.Fatal("Agent UI unavailable before tracker startup")
+	}
+	request(t, "GET", origin+"/api/v1/unknown", "", 404)
+	request(t, "GET", origin+"/assets/missing.js", "", 404)
 	base := origin + "/api/v1/projects/1/tasks"
 	const task = `{"name":"test","instruction":"hello","repeat":false}`
 	request(t, "POST", base, task, 500)

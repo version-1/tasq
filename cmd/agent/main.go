@@ -127,7 +127,7 @@ func run(ctx context.Context, cfg config.Agent) error {
 		}
 	}()
 	log.Printf("agent listening on %s", listener.Addr())
-	return serve(ctx, listener, handler, rt)
+	return serve(ctx, listener, agentHandler(handler), rt)
 }
 
 func projectList(cfg runtime.Config, command string) api.ProjectList {
