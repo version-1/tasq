@@ -7,18 +7,20 @@ import {
   loadRuns, loadTask, performRunAction, removeTask, saveTask, TaskError,
   type Task, type ReplaceTask, type Run, type RunAction,
 } from "../../lib/tasks";
-import { TaskEditor } from "./components/task-editor";
+import { CreateTasks } from "./CreateTasks";
+import { TaskEditor, type Destination } from "./components/task-editor";
 import { TaskRuns } from "./components/task-runs";
 import styles from "./TaskPage.module.css";
 
 type Props = {
   project: number;
+  destinations: Destination[];
   id?: number;
   language: Language;
   onChange: () => void;
 };
 
-export function TaskPage({ project, id, language, onChange }: Props) {
+export function TaskPage({ project, destinations, id, language, onChange }: Props) {
   const text = taskLabels[language];
   const navigate = useNavigate();
   const mounted = useRef(true);
@@ -30,6 +32,7 @@ export function TaskPage({ project, id, language, onChange }: Props) {
   const search = state?.listSearch;
   const back = search === "" || search?.startsWith("?") ? "/" + search : "/?project=" + project;
   const [history, setHistory] = useState(false);
+  const [source, setSource] = useState<Task>();
   const [task, setTask] = useState<Task>();
   const [runs, setRuns] = useState<Run[]>();
   const [attempt, setAttempt] = useState(0);
@@ -88,22 +91,19 @@ export function TaskPage({ project, id, language, onChange }: Props) {
   }, [project, id, attempt, history, pending, onChange]);
 
   async function change(command: ReplaceTask | RunAction | "delete") {
+    if (!id) return;
     setPending(true);
     setMessage(undefined);
     try {
       if (typeof command === "object" && "name" in command) {
         const saved = await saveTask(project, id, command);
-        if (!id) {
-          if (mounted.current) navigate(`/projects/${project}/tasks/${saved.id}`, { replace: true, state });
-        } else {
-          setTask(saved);
-          setDraftBase(undefined);
-          setMessage("saved");
-        }
-      } else if (id && command === "delete") {
+        setTask(saved);
+        setDraftBase(undefined);
+        setMessage("saved");
+      } else if (command === "delete") {
         await removeTask(project, id);
         if (mounted.current) navigate(back, { replace: true });
-      } else if (id && command !== "delete") {
+      } else {
         await performRunAction(project, id, command);
         if (command === "reset") setMessage("resetDone");
       }
@@ -112,7 +112,7 @@ export function TaskPage({ project, id, language, onChange }: Props) {
       const status = error instanceof TaskError ? error.status : undefined;
       setMessage(status === 409 ? "conflict" : status === 400 ? "invalid" : "failed");
     } finally {
-      if (id) setLoading(true);
+      setLoading(true);
       setPending(false);
     }
   }
@@ -120,21 +120,24 @@ export function TaskPage({ project, id, language, onChange }: Props) {
   const locked = pending || !!loadError;
   return <section className={styles.page}>
     <Link to={back}>{text.title}</Link>
-    {loadError && <div role="alert">{text[loadError]} <Button onClick={refresh}>{text.retry}</Button></div>}
+    {(!id || source) && <CreateTasks project={project} source={source} destinations={destinations}
+      text={text} onChange={onChange} onBack={() => setSource(undefined)} />}
+    {!source && loadError && <div role="alert">{text[loadError]} <Button onClick={refresh}>{text.retry}</Button></div>}
     {id && !task && !loadError && <p role="status">{text.loading}</p>}
-    {task && <div role="tablist" aria-label={task.name}>
+    {task && !source && <div role="tablist" aria-label={task.name}>
       <Button role="tab" aria-selected={!history} variant={history ? "secondary" : "primary"}
         onClick={() => setHistory(false)}>{text.settings}</Button>
       <Button role="tab" aria-selected={history} variant={history ? "primary" : "secondary"}
         onClick={() => setHistory(true)}>{text.history}</Button>
     </div>}
-    {message && message !== "resetDone" &&
+    {!source && message && message !== "resetDone" &&
       <p role={message === "saved" ? "status" : "alert"}>{text[message]}</p>}
-    {(!id || task) && <div hidden={history} role={task ? "tabpanel" : undefined} aria-label={text.settings}
+    {task && <div hidden={history || !!source} role="tabpanel" aria-label={text.settings}
       onChangeCapture={() => { setDraftBase(draftBase ?? settings); setMessage(undefined); }}>
       {conflict && <div role="alert">{text.conflict}
         <Button variant="secondary" onClick={() => setDraftBase(undefined)}>{text.discard}</Button>
       </div>}
+      <Button variant="secondary" disabled={locked} onClick={() => setSource(task)}>{text.copy}</Button>
       <TaskEditor project={project} key={draftBase ?? settings} task={task} text={text} locked={locked || conflict}
         onSave={change} onDelete={() => change("delete")} />
     </div>}

@@ -13,7 +13,11 @@ export class TaskError extends Error {
 
 function owned(task: Task, project: number, id?: number) {
   if (task.project_id !== project || (id !== undefined && task.id !== id) ||
-      !Number.isSafeInteger(task.id) || task.id <= 0) throw new TaskError(404);
+      !Number.isSafeInteger(task.id) || task.id <= 0) {
+    // A malformed create response may still represent a committed write.
+    if (id === undefined) throw new Error("Unexpected created task identity");
+    throw new TaskError(404);
+  }
   return task;
 }
 

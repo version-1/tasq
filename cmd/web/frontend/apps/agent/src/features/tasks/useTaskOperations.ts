@@ -5,17 +5,21 @@ export type Operation = {
   key: string;
   label: string;
   action: "enable" | "disable" | "create" | "save";
-  run: () => Promise<unknown>;
+  run: () => Promise<void | number>;
 };
 
-type Outcome = Operation & { error?: "missing" | "invalid" | "conflict" | "failed" };
+type Outcome = Operation & { createdId?: number; error?: "unknown" | "missing" | "invalid" | "conflict" | "failed" };
 
 async function execute(operation: Operation): Promise<Outcome> {
   try {
-    await operation.run();
-    return { ...operation, error: undefined };
+    const createdId = await operation.run();
+    return { ...operation, createdId: createdId ?? undefined, error: undefined };
   } catch (error) {
     const status = error instanceof TaskError ? error.status : undefined;
+    // Only documented rejections are safe to replay for non-idempotent POSTs.
+    if (operation.action === "create" && status !== 400 && status !== 404) {
+      return { ...operation, error: "unknown" };
+    }
     return { ...operation, error: status === 404 ? "missing" : status === 400 ? "invalid"
       : status === 409 ? "conflict" : "failed" };
   }
@@ -49,7 +53,7 @@ export function useTaskOperations(onComplete: () => void) {
   return {
     pending, results, submit,
     retryFailed: (visible: Set<string>) =>
-      submit(results.filter(item => item.error && visible.has(item.key)), true),
+      submit(results.filter(item => item.error && item.error !== "unknown" && visible.has(item.key)), true),
   };
 }
 

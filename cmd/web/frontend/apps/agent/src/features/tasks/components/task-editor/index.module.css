@@ -26,3 +26,11 @@
 }
 .editor footer { display: flex; gap: var(--space-2); justify-content: flex-end; }
 .editor [role="alert"] { color: var(--danger); }
+.editor .destinations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  max-height: 12rem;
+  overflow: auto;
+}
+.destinations legend { margin-bottom: var(--space-2); }

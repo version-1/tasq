@@ -118,9 +118,22 @@ the previous summary.
 ### Task settings and run history
 
 Select a project and choose **New task** to open `/projects/:projectId/tasks/new`.
-Tasks start disabled unless you select **Enabled**. Saving opens the saved task
-at `/projects/:projectId/tasks/:taskId`. The page verifies both IDs before
-showing controls. Deleting a task also removes its history after confirmation.
+Select at least one destination. The current project is selected initially.
+Each selected project receives one independent task. New tasks start disabled
+unless you select **Enabled**.
+
+Choose **Copy task** in Settings to start with the saved name, instructions,
+start time and repeat schedule. You can include the original project.
+Copies always start disabled with their own IDs, conversations and run histories.
+
+A single success opens `/projects/:projectId/tasks/:taskId`. For multiple
+destinations, open each created task from the results. **Retry failed destinations**
+resends the submitted settings only to projects that rejected creation (400 or 404).
+If the response is missing or unreliable, check the linked project list before
+creating another task. The form never retries an uncertain result.
+
+The detail page verifies both IDs before showing controls. Deleting a task
+also removes its history after confirmation.
 
 Choose **Once**, **Hourly**, **Daily**, **Weekdays**, **Weekly** or **Monthly**.
 For example, **Weekdays** at 09:00 uses `0 9 * * 1-5` in the Agent time zone.
