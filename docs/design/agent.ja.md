@@ -30,8 +30,8 @@ go run -ldflags="-X github.com/version-1/tasq/internal/config.defaultHomeProfile
 | `-bin-dir` | agent 実行ファイルのディレクトリ | ビルド設定に対応する CLI があるディレクトリの絶対パス |
 | `-limit` | `10` | 同時実行する Run の上限を正の整数で指定 |
 | `-timeout` | `30m` | 1 ターンの制限時間を Go の期間表記で指定。正の値のみ |
-| `-model` | `gpt-5.4` | 半角英数字で始まり、以降は半角英数字、ピリオド、下線、ハイフンのみ |
-| `-reasoning-effort` | `medium` | `none`、`minimal`、`low`、`medium`、`high`、`xhigh` |
+| `-model` | Codex の設定 | 半角英数字で始まり、以降は半角英数字、ピリオド、下線、ハイフンのみ |
+| `-reasoning-effort` | Codex の設定 | `none`、`minimal`、`low`、`medium`、`high`、`xhigh` |
 
 管理クライアントには `TQ_AGENT_URL=http://127.0.0.1:37654` を設定する。
 サービスは `system/data/agent.sqlite.lock` のロックとポートを確保してから復旧し、

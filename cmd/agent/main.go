@@ -25,6 +25,11 @@ import (
 	"github.com/version-1/tasq/internal/config"
 )
 
+func modelFlags(flags *flag.FlagSet, cfg *config.Agent) {
+	flags.StringVar(&cfg.Model, "model", "", "override the Codex model")
+	flags.StringVar(&cfg.ReasoningEffort, "reasoning-effort", "", "override the Codex reasoning effort")
+}
+
 func main() {
 	executable, err := os.Executable()
 	if err != nil {
@@ -36,8 +41,7 @@ func main() {
 	flag.StringVar(&cfg.BinDir, "bin-dir", filepath.Dir(executable), "absolute Tasq CLI directory")
 	flag.IntVar(&cfg.Limit, "limit", scheduler.DefaultLimit, "concurrent turns")
 	flag.DurationVar(&cfg.Timeout, "timeout", runtime.DefaultTimeout, "per-turn timeout")
-	flag.StringVar(&cfg.Model, "model", "gpt-5.4", "Codex model")
-	flag.StringVar(&cfg.ReasoningEffort, "reasoning-effort", "medium", "Codex reasoning effort")
+	modelFlags(flag.CommandLine, &cfg)
 	flag.Parse()
 	if flag.NArg() != 0 {
 		log.Fatal("unexpected positional arguments")
