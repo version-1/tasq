@@ -2,6 +2,22 @@
 
 Web UI は、`cmd/web` から配信される Vite + React + TypeScript の single-page app です。Go サーバーは本番ビルドを埋め込み、SPA fallback route を配信し、API 呼び出しをプロキシします。
 
+## Agent UI
+
+Agent は `cmd/web/frontend/apps/agent/dist` を組み込み、管理 API と同じ
+ループバックアドレスで配信します。ポートが既定値と異なる場合があるため、
+起動時に記録された Agent のアドレスを開きます。Issue Tracker Web を
+停止していても画面を開けます。
+
+トップ（`/`）とタスク詳細（`/projects/:projectId/tasks/:taskId`）は
+直接アクセスと再読み込みに対応します。両 ID は正の十進整数です。
+管理 API は同一オリジンの `/api/v1/` を使います。欠損アセットや未知の
+API は 404 を返します。一覧のデータ取得は未実装です。
+
+Go の全パッケージをテストする前に `cmd/web/frontend` で `npm ci` と
+`npm run build:apps` を実行します。Agent 単体の検証には依存のインストール後に
+`npm test -w @tasq/agent` と `npm run build -w @tasq/agent` を使います。
+
 ## Routes
 
 ユーザー向けビューは React Router のルートで分割します。

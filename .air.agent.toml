@@ -2,12 +2,12 @@ root = "."
 tmp_dir = ".tmp/air-agent"
 
 [build]
-cmd = "mkdir -p .tmp/air-agent && rm -f .tmp/air-agent/agent && go build -ldflags '-X github.com/version-1/tasq/internal/config.defaultHomeProfile=dev' -o .tmp/air-agent/agent ./cmd/agent"
+cmd = "cd cmd/web/frontend && npm install && npm run build -w @tasq/agent && cd ../../.. && mkdir -p .tmp/air-agent && rm -f .tmp/air-agent/agent && go build -ldflags '-X github.com/version-1/tasq/internal/config.defaultHomeProfile=dev' -o .tmp/air-agent/agent ./cmd/agent"
 bin = "./.tmp/air-agent/agent"
 full_bin = "./.tmp/air-agent/agent -addr 127.0.0.1:8082 -tracker-url http://127.0.0.1:8080 -bin-dir /usr/local/bin"
-include_dir = ["cmd/agent", "db", "internal"]
-include_ext = ["go", "mod", "sql", "sum"]
-exclude_dir = [".git", ".tasq", ".tmp", ".worktrees", "web", "node_modules", "dist"]
+include_dir = ["cmd/agent", "cmd/web/frontend/apps/agent", "cmd/web/frontend/packages/ui", "db", "internal"]
+include_ext = ["css", "html", "json", "ts", "tsx", "go", "mod", "sql", "sum"]
+exclude_dir = [".git", ".tasq", ".tmp", ".worktrees", "node_modules", "dist"]
 exclude_regex = ["_test\\.go"]
 delay = 1000
 stop_on_error = true
