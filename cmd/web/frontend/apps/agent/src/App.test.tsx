@@ -27,6 +27,10 @@ const tasks: TaskOverview[] = [
 ];
 
 function serve(url: string) {
+  if (url.endsWith("/schedule-preview")) return Promise.resolve(Response.json({
+    started_at: first.started_at, scheduled_at: first.started_at,
+    time_zone: "Asia/Tokyo", utc_offset_seconds: 32400,
+  }));
   if (url === "/api/v1/projects") return Promise.resolve(Response.json(projects));
   if (url === "/api/v1/tasks") return Promise.resolve(Response.json(tasks));
   throw new Error(url);
@@ -57,6 +61,7 @@ it("separates same-name tasks by owner and distinguishes active and previous run
   openPage("/");
   const table = within(await screen.findByRole("table"));
   const [alpha, beta] = table.getAllByRole("link", { name: "Report" });
+  expect(await table.findAllByText("2027-01-04 18:00:00 Asia/Tokyo")).toHaveLength(2);
   expect(alpha).toHaveAttribute("href", "/projects/1/tasks/11");
   expect(beta).toHaveAttribute("href", "/projects/2/tasks/12");
   const running = within(alpha.closest("tr")!);
