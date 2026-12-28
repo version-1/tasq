@@ -1,5 +1,9 @@
+import { usePreview } from "../../usePreview";
+import { ServiceTime } from "../../ServiceTime";
+import { taskLabels } from "../../../../lib/taskLabels";
 import { useLayoutEffect, type RefObject } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Button } from "@tasq/ui/button";
 import { Badge } from "@tasq/ui/badge";
 import { Table, TableCell, TableHeadCell } from "@tasq/ui/table";
 import { TaskOverviewState, type TaskOverview } from "../../../../lib/generated/agent";
@@ -37,8 +41,8 @@ export function TaskList({ tasks, language, scroll }: Props) {
   const state = states.find(value => value === params.get("state"));
   const needle = query.trim().toLowerCase();
   const rows = tasks.filter(task => matches(task, state) && task.name.toLowerCase().includes(needle));
-  const date = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
-  const time = (value: string) => <time dateTime={value}>{date.format(new Date(value))}</time>;
+  const clock = usePreview(tasks[0]?.project.id);
+
 
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -64,6 +68,9 @@ export function TaskList({ tasks, language, scroll }: Props) {
           {states.map(key => <option key={key} value={key}>{text[key]}</option>)}
         </select>
       </div>
+      {clock.error && <div role="alert">{taskLabels[language].failed}
+        <Button variant="secondary" onClick={clock.retry}>{taskLabels[language].retry}</Button>
+      </div>}
       {!rows.length ? <p role="status">{tasks.length ? text.noMatch : text.empty}</p> :
         <Table className={styles.table} aria-label={text.home}>
           <thead><tr>
@@ -71,6 +78,8 @@ export function TaskList({ tasks, language, scroll }: Props) {
               <TableHeadCell scope="col" key={label}>{label}</TableHeadCell>)}
           </tr></thead>
           <tbody>{rows.map(task => {
+            const time = (instant: string) =>
+              <ServiceTime project={task.project.id} instant={instant} zone={clock.data} />;
             const active = isActive(task);
             const result = task.latest_result;
             const path = `/projects/${task.project.id}/tasks/${task.id}`;

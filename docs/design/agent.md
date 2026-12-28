@@ -93,7 +93,8 @@ without tasks. Selecting one keeps the name and state filters. For example,
 `/?project=2&q=report&state=running` shows running tasks in project 2 whose
 names contain “report”, ignoring case. Remove `project` to search all projects.
 
-Cron expressions use Agent local time. Dates use browser local time.
+The list, task settings and run history show dates in Agent local time.
+The zone appears beside each timestamp.
 The result column keeps the previous terminal result during an active run.
 An active first run has no completed result. A missing next date means no
 run is scheduled. Select a task name to open its project-scoped detail route.
@@ -106,6 +107,19 @@ Select a project and choose **New task** to open `/projects/:projectId/tasks/new
 Tasks start disabled unless you select **Enabled**. Saving opens the saved task
 at `/projects/:projectId/tasks/:taskId`. The page verifies both IDs before
 showing controls. Deleting a task also removes its history after confirmation.
+
+Choose **Once**, **Hourly**, **Daily**, **Weekdays**, **Weekly** or **Monthly**.
+For example, **Weekdays** at 09:00 uses `0 9 * * 1-5` in the Agent time zone.
+Choose **Custom Cron** to enter five fields directly. Saved expressions
+that cannot be reproduced exactly by a preset open in this mode.
+**Once** omits the Cron field when saving.
+
+**Start now** uses the Agent clock at preview time. Otherwise, enter a start
+in the displayed zone. The preview shows the first occurrence from that start.
+Save becomes available when the Agent accepts the current settings.
+For named regions, the editor rejects missing times during a spring transition
+and preserves the saved occurrence of an ambiguous time in autumn.
+For a zone abbreviation, the editor uses the offset returned by the Agent.
 
 Switching between **Settings** and **Run history** keeps unsaved edits.
 **Run saved task** uses the saved instructions and requires an enabled task.
