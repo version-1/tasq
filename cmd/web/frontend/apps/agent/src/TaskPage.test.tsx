@@ -38,7 +38,13 @@ const request = vi.fn(async (endpoint: string, options: RequestInit) => {
 
 beforeEach(() => {
   task = initial;
-  vi.stubGlobal("fetch", request);
+  vi.stubGlobal("fetch", (endpoint: string, options: RequestInit) => {
+    if (!endpoint.endsWith("/schedule-preview")) return request(endpoint, options);
+    const { started_at = time } = JSON.parse(String(options.body));
+    return Promise.resolve(Response.json({
+      started_at, scheduled_at: started_at, time_zone: "Asia/Tokyo", utc_offset_seconds: 32400,
+    }));
+  });
   vi.stubGlobal("matchMedia", () => ({
     matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn(),
   }));
@@ -180,8 +186,9 @@ it.each([false, true])("handles changed schedules with dirty=%s and updates the 
     expect(screen.getByLabelText("Name")).toHaveValue("Report draft");
     await userEvent.click(button("Discard edits and load latest settings"));
   }
-  expect(screen.getByLabelText("Repeat")).toBeChecked();
-  expect(screen.getByLabelText(/Cron/)).toHaveValue("0 9 * * 1");
+  expect(screen.getByLabelText("Frequency")).toHaveValue("weekly");
+  expect(screen.getByLabelText("Weekday")).toHaveValue("1");
+  expect(screen.getByLabelText("Time")).toHaveValue("09:00");
   await userEvent.click(screen.getByRole("link", { name: "Agent tasks" }));
   await screen.findByRole("searchbox");
   expect(request.mock.calls.filter(([endpoint]) => endpoint === "/api/v1/tasks")).toHaveLength(2);

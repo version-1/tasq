@@ -11,7 +11,7 @@
 .editor h2 { margin: 0; font-size: 18px; }
 .editor a { color: var(--text); text-decoration: underline; }
 .editor label { font-size: 13px; font-weight: 700; }
-.editor input:not([type="checkbox"]), .editor textarea {
+.editor input:not([type="checkbox"]), .editor select, .editor textarea {
   display: block;
   margin-top: var(--space-2);
   width: 100%;

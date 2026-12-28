@@ -6,7 +6,7 @@ const meta = {
   title: "Features/Agent/TaskEditor",
   component: TaskEditor,
   args: {
-    text: taskLabels.en, locked: false,
+    project: 1, text: taskLabels.en, locked: false,
     onSave: () => {}, onDelete: () => {},
   },
 } satisfies Meta<typeof TaskEditor>;

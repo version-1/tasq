@@ -135,7 +135,7 @@ export function TaskPage({ project, id, language, onChange }: Props) {
       {conflict && <div role="alert">{text.conflict}
         <Button variant="secondary" onClick={() => setDraftBase(undefined)}>{text.discard}</Button>
       </div>}
-      <TaskEditor key={draftBase ?? settings} task={task} text={text} locked={locked || conflict}
+      <TaskEditor project={project} key={draftBase ?? settings} task={task} text={text} locked={locked || conflict}
         onSave={change} onDelete={() => change("delete")} />
     </div>}
     {history && task && <div role="tabpanel" aria-label={text.history}>
