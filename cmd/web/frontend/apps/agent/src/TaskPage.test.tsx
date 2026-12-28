@@ -216,3 +216,121 @@ it("rejects history returned for a different task", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Could not load run history");
   expect(screen.queryByText("Previous request")).toBeNull();
 });
+
+function destinations() {
+  const projects = [project, { id: 2, name: "Beta", key: "beta" }, { id: 3, name: "Gamma", key: "gamma" }];
+  const saved = new Map([[url, task]]);
+  const posts: number[] = [];
+  const failures = new Map<number, () => Response>();
+  request.mockImplementation(async (endpoint, options) => {
+    if (endpoint === "/api/v1/projects") return Response.json(projects);
+    if (endpoint === "/api/v1/tasks") return Response.json([]);
+    const existing = saved.get(endpoint);
+    if (existing) {
+      const value = options.method === "PUT" ? { ...existing, ...JSON.parse(String(options.body)) } : existing;
+      saved.set(endpoint, value);
+      return Response.json(value);
+    }
+    const owner = projects.find(item => endpoint === `/api/v1/projects/${item.id}/tasks`);
+    if (!owner || options.method !== "POST") throw new Error(endpoint);
+    posts.push(owner.id);
+    const fail = failures.get(owner.id);
+    if (fail) return fail();
+    const value = { ...initial, ...JSON.parse(String(options.body)), id: 20 + owner.id, project_id: owner.id };
+    saved.set(endpoint + "/" + value.id, value);
+    return Response.json(value, { status: 201 });
+  });
+  return { saved, posts, failures };
+}
+
+async function newTask() {
+  open("/projects/1/tasks/new");
+  await userEvent.type(await screen.findByLabelText("Name"), "Daily");
+  await userEvent.type(screen.getByLabelText("Instructions"), "Review");
+  await waitFor(() => expect(button("Save")).toBeEnabled());
+}
+
+it("requires a destination and creates once per selected project with explicit enablement", async () => {
+  const { posts, saved } = destinations();
+  await newTask();
+  expect(screen.getByLabelText("Alpha")).toBeChecked();
+  await userEvent.click(screen.getByLabelText("Alpha"));
+  expect(button("Save")).toBeDisabled();
+  await userEvent.click(button("Save"));
+  expect(posts).toEqual([]);
+  for (const name of ["Beta", "Gamma", "Enabled"]) await userEvent.click(screen.getByLabelText(name));
+  await userEvent.dblClick(button("Save"));
+  expect(await screen.findByText(/Beta.*#22/)).toBeVisible();
+  expect(posts).toEqual([2, 3]);
+  for (const id of [2, 3]) {
+    expect(saved.get(`/api/v1/projects/${id}/tasks/${20 + id}`)).toMatchObject({
+      name: "Daily", instruction: "Review", enabled: true, started_at: time, repeat: false,
+    });
+  }
+});
+
+it("copies saved settings to the same and another project and edits only one copy", async () => {
+  task = { ...initial, repeat: true, cron_formula: "0 9 * * 1-5" };
+  const { saved, posts } = destinations();
+  open();
+  await userEvent.type(await screen.findByLabelText("Instructions"), " draft");
+  await userEvent.click(button("Copy task"));
+  expect(screen.queryByRole("checkbox", { name: "Enabled" })).toBeNull();
+  expect(screen.getByRole("textbox", { name: "Instructions" })).toHaveValue(initial.instruction);
+  expect(screen.getByRole("combobox", { name: "Frequency" })).toHaveValue("weekdays");
+  await userEvent.click(screen.getByLabelText("Beta"));
+  await waitFor(() => expect(button("Copy task")).toBeEnabled());
+  await userEvent.click(button("Copy task"));
+  const copy = await screen.findByText(/Alpha.*#21/);
+  expect(posts).toEqual([1, 2]);
+  const requests = request.mock.calls.filter(([, options]) => options.method === "POST");
+  expect(requests).toHaveLength(2);
+  for (const [, options] of requests) {
+    expect(JSON.parse(String(options.body))).toEqual({
+      name: initial.name, instruction: initial.instruction, enabled: false,
+      started_at: time, repeat: true, cron_formula: task.cron_formula,
+    });
+  }
+  await userEvent.click(copy);
+  await userEvent.type(await screen.findByLabelText("Name"), " edited");
+  await waitFor(() => expect(button("Save")).toBeEnabled());
+  await userEvent.click(button("Save"));
+  await screen.findByText("Saved.");
+  expect(saved.get("/api/v1/projects/1/tasks/21")?.name).toBe("Report edited");
+  expect(saved.get("/api/v1/projects/2/tasks/22")?.name).toBe("Report");
+  expect(saved.get(url)).toEqual(task);
+});
+
+it.each([
+  ["lost response", () => { throw new TypeError("offline"); }],
+  ["server failure", () => Response.json({}, { status: 500 })],
+  ["wrong project", () => Response.json(initial, { status: 201 })],
+  ["invalid JSON", () => new Response("{", { status: 201 })],
+] as const)("retries only explicit rejections alongside a %s", async (_, fail) => {
+  const { posts, failures } = destinations();
+  failures.set(2, () => Response.json({}, { status: 400 }));
+  failures.set(3, fail);
+  await newTask();
+  for (const name of ["Beta", "Gamma"]) await userEvent.click(screen.getByLabelText(name));
+  await userEvent.click(button("Save"));
+  expect(await screen.findByText(/Creation uncertain/)).toBeVisible();
+  expect(screen.getByText(/Creation uncertain/).querySelector("a")?.getAttribute("href")).toBe("/?project=3");
+  expect(button("Save")).toBeDisabled();
+  failures.clear();
+  await userEvent.click(button("Retry failed destinations (1)"));
+  expect(await screen.findByText(/Beta.*#22/)).toBeVisible();
+  expect(posts).toEqual([1, 2, 3, 2]);
+  expect(screen.queryByText(/Retry failed destinations/)).toBeNull();
+  expect(screen.getByText(/Creation uncertain/)).toBeVisible();
+});
+
+it("keeps a single lost response locked until the user checks the list", async () => {
+  const { posts, failures } = destinations();
+  failures.set(1, () => { throw new TypeError("offline"); });
+  await newTask();
+  await userEvent.click(button("Save"));
+  await screen.findByText(/Creation uncertain/);
+  expect(button("Save")).toBeDisabled();
+  expect(screen.queryByText(/Retry failed destinations/)).toBeNull();
+  expect(posts).toEqual([1]);
+});

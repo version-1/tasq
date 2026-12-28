@@ -13,7 +13,9 @@ const meta = {
 } satisfies Meta<typeof TaskEditor>;
 export default meta;
 
-export const New: StoryObj<typeof meta> = {};
+export const New: StoryObj<typeof meta> = {
+  args: { destinations: [{ id: 1, label: "Alpha" }, { id: 2, label: "Beta" }] },
+};
 
 export const Bulk = {
   render: () => <BulkEditor project={1} count={3} language="en" locked={false}
