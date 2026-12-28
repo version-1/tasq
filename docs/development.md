@@ -165,7 +165,7 @@ This section is the single index of repository documentation. Do not duplicate t
 ## Agent integration test
 
 Use Python 3.10+, Git, Node.js and a `tqdev` launcher supporting both UI origins on PATH.
-Run from the repository root. The optional second directory supplies the four pre-upgrade binaries. Omit it to seed data with the current build.
+Run from the repository root. The optional second directory supplies the four pre-upgrade binaries. Use a build that accepts both Web’s `-agent-url` and Agent’s `-web-url` (for example, `3e75761`). Omit it to seed data with the current build.
 
 ```sh
 (cd cmd/web/frontend && npm ci && npm run build:apps)
