@@ -41,6 +41,10 @@ func check(t *testing.T, err error) {
 	}
 }
 
+func testProjects(context.Context) ([]Project, error) {
+	return []Project{{1, "alpha", "Alpha"}, {2, "beta", "Beta"}, {3, "empty", "Empty"}}, nil
+}
+
 func setup(t *testing.T) *fixture {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "agent.db")
@@ -65,15 +69,19 @@ func setup(t *testing.T) *fixture {
 		return st.Finish(ctx, p, id, r, "cancelled", stamp, nil, nil)
 	}
 	queue := scheduler.New(st, now, time.UTC, 1)
-	return &fixture{t, st, queue, New(projects, st, now, time.UTC, queue, cancel)}
+	return &fixture{t, st, queue, New(projects, testProjects, st, now, time.UTC, queue, cancel)}
 }
 
 type object = map[string]any
 
 func (f *fixture) request(method, path, body string, status int) any {
 	f.t.Helper()
+	return f.send(method, "/api/v1/projects/"+path, body, status)
+}
+func (f *fixture) send(method, path, body string, status int) any {
+	f.t.Helper()
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(method, "/api/v1/projects/"+path, strings.NewReader(body))
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	f.handler.ServeHTTP(rec, req)
 	if rec.Code != status {
 		f.t.Fatalf("%s %s got %d %s, want %d", method, path, rec.Code, rec.Body, status)
@@ -226,7 +234,7 @@ func TestCompletionWinsCancellation(t *testing.T) {
 	f.call("POST", "/1/runs", "", 202)
 	_, err := f.queue.Claim(t.Context())
 	check(t, err)
-	f.handler = New(func(context.Context, int64) error { return nil },
+	f.handler = New(func(context.Context, int64) error { return nil }, testProjects,
 		f.db, time.Now, time.UTC, f.queue,
 		func(ctx context.Context, p, id, r int64) (store.Run, error) {
 			_, err := f.db.Finish(ctx, p, id, r, "succeeded", stamp, new(""), nil)
@@ -237,6 +245,66 @@ func TestCompletionWinsCancellation(t *testing.T) {
 	result := f.call("GET", "/1/runs/1", "", 200).(object)
 	equal(t, result["status"], "succeeded")
 	equal(t, result["final_answer"], "")
+}
+
+func TestCatalog(t *testing.T) {
+	f := setup(t)
+	get := func(path string) any { return f.send("GET", "/api/v1/"+path, "", 200) }
+	equal(t, get("tasks"), []any{})
+	f.request("POST", "2/tasks", strings.Replace(create, `"repeat"`, `"enabled":false,"repeat"`, 1), 201)
+	f.call("POST", "", create, 201)
+	equal(t, get("projects"), []any{
+		object{"id": float64(1), "key": "alpha", "name": "Alpha"},
+		object{"id": float64(2), "key": "beta", "name": "Beta"},
+		object{"id": float64(3), "key": "empty", "name": "Empty"},
+	})
+	f.call("POST", "/2/runs", "", 202)
+	f.call("POST", "/2/runs/1/cancel", "", 200)
+	f.call("POST", "/2/runs", "", 202)
+	_, err := f.db.Claim(t.Context(), 1, 2, 2, stamp)
+	check(t, err)
+	_, err = f.db.Finish(t.Context(), 1, 2, 2, "succeeded", stamp, new("private"), nil)
+	check(t, err)
+	f.call("POST", "/2/runs", "", 202)
+	equal(t, get("tasks"), []any{
+		object{"id": float64(2), "name": "Report", "project": object{"id": float64(1), "key": "alpha", "name": "Alpha"},
+			"enabled": true, "repeat": false, "started_at": stamp, "scheduled_at": stamp, "state": "queued", "active_run_id": float64(3),
+			"latest_result": object{"id": float64(2), "status": "succeeded", "finished_at": stamp}},
+		object{"id": float64(1), "name": "Report", "project": object{"id": float64(2), "key": "beta", "name": "Beta"},
+			"enabled": false, "repeat": false, "started_at": stamp, "scheduled_at": nil, "state": "idle", "latest_result": nil},
+	})
+	_, err = f.db.Claim(t.Context(), 1, 2, 3, stamp)
+	check(t, err)
+	equal(t, get("tasks").([]any)[0].(object)["state"], "running")
+}
+
+func TestCatalogValidation(t *testing.T) {
+	f := setup(t)
+	var projects []Project
+	var failure error
+	calls := 0
+	list := func(context.Context) ([]Project, error) { calls++; return projects, failure }
+	f.handler = New(nil, list, f.db, time.Now, time.UTC, nil, nil)
+	for _, path := range []string{"/api/v1/projects", "/api/v1/tasks"} {
+		projects = []Project{}
+		equal(t, f.send("GET", path, "", 200), []any{})
+		failure = sql.ErrNoRows
+		equal(t, f.send("GET", path, "", 502).(object)["code"], "tracker_unavailable")
+		failure = nil
+		for _, bad := range [][]Project{nil, {{0, "a", "A"}}, {{1, "a", " "}}, {{1, "?", "A"}}, {{1, "a", "A"}, {1, "b", "B"}}, {{1, "a", "A"}, {2, "a", "B"}}} {
+			projects = bad
+			f.send("GET", path, "", 502)
+		}
+		f.send("GET", path, "{}", 400)
+	}
+	for _, id := range []int64{1, 2} {
+		_, err := f.db.CreateTask(t.Context(), store.Task{ProjectID: id, Name: "Report", Instruction: "secret", StartedAt: stamp})
+		check(t, err)
+	}
+	projects = []Project{{1, "a", "A"}}
+	calls = 0
+	equal(t, f.send("GET", "/api/v1/tasks", "", 409).(object)["code"], "unknown_project")
+	equal(t, calls, 1)
 }
 
 func TestScope(t *testing.T) {

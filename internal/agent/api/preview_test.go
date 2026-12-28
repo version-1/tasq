@@ -27,7 +27,7 @@ func TestPreviewMatchesCreation(t *testing.T) {
 			check(t, err)
 			instant, err := time.Parse(time.RFC3339, tc.now)
 			check(t, err)
-			f.handler = New(func(context.Context, int64) error { return nil }, f.db, func() time.Time { return instant }, loc, nil, nil)
+			f.handler = New(func(context.Context, int64) error { return nil }, testProjects, f.db, func() time.Time { return instant }, loc, nil, nil)
 			preview := f.call("POST", previewPath, tc.body, 200).(object)
 			equal(t, preview["time_zone"], tc.zone)
 			equal(t, preview["utc_offset_seconds"], float64(tc.offset))
@@ -44,7 +44,7 @@ func TestPreviewMatchesCreation(t *testing.T) {
 
 func TestPreviewWithoutStoreOrQueue(t *testing.T) {
 	f := &fixture{t: t}
-	f.handler = New(func(context.Context, int64) error { return nil }, nil, time.Now, time.UTC, nil, nil)
+	f.handler = New(func(context.Context, int64) error { return nil }, testProjects, nil, time.Now, time.UTC, nil, nil)
 	f.call("POST", previewPath, `{"repeat":false}`, 200)
 	for _, tc := range []struct{ body, code string }{
 		{`{"repeat":true,"cron_formula":"0 0 31 2 *"}`, "invalid_cron_formula"},
@@ -66,7 +66,7 @@ func TestPreviewWithoutStoreOrQueue(t *testing.T) {
 func TestPreviewLocalZoneAndProjectScope(t *testing.T) {
 	f := setup(t)
 	f.request("POST", "3/tasks"+previewPath, `{"repeat":false}`, 404)
-	f.handler = New(func(context.Context, int64) error { return nil }, nil, time.Now, time.Local, nil, nil)
+	f.handler = New(func(context.Context, int64) error { return nil }, testProjects, nil, time.Now, time.Local, nil, nil)
 	result := f.call("POST", previewPath, `{"repeat":false,"started_at":"2026-12-20T09:00:00Z"}`, 200).(object)
 	instant, err := time.Parse(time.RFC3339, stamp)
 	check(t, err)

@@ -4,6 +4,33 @@ info:
   version: 0.1.0
   description: Local agent service for CLI and Web operators. Direct JSON responses.
 paths:
+  /api/v1/projects:
+    get:
+      operationId: listProjects
+      responses:
+        '200':
+          description: Tracker projects including projects without tasks.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Project' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '502': { $ref: '#/components/responses/TrackerUnavailable' }
+  /api/v1/tasks:
+    get:
+      operationId: listAllTasks
+      responses:
+        '200':
+          description: Tasks ordered by project ID and task ID.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TaskOverview' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '409': { $ref: '#/components/responses/UnknownProject' }
+        '502': { $ref: '#/components/responses/TrackerUnavailable' }
   /api/v1/projects/{project_id}/tasks/schedule-preview:
     parameters:
       - $ref: '#/components/parameters/project_id'
@@ -187,6 +214,26 @@ components:
       required: true
       schema: { $ref: '#/components/schemas/Id' }
   responses:
+    UnknownProject:
+      description: A task owner is absent from the Tracker list. No partial results.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message]
+            properties:
+              code: { enum: [unknown_project] }
+              message: { $ref: '#/components/schemas/Text' }
+    TrackerUnavailable:
+      description: Tracker lookup failed or returned invalid project data.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code, message]
+            properties:
+              code: { enum: [tracker_unavailable] }
+              message: { $ref: '#/components/schemas/Text' }
     Invalid:
       description: Invalid identifier, body or schedule.
       content:
@@ -230,6 +277,45 @@ components:
               - { code: run_finished, message: Run already ended. }
               - { code: agent_running, message: Cannot delete or reset during execution. }
   schemas:
+    Project:
+      type: object
+      additionalProperties: false
+      required: [id, key, name]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        key: { $ref: '#/components/schemas/Text' }
+        name: { $ref: '#/components/schemas/Text' }
+    RunResult:
+      type: object
+      additionalProperties: false
+      required: [id, status, finished_at]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        status: { enum: [succeeded, failed, timed_out, cancelled, interrupted, skipped] }
+        finished_at: { $ref: '#/components/schemas/Time' }
+    TaskOverview:
+      type: object
+      additionalProperties: false
+      required: [id, project, name, enabled, repeat, started_at, scheduled_at, state, latest_result]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        project: { $ref: '#/components/schemas/Project' }
+        name: { $ref: '#/components/schemas/Text' }
+        enabled: { type: boolean }
+        repeat: { type: boolean }
+        cron_formula: { $ref: '#/components/schemas/Cron' }
+        started_at: { $ref: '#/components/schemas/Time' }
+        scheduled_at:
+          oneOf:
+            - { type: 'null' }
+            - { $ref: '#/components/schemas/Time' }
+        state: { enum: [idle, completed, queued, running] }
+        active_run_id: { $ref: '#/components/schemas/Id' }
+        latest_result:
+          description: Terminal run with the highest ID, or null when none has finished.
+          oneOf:
+            - { type: 'null' }
+            - { $ref: '#/components/schemas/RunResult' }
     Id: { type: integer, minimum: 1 }
     Text: { type: string, pattern: '\S' }
     Time: { type: string, format: date-time }
