@@ -1,0 +1,98 @@
+import { useLayoutEffect, type RefObject } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Badge } from "@tasq/ui/badge";
+import { Table, TableCell, TableHeadCell } from "@tasq/ui/table";
+import { TaskOverviewState, type TaskOverview } from "../../../../lib/generated/agent";
+import { labels, type Language } from "../../../../lib/labels";
+import styles from "./index.module.css";
+
+const states = ["enabled", "disabled", ...Object.values(TaskOverviewState), "never"] as const;
+type State = typeof states[number];
+
+function matches(task: TaskOverview, state?: State) {
+  switch (state) {
+    case undefined: return true;
+    case "enabled": return task.enabled;
+    case "disabled": return !task.enabled;
+    case "never": return !task.latest_result && !task.active_run_id;
+    default: return task.state === state;
+  }
+}
+
+type Props = {
+  tasks: TaskOverview[];
+  language: Language;
+  scroll: RefObject<{ url: string; y: number } | null>;
+};
+
+export function TaskList({ tasks, language, scroll }: Props) {
+  const text = labels[language];
+  const { search } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") ?? "";
+  const state = states.find(value => value === params.get("state"));
+  const needle = query.trim().toLowerCase();
+  const rows = tasks.filter(task => matches(task, state) && task.name.toLowerCase().includes(needle));
+  const date = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
+  const time = (value: string) => <time dateTime={value}>{date.format(new Date(value))}</time>;
+
+  function update(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  }
+
+  useLayoutEffect(() => {
+    const saved = scroll.current;
+    if (saved?.url === search) window.scrollTo(0, saved.y);
+    scroll.current = null;
+  }, [scroll, search]);
+
+  return (
+    <section className={styles.content}>
+      <div className={styles.filters}>
+        <input type="search" aria-label={text.search} placeholder={text.search}
+          value={query} onChange={event => update("q", event.target.value)} />
+        <select aria-label={text.state} value={state ?? ""}
+          onChange={event => update("state", event.target.value)}>
+          <option value="">{text.all}</option>
+          {states.map(key => <option key={key} value={key}>{text[key]}</option>)}
+        </select>
+      </div>
+      {!rows.length ? <p role="status">{tasks.length ? text.noMatch : text.empty}</p> :
+        <Table className={styles.table} aria-label={text.home}>
+          <thead><tr>
+            {[text.task, text.project, text.schedule, text.latest, text.next, text.enabled].map(label =>
+              <TableHeadCell scope="col" key={label}>{label}</TableHeadCell>)}
+          </tr></thead>
+          <tbody>{rows.map(task => {
+            const active = task.state === "running" || task.state === "queued";
+            const result = task.latest_result;
+            const path = `/projects/${task.project.id}/tasks/${task.id}`;
+            return <tr key={path}>
+              <TableCell>
+                <Link to={path} state={{ listSearch: search }}
+                  onClick={() => { scroll.current = { url: search, y: window.scrollY }; }}>
+                  {task.name}
+                </Link>
+                <div><Badge variant={active ? "status-in-progress" : "status-muted"}>
+                  {text[task.state]}
+                </Badge></div>
+              </TableCell>
+              <TableCell>{task.project.name}<small>{task.project.key}</small></TableCell>
+              <TableCell>{task.repeat ? <code>{task.cron_formula}</code> :
+                <>{text.once}<small>{time(task.started_at)}</small></>}</TableCell>
+              <TableCell>{result ? <>
+                {text[result.status]}<small>{time(result.finished_at)}</small>
+              </> : active ? text.pending : text.never}</TableCell>
+              <TableCell>{task.scheduled_at ? time(task.scheduled_at) : text.none}</TableCell>
+              <TableCell><Badge variant={task.enabled ? "status-ready" : "status-muted"}>
+                {task.enabled ? text.enabled : text.disabled}
+              </Badge></TableCell>
+            </tr>;
+          })}</tbody>
+        </Table>}
+    </section>
+  );
+}

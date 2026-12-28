@@ -1,3 +1,7 @@
+.message {
+  padding: var(--space-6);
+}
+
 .frame {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);

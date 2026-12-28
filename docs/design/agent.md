@@ -86,6 +86,20 @@ Empty lists return 200 with `[]`. Tracker failures and duplicate IDs or keys
 return 502. If an owner ID is missing, for example after archival, the task
 list returns 409 without partial results.
 
+### All Tasks in the standalone app
+
+Open `/` to compare tasks across projects. The sidebar includes projects
+without tasks. Selecting one keeps the name and state filters. For example,
+`/?project=2&q=report&state=running` shows running tasks in project 2 whose
+names contain “report”, ignoring case. Remove `project` to search all projects.
+
+Cron expressions use Agent local time. Dates use browser local time.
+The result column keeps the previous terminal result during an active run.
+An active first run has no completed result. A missing next date means no
+run is scheduled. Select a task name to open its project-scoped detail route.
+Browser Back restores the filters and scroll position. If either list fails,
+select Retry to reload both lists.
+
 ## Ownership and requests
 
 A Project can have many Tasks. A single transaction creates one Task, one
