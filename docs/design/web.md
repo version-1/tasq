@@ -12,11 +12,29 @@ The UI works without the Issue Tracker Web process.
 The home page (`/`) and task detail page (`/projects/:projectId/tasks/:taskId`)
 accept direct navigation and reloads. Both IDs are positive decimal numbers.
 Use origin-relative `/api/v1/` URLs for management requests. Missing assets
-and unknown API paths return 404. The list does not load data yet.
+and unknown API paths return 404.
 
 Run `npm ci` and `npm run build:apps` in `cmd/web/frontend` before testing
 all Go packages. For Agent alone, use `npm test -w @tasq/agent` and
 `npm run build -w @tasq/agent` after installation.
+
+## Switching services
+
+Open the service selector at the bottom of the sidebar. It connects project
+Issues and Tasks in the same browser tab
+(`/?project=<id>`). With no project selected it connects Dashboard and
+All Tasks. If the selected project cannot be resolved, switching is disabled.
+
+Service startup passes the actual browser origins to Web (`-agent-url`) and
+Agent (`-web-url`), including fallback ports. When starting them separately,
+set both flags and open the configured origins. Without a peer origin the
+current app still works and the other service remains disabled.
+
+On opening the selector and before navigation, the browser reads the local
+`GET /ui/peer` and checks the service name from the peer's `GET /ui/health`.
+Only the health check allows cross-origin reads from the configured peer.
+The check omits credentials and times out after 2.5 seconds. Choose
+**Check again** after restarting a service.
 
 ## Routes
 

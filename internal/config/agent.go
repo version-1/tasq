@@ -12,10 +12,10 @@ import (
 )
 
 type Agent struct {
-	Addr, TrackerURL, BinDir string
-	Limit                    int
-	Timeout                  time.Duration
-	Model, ReasoningEffort   string
+	Addr, TrackerURL, WebURL, BinDir string
+	Limit                            int
+	Timeout                          time.Duration
+	Model, ReasoningEffort           string
 }
 
 var modelName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]*$`)

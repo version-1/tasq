@@ -517,6 +517,7 @@ export function ShellLayout({
     <div className={styles.appFrame}>
       <Sidebar
         activePage={shellData.activePage}
+        projectScoped={shellData.isProjectIssueScope}
         activeProjectID={
           shellData.isProjectIssueScope
             ? (shellData.activeProject?.id ?? null)

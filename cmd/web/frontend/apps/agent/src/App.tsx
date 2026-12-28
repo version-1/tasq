@@ -67,6 +67,15 @@ export function App() {
             label: projectLabel(item), href: listUrl(item.id), active: String(item.id) === projectId,
           })),
         ]}
+        serviceSwitch={{
+          current: "Agent",
+          target: "Issue Tracker",
+          service: "issue-tracker",
+          path: current
+            ? "/projects/" + encodeURIComponent(current.key) + "/issues"
+            : projectId ? null : "/dashboard",
+          labels: text.services,
+        }}
         themeLabel={text.theme}
         isDarkMode={isDark}
         onDarkModeChange={setIsDark}

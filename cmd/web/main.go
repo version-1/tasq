@@ -21,6 +21,7 @@ import (
 
 	"github.com/version-1/tasq/internal/buildinfo"
 	"github.com/version-1/tasq/internal/config"
+	"github.com/version-1/tasq/internal/uiswitch"
 )
 
 //go:embed frontend/apps/issue-tracker/dist
@@ -101,21 +102,19 @@ func newMux(trackerURL, orchestratorURL, agentURL string) (http.Handler, error) 
 	})
 	mux.Handle("/tracker/", reverseProxy("/tracker", trackerURL))
 	mux.Handle("/orchestrator/", orchestratorProxy("/orchestrator", trackerURL, orchestratorURL))
-	agentURL = strings.TrimSpace(agentURL)
+	agentURL, err = uiswitch.Origin(agentURL)
+	if err != nil {
+		return nil, errors.New("invalid agent origin")
+	}
 	if agentURL == "" {
 		mux.HandleFunc("/agent/", func(w http.ResponseWriter, _ *http.Request) {
 			http.Error(w, "agent is unavailable", http.StatusServiceUnavailable)
 		})
 	} else {
-		target, err := url.Parse(agentURL)
-		if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Hostname() == "" ||
-			target.User != nil || strings.Trim(target.Path, "/") != "" || target.RawQuery != "" || target.Fragment != "" {
-			return nil, errors.New("invalid agent origin")
-		}
-		mux.Handle("/agent/", reverseProxy("/agent", strings.TrimRight(agentURL, "/")))
+		mux.Handle("/agent/", reverseProxy("/agent", agentURL))
 	}
 	mux.Handle("/", spaHandler{assets: dist})
-	return mux, nil
+	return uiswitch.Handler(mux, "issue-tracker", agentURL), nil
 }
 
 func orchestratorProxy(prefix, trackerURL, explicitURL string) http.Handler {

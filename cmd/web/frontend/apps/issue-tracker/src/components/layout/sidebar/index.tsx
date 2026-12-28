@@ -7,6 +7,7 @@ import type { Project } from "@/lib/types";
 type SidebarProps = {
   activePage: "issues" | "dashboard" | "settings";
   activeProjectID: number | null;
+  projectScoped?: boolean;
   isDarkMode: boolean;
   projects: Project[];
   onAddProject: () => void;
@@ -16,6 +17,7 @@ type SidebarProps = {
 export function Sidebar({
   activePage,
   activeProjectID,
+  projectScoped,
   isDarkMode,
   onAddProject,
   onDarkModeChange,
@@ -47,6 +49,18 @@ export function Sidebar({
         })),
       }}
       settings={{ label: t("sidebar.settings"), href: "/settings" }}
+      serviceSwitch={{
+        current: "Issue Tracker",
+        target: "Agent",
+        service: "agent",
+        path: activeProjectID ? "/?project=" + activeProjectID : projectScoped ? null : "/",
+        labels: {
+          switchService: t("sidebar.switchService"),
+          checking: t("sidebar.checking"),
+          unavailable: t("sidebar.unavailable"),
+          retry: t("sidebar.retry"),
+        },
+      }}
       themeLabel={t("sidebar.darkMode")}
       isDarkMode={isDarkMode}
       onDarkModeChange={onDarkModeChange}
