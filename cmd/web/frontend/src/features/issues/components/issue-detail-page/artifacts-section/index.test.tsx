@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/lib/i18n";
+import { casesWithoutPullRequest } from "@/features/issues/artifacts.fixtures";
 import { ArtifactsSection } from "./index";
 
 const api = vi.hoisted(() => ({ fetchDocumentArtifacts: vi.fn(), fetchProjectDocumentArtifact: vi.fn() }));
@@ -44,10 +45,10 @@ describe("ArtifactsSection", () => {
     ).toBeInTheDocument();
   });
 
-  it("does not render an empty section when no pull request artifact exists", () => {
-    const { container } = render(<ArtifactsSection artifacts={[]} issueID={42} />);
+  it.each(casesWithoutPullRequest)("hides the empty section with $scenario", async ({ artifacts }) => {
+    const { container } = render(<ArtifactsSection artifacts={artifacts} issueID={42} />);
 
-    return waitFor(() => expect(container).toBeEmptyDOMElement());
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
   it("shows document loading while the list request is pending", () => {
