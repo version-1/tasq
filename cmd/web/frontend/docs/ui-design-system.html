@@ -734,7 +734,7 @@
                 of tokens, component ownership, reusable primitives, feature
                 patterns, accessibility expectations, and review checks. The
                 implementation source of truth remains
-                <code>src/app/globals.css</code> and the component CSS Modules.
+                <code>packages/ui/src/globals.css</code> and the component CSS Modules.
               </p>
             </div>
             <aside class="quickFacts" aria-label="Document facts">
@@ -744,7 +744,7 @@
               </div>
               <div class="fact">
                 <strong>Token source</strong>
-                <span><code>src/app/globals.css</code> owns global tokens and element defaults.</span>
+                <span><code>packages/ui/src/globals.css</code> owns global tokens and element defaults.</span>
               </div>
               <div class="fact">
                 <strong>Placement rule</strong>
@@ -896,7 +896,7 @@
             </div>
             <p>
               Filter tokens by family or search by name, value, and role. Values
-              mirror <code>src/app/globals.css</code>.
+              mirror <code>packages/ui/src/globals.css</code>.
             </p>
           </div>
 
@@ -1107,7 +1107,7 @@
             <article class="panel">
               <h3>Primary references</h3>
               <ul>
-                <li><code>cmd/web/frontend/src/app/globals.css</code></li>
+                <li><code>cmd/web/frontend/packages/ui/src/globals.css</code></li>
                 <li><code>cmd/web/frontend/docs/ui-design-system.md</code></li>
                 <li><code>cmd/web/frontend/docs/ui-design-system.ja.md</code></li>
                 <li><code>cmd/web/frontend/docs/design.md</code></li>
@@ -1181,12 +1181,12 @@
       ];
 
       const components = [
-        ["Button", "src/components/ui/button", ["Primary 40px action", "Split button chevron slot", "Uses --primary-black and --radius-sm"]],
-        ["Badge", "src/components/ui/badge", ["Project, priority, and status variants", "Uses global tone tokens", "Icons inherit badge accent"]],
-        ["Table", "src/components/ui/table", ["Ledger-compatible table wrapper", "Sortable header buttons", "Status-colored rows"]],
-        ["Pagination", "src/components/ui/pagination", ["End-aligned page control cluster", "Stacks under 860px", "Uses ledger-muted fallback"]],
-        ["Context menu", "src/components/ui/context-menu", ["Absolute menu layer", "Uses --z-menu", "Menu item hover and disabled states"]],
-        ["Toast", "src/components/ui/toast", ["Fixed top-right stack", "Error and success tone tokens", "role=status and aria-live behavior"]]
+        ["Button", "packages/ui/src/button", ["Primary 40px action", "Split button chevron slot", "Uses --primary-black and --radius-sm"]],
+        ["Badge", "packages/ui/src/badge", ["Project, priority, and status variants", "Uses global tone tokens", "Icons inherit badge accent"]],
+        ["Table", "packages/ui/src/table", ["Ledger-compatible table wrapper", "Sortable header buttons", "Status-colored rows"]],
+        ["Pagination", "packages/ui/src/pagination", ["End-aligned page control cluster", "Stacks under 860px", "Uses ledger-muted fallback"]],
+        ["Context menu", "packages/ui/src/context-menu", ["Absolute menu layer", "Uses --z-menu", "Menu item hover and disabled states"]],
+        ["Toast", "packages/ui/src/toast", ["Fixed top-right stack", "Error and success tone tokens", "role=status and aria-live behavior"]]
       ];
 
       const patterns = [

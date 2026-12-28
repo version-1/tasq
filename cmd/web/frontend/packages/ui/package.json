@@ -1,0 +1,26 @@
+{
+  "name": "@tasq/ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    "./button/index.module.css": "./src/button/index.module.css",
+    "./globals.css": "./src/globals.css",
+    "./use-theme": "./src/use-theme.ts",
+    "./*": "./src/*/index.tsx"
+  },
+  "dependencies": {
+    "lucide-react": "^1.17.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "rehype-sanitize": "^6.0.0",
+    "shiki": "^4.3.0"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  }
+}

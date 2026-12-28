@@ -11,13 +11,15 @@ feature レベルのパターンをまとめたものです。ルーティング
 画面と一貫した見た目と挙動を保つための、単一のリファレンスを提供する
 ことです。
 
+アプリの相対パスは `apps/issue-tracker/` を基準にします。共通部品は `packages/ui/src/` に置きます。
+
 ## 単一情報源
 
-- トークン: `src/app/globals.css` が CSS custom property と global な
+- トークン: `packages/ui/src/globals.css` が CSS custom property と global な
   要素デフォルトを定義します。
 - ビジュアルリファレンス: `ui-design-system.html` は token と component
   pattern をブラウザで確認しやすい形で一覧します。
-- UI primitive: `src/components/ui/<name>/index.module.css` が共有
+- UI primitive: `packages/ui/src/<name>/index.module.css` が共有
   コンポーネントごとのスタイルを所有します。
 - レイアウト: `src/components/layout/` が app shell、header、sidebar、
   breadcrumb、shell レベルの dialog を所有します。
@@ -111,7 +113,7 @@ UI 判断が component rule で明示されていない場合は、この原則�
 ## デザイントークン
 
 Design token は、上記 Foundations を実装へ落とすための contract です。
-global token はすべて `src/app/globals.css` の `:root` で宣言されています。
+global token はすべて `packages/ui/src/globals.css` の `:root` で宣言されています。
 コンポーネントは CSS variable 経由で token を参照し、対応する token が存在する
 限り、surface、text、border、status tone、spacing、radius、shadow、z-index、
 font stack に固定値を直接記述してはいけません。
@@ -213,7 +215,7 @@ token です。component は `--badge-bg` のような local variable へ代入�
 
 各 3 値の state 行は `accent / background / text` の順です。この表と上の
 semantic token 表で完全なカラートークン一覧を構成します。実行可能な単一情報源は
-引き続き `src/app/globals.css` です。
+引き続き `packages/ui/src/globals.css` です。
 
 | 役割と Token | Light 値 | Dark 値 |
 | --- | --- | --- |
@@ -238,7 +240,7 @@ semantic token 表で完全なカラートークン一覧を構成します。�
 table 行が利用する status tone (`statusToneClassName`) は、単一の
 `--status-color` にマッピングされます。
 `src/features/issues/components/status-badge/index.module.css` で宣言され、
-`src/components/ui/table/index.module.css` から同じ status 対応の行 class を
+`src/features/issues/components/issue-table/index.module.css` から同じ status 対応の行 class を
 通じて再利用されます。
 
 table view は、issue table を会計台帳のように見せるためにスコープ付きの
@@ -412,7 +414,7 @@ documented token になるまでは literal のまま扱います。
 
 ### Breadcrumb
 
-`src/components/layout/header/breadcrumb` は水平リストを描画します。
+`packages/ui/src/breadcrumb` は水平リストを描画します。
 
 - `14px` テキスト、`--medium-gray` 色。
 - 項目間の gap は `8px`。
@@ -426,7 +428,7 @@ shell の `.content` は、ルーティング先の feature の周りに `24px` 
 
 ## UI Primitive
 
-UI primitive は `src/components/ui/` 配下に置きます。domain に依存せず、
+UI primitive は `packages/ui/src/` 配下に置きます。domain に依存せず、
 再利用可能でなければなりません。
 
 ### Button (`ui/button`)
@@ -829,7 +831,7 @@ issue table の実行行は `statusToneClassName(issue.status)` を適用し、
 
 所有関係に一致するタイトルを使ってください。
 
-- `src/components/ui` は `UI/...`。
+- `packages/ui/src` は `UI/...`。
 - `src/components/layout` は `Layout/...`。
 - `src/features/<feature>` は `Features/<Feature>/...`。
 

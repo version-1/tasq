@@ -5,7 +5,7 @@ Japanese counterpart: [release-binary-startup.ja.md](release-binary-startup.ja.m
 ## Release artifacts
 
 The four-service build packages `tq`, `issue-tracker`, `orchestrator`, `agent` and `web`.
-Build `cmd/web/frontend/dist` before GoReleaser runs. Web embeds the frontend, so users need neither Node.js nor a separate frontend directory.
+Build `cmd/web/frontend/apps/issue-tracker/dist` before GoReleaser runs. Web embeds the frontend, so users need neither Node.js nor a separate frontend directory.
 
 ## Managed startup
 

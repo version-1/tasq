@@ -74,7 +74,7 @@ Makefile は release 用に次の variables を公開します。
 ## Release Artifacts
 
 各 platform archive には `tq`、`issue-tracker`、`orchestrator`、`agent`、`web` が含まれます。`web`
-binary は `cmd/web/frontend/dist` を embed するため、Release workflow は GoReleaser の前に frontend production
+binary は `cmd/web/frontend/apps/issue-tracker/dist` を embed するため、Release workflow は GoReleaser の前に frontend production
 build を実行する必要があります。
 
 `make install-tq` と `make install-tq-prerelease` はどちらも `scripts/install.sh` に委譲します。`TQ_INSTALL_NAME` を使う `tq` は公開 install directory に、固定名のサービス実行ファイルは `$TQ_HOME/system/bin` に install します。Make target は認証済み download を維持するために `gh` を使い、standalone installer は既定で curl を使います。`tq service start` はこの管理 directory の4サービスだけを起動し、sibling binary、`PATH`、source tree は探索しません。

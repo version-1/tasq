@@ -37,11 +37,11 @@ The project settings tab reads from the existing issue-tracker endpoint `GET /ap
 
 ## Rendering Model
 
-The Web UI runs entirely in the browser. Keep browser state, API calls, routing, and translation concerns in React code under `cmd/web/frontend/src`.
+The Web UI runs entirely in the browser. Keep browser state, API calls, routing, and translation concerns in React code under `cmd/web/frontend/apps/issue-tracker/src`.
 
 The Go server owns:
 
-- serving `cmd/web/frontend/dist` through `go:embed`
+- serving `cmd/web/frontend/apps/issue-tracker/dist` through `go:embed`
 - returning `index.html` for non-API SPA routes
 - proxying `/tracker/*` to the issue-tracker
 - proxying `/orchestrator/*` to the orchestrator
@@ -59,7 +59,7 @@ Run the generator from `cmd/web/frontend` whenever either OpenAPI definition cha
 npm run generate:api
 ```
 
-Generated files live under `cmd/web/frontend/src/lib/generated` and must not be edited manually. Route-facing code should import API types through `cmd/web/frontend/src/lib/types.ts` unless it needs a generated operation directly.
+Generated files live under `cmd/web/frontend/apps/issue-tracker/src/lib/generated` and must not be edited manually. Route-facing code should import API types through `cmd/web/frontend/apps/issue-tracker/src/lib/types.ts` unless it needs a generated operation directly.
 
 ## Frontend Ownership
 
@@ -76,7 +76,7 @@ Supported languages:
 - Japanese (`ja`)
 - English (`en`)
 
-Keep user-facing UI text in `cmd/web/frontend/src/lib/i18n.ts`. Components should render translated text with `useTranslation()` instead of hard-coded display strings. User-provided issue content, API identifiers, and route path segments can remain untranslated.
+Keep user-facing UI text in `cmd/web/frontend/apps/issue-tracker/src/lib/i18n.ts`. Components should render translated text with `useTranslation()` instead of hard-coded display strings. User-provided issue content, API identifiers, and route path segments can remain untranslated.
 
 ## Artifact links
 
@@ -93,7 +93,7 @@ Theme resolution, color tokens, and styling conventions are maintained in the
 
 The frontend uses CSS Modules for component and page styling.
 
-Keep `cmd/web/frontend/src/app/globals.css` limited to global tokens and base element resets. Feature-specific styles must live next to the component that owns the markup.
+Keep `cmd/web/frontend/packages/ui/src/globals.css` limited to global tokens and base element resets. Feature-specific styles must live next to the component that owns the markup.
 
 Light tokens are defined on `:root`; `[data-theme="dark"]` overrides the color
 and shadow token values. Components must continue to consume semantic CSS
@@ -105,7 +105,7 @@ the complete global color-token palette.
 
 Examples:
 
-- `cmd/web/frontend/src/components/layout/index.module.css`
-- `cmd/web/frontend/src/features/issues/components/issues-view/index.module.css`
+- `cmd/web/frontend/apps/issue-tracker/src/components/layout/index.module.css`
+- `cmd/web/frontend/apps/issue-tracker/src/features/issues/components/issues-view/index.module.css`
 
-Do not add feature-specific class selectors to `cmd/web/frontend/src/app/globals.css`.
+Do not add feature-specific class selectors to `cmd/web/frontend/packages/ui/src/globals.css`.

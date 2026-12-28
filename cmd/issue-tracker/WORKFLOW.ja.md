@@ -33,7 +33,7 @@ TQ_HOME=./.tasq go run ./cmd/issue-tracker -addr :37651
 1. Public API の behavior を変える場合は、domain、store、API handler、OpenAPI contract をまとめて更新します。
 2. SQLite schema 変更は `db/schema/issue_tracker.sql` に置きます。
 3. `docs/openapi/issue-tracker.yml` を変更した場合は、Web UI API client を再生成します。コマンドは [../../docs/development.md](../../docs/development.md#api-generation) を参照してください。
-4. `cmd/web/frontend/src/lib/generated` 配下の generated files は手動編集しません。
+4. `cmd/web/frontend/apps/issue-tracker/src/lib/generated` 配下の generated files は手動編集しません。
 
 ## Verification
 

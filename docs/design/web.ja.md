@@ -37,11 +37,11 @@ project settings tab は、既存の issue-tracker エンドポイント `GET /a
 
 ## Rendering Model
 
-Web UI は完全にブラウザ上で動作します。ブラウザ状態、API 呼び出し、ルーティング、翻訳に関する責務は `cmd/web/frontend/src` 配下の React コードに置きます。
+Web UI は完全にブラウザ上で動作します。ブラウザ状態、API 呼び出し、ルーティング、翻訳に関する責務は `cmd/web/frontend/apps/issue-tracker/src` 配下の React コードに置きます。
 
 Go サーバーの責務は次のとおりです。
 
-- `go:embed` で `cmd/web/frontend/dist` を配信する。
+- `go:embed` で `cmd/web/frontend/apps/issue-tracker/dist` を配信する。
 - non-API SPA route に `index.html` を返す。
 - `/tracker/*` を issue-tracker にプロキシする。
 - `/orchestrator/*` を orchestrator にプロキシする。
@@ -59,7 +59,7 @@ orchestrator API client は `docs/openapi/orchestrator.yml` から Orval で生�
 npm run generate:api
 ```
 
-生成ファイルは `cmd/web/frontend/src/lib/generated` 配下に置き、手動編集してはいけません。ルート向けコードは、生成された operation を直接必要とする場合を除き、API 型を `cmd/web/frontend/src/lib/types.ts` 経由で import します。
+生成ファイルは `cmd/web/frontend/apps/issue-tracker/src/lib/generated` 配下に置き、手動編集してはいけません。ルート向けコードは、生成された operation を直接必要とする場合を除き、API 型を `cmd/web/frontend/apps/issue-tracker/src/lib/types.ts` 経由で import します。
 
 ## Frontend Ownership
 
@@ -76,7 +76,7 @@ Web UI は表示文字列に `react-i18next` を使います。
 - Japanese (`ja`)
 - English (`en`)
 
-ユーザーに表示する UI text は `cmd/web/frontend/src/lib/i18n.ts` に置きます。コンポーネントは hard-coded display string ではなく、`useTranslation()` で翻訳済みテキストを表示します。ユーザーが入力した課題本文、API identifier、route path segment は翻訳しないままで構いません。
+ユーザーに表示する UI text は `cmd/web/frontend/apps/issue-tracker/src/lib/i18n.ts` に置きます。コンポーネントは hard-coded display string ではなく、`useTranslation()` で翻訳済みテキストを表示します。ユーザーが入力した課題本文、API identifier、route path segment は翻訳しないままで構いません。
 
 ## Artifact リンク
 
@@ -93,7 +93,7 @@ Web UI は表示文字列に `react-i18next` を使います。
 
 フロントエンドはコンポーネントとページのスタイルに CSS Modules を使います。
 
-`cmd/web/frontend/src/app/globals.css` はグローバルトークンと基本要素のリセットに限定します。機能固有のスタイルは、その markup を所有するコンポーネントの隣に置きます。
+`cmd/web/frontend/packages/ui/src/globals.css` はグローバルトークンと基本要素のリセットに限定します。機能固有のスタイルは、その markup を所有するコンポーネントの隣に置きます。
 
 ライトテーマのトークンは `:root` に定義し、`[data-theme="dark"]` では色と shadow の
 トークン値を上書きします。コンポーネントは、アクティブテーマで分岐したりテーマ専用の色の
@@ -104,7 +104,7 @@ Web UI は表示文字列に `react-i18next` を使います。
 
 Examples:
 
-- `cmd/web/frontend/src/components/layout/index.module.css`
-- `cmd/web/frontend/src/features/issues/components/issues-view/index.module.css`
+- `cmd/web/frontend/apps/issue-tracker/src/components/layout/index.module.css`
+- `cmd/web/frontend/apps/issue-tracker/src/features/issues/components/issues-view/index.module.css`
 
-機能固有の class selector を `cmd/web/frontend/src/app/globals.css` に追加しないでください。
+機能固有の class selector を `cmd/web/frontend/packages/ui/src/globals.css` に追加しないでください。

@@ -23,7 +23,7 @@ import (
 	"github.com/version-1/tasq/internal/config"
 )
 
-//go:embed frontend/dist
+//go:embed frontend/apps/issue-tracker/dist
 var embeddedAssets embed.FS
 
 func main() {
@@ -90,7 +90,7 @@ func main() {
 }
 
 func newMux(trackerURL, orchestratorURL, agentURL string) (http.Handler, error) {
-	dist, err := fs.Sub(embeddedAssets, "frontend/dist")
+	dist, err := fs.Sub(embeddedAssets, "frontend/apps/issue-tracker/dist")
 	if err != nil {
 		return nil, fmt.Errorf("open embedded frontend assets: %w", err)
 	}

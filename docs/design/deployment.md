@@ -74,7 +74,7 @@ Override them only when validating release behavior outside the normal repositor
 ## Release Artifacts
 
 Each platform archive contains `tq`, `issue-tracker`, `orchestrator`, `agent`, and `web`. The `web`
-binary embeds `cmd/web/frontend/dist`, so the Release workflow must run the frontend production
+binary embeds `cmd/web/frontend/apps/issue-tracker/dist`, so the Release workflow must run the frontend production
 build before GoReleaser.
 
 `make install-tq` and `make install-tq-prerelease` both delegate to `scripts/install.sh`. They install `tq` using

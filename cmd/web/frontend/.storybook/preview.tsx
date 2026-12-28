@@ -2,9 +2,9 @@ import type { Preview } from "@storybook/react-vite";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { type PropsWithChildren, useEffect } from "react";
 import { MemoryRouter } from "react-router-dom";
-import "../src/app/globals.css";
-import "../src/lib/i18n";
-import { appQueryClient } from "../src/lib/query-client";
+import "@tasq/ui/globals.css";
+import "../apps/issue-tracker/src/lib/i18n";
+import { appQueryClient } from "../apps/issue-tracker/src/lib/query-client";
 
 const StorybookTheme = {
   dark: "dark",

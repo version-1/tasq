@@ -5,7 +5,7 @@ English counterpart: [release-binary-startup.md](release-binary-startup.md).
 ## リリース成果物
 
 4サービス構成の配布物には `tq`、`issue-tracker`、`orchestrator`、`agent`、`web` を含めます。
-GoReleaser の実行前に `cmd/web/frontend/dist` をビルドします。Web に画面を埋め込むため、利用者は Node.js や別のフロントエンド用ディレクトリを用意する必要がありません。
+GoReleaser の実行前に `cmd/web/frontend/apps/issue-tracker/dist` をビルドします。Web に画面を埋め込むため、利用者は Node.js や別のフロントエンド用ディレクトリを用意する必要がありません。
 
 ## 管理起動
 
