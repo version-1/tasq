@@ -17,7 +17,7 @@ After updating the dev container, rebuild it. Rebuild and redeploy existing Go
 binaries as well: changing the toolchain does not change binaries that have
 already been built.
 
-This starts the `dev` container and OpenAPI UI, then launches the issue-tracker, orchestrator, and Web UI inside the `dev` container. Docker Compose assigns host ports automatically, and the command prints the assigned URLs.
+This starts the `dev` container and OpenAPI UI, then launches the issue-tracker, orchestrator, agent, and Web UI inside the `dev` container. Docker Compose assigns host ports automatically, and the command prints the assigned URLs.
 
 Show the URLs again:
 
@@ -156,8 +156,8 @@ This section is the single index of repository documentation. Do not duplicate t
 
 - Runtime state and SQLite files are created under `.tasq/` in the repository and are ignored by git.
 - Compose stores Go module/build caches, `cmd/web/frontend/node_modules`, Codex login state, and GitHub CLI login state in named Docker volumes.
-- The orchestrator resolves each project's `WORKFLOW.md` for Symphony-oriented runtime settings and the per-issue agent prompt, with `$TQ_HOME/WORKFLOW.md` as the fallback.
-- The Web UI calls local backends through the Go server proxy paths `/tracker/*` and `/orchestrator/*`.
+- Managed projects use stored settings and repository instructions in `AGENTS.md`. Only legacy projects resolve `WORKFLOW.md`.
+- Compose runs Agent on container loopback at `127.0.0.1:8082`. The Web command in `.air.web.toml` omits `-agent-url`, so `/agent/` returns 503. Use the [four-service launcher](site/docs/guides/agent-tasks.md) for Web task operations.
 - Run `make dev-codex-login` once to authenticate Codex with device auth and persist credentials in the `codex-home` Docker volume.
 - Run `make dev-gh-login` once to authenticate GitHub CLI, configure Git to use `gh` as its HTTPS credential helper, and persist credentials in the `gh-config` Docker volume. Use an HTTPS Git remote for pushes from the dev container.
 - Use `make dev-codex-status` and `make dev-gh-status` to confirm the dev container is authenticated before running agent workflows that need Codex or GitHub access.

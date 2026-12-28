@@ -37,7 +37,7 @@ ISSUE_TRACKER_PORT=8080 ORCHESTRATOR_PORT=8081 OPENAPI_PORT=8082 WEB_PORT=3000 m
 | Target | Purpose |
 |---|---|
 | `make build-tq` | ホスト用の `tq` バイナリを `./bin/tq` にビルドし、現在の短いコミットハッシュを `tq version` に注入します。 |
-| `make dev-up` | `dev` container と OpenAPI UI を起動し、issue-tracker、orchestrator、Web をバックグラウンドで起動して URL を表示します。 |
+| `make dev-up` | `dev` container と OpenAPI UI を起動し、issue-tracker、orchestrator、agent、Web をバックグラウンドで起動して URL を表示します。 |
 | `make dev-restart` | Compose サービスを停止し、再度 `dev-up` を実行します。 |
 | `make dev-down` | Compose サービスを停止します。 |
 | `make dev-reset-db CONFIRM=1` | Compose を停止し、`.tasq/system/data/` 配下のローカル SQLite ファイルを削除して開発環境を再起動します。 |
@@ -83,13 +83,14 @@ make dc-exec CMD="go test ./internal/config"
 
 | Target | Purpose |
 |---|---|
-| `make run-all` | マイグレーションを適用してから、起動済み dev container 内で issue-tracker、orchestrator、Web を起動します。 |
+| `make run-all` | マイグレーションを適用してから、起動済み dev container 内で issue-tracker、orchestrator、agent、Web を起動します。 |
 | `make run-migrate` | 起動済み dev container 内でローカル SQLite マイグレーションを適用します。 |
 | `make run-stop` | container を停止せず、dev container 内の Air 管理下のサービスプロセスだけを停止します。 |
 | `make run-issue-tracker` | 起動済み dev container 内で issue-tracker プロセスだけを起動します。 |
 | `make run-is` | `run-issue-tracker` の alias です。 |
 | `make run-orchestrator` | issue-tracker を起動してから orchestrator プロセスを起動します。 |
 | `make run-or` | `run-orchestrator` の alias です。 |
+| `make run-agent` | トラッカーの起動を確認し、Agent のデータベースを更新してコンテナ内のループバックで Agent を起動します。 |
 | `make run-web` | issue-tracker を起動してから Web プロセスを起動します。 |
 | `make run-w` | `run-web` の alias です。 |
 | `make run-tui` | dev container 内で TUI を対話的に実行します。 |
@@ -97,7 +98,7 @@ make dc-exec CMD="go test ./internal/config"
 | `make run-ps` | dev container 内で動いている開発用プロセスを表示します。 |
 | `make run-logs` | `$TQ_HOME/system/log/*.log` を追跡表示します。 |
 
-`run-orchestrator` と `run-web` は issue-tracker の起動を確認しますが、互いを起動しません。3つのサービスすべてが必要な場合は `run-all` を使います。
+`run-orchestrator` と `run-web` は issue-tracker の起動を確認しますが、互いを起動しません。4つのサービスすべてが必要な場合は `run-all` を使います。
 
 よく使う例:
 

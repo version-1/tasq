@@ -16,7 +16,7 @@ make dev-up
 再ビルドして再デプロイする必要があります。toolchain を更新しても、すでにビルド済みの
 バイナリには反映されません。
 
-このコマンドは `dev` container と OpenAPI UI を起動し、`dev` container 内で issue-tracker、orchestrator、Web UI を起動します。Docker Compose が host ports を自動割り当てし、割り当てられた URLs を表示します。
+このコマンドは `dev` container と OpenAPI UI を起動し、`dev` container 内で issue-tracker、orchestrator、agent、Web UI を起動します。Docker Compose が host ports を自動割り当てし、割り当てられた URLs を表示します。
 
 URLs を再表示します。
 
@@ -155,8 +155,8 @@ Documentation を更新するときは、英語版の `.md` と日本語版の `
 
 - Runtime state と SQLite files は repository の `.tasq/` 配下に作成され、git からは無視されます。
 - Compose は Go module/build caches、`cmd/web/frontend/node_modules`、Codex login state、GitHub CLI login state を named Docker volumes に保存します。
-- Orchestrator は各 project の `WORKFLOW.md` から Symphony-oriented runtime settings と issue ごとの agent prompt を解決し、fallback として `$TQ_HOME/WORKFLOW.md` を使います。
-- Web UI は Go server の proxy paths `/tracker/*` と `/orchestrator/*` 経由で local backends を呼び出します。
+- 管理対象プロジェクトでは保存済みの設定と `AGENTS.md` を使います。`WORKFLOW.md` を読み込むのは旧形式のプロジェクトだけです。
+- Compose の Agent はコンテナ内の `127.0.0.1:8082` で待ち受けます。`.air.web.toml` の Web 起動引数には `-agent-url` がないため、`/agent/` は 503 を返します。Web でタスクを操作するには[開発版の起動手順](site/i18n/ja/docusaurus-plugin-content-docs/current/guides/agent-tasks.md)を使ってください。
 - Codex を device auth で認証し、authentication を `codex-home` Docker volume に永続化するため、初回に `make dev-codex-login` を実行します。
 - GitHub CLI を認証し、Git が `gh` を HTTPS credential helper として使うよう設定し、credential を `gh-config` Docker volume に永続化するため、初回に `make dev-gh-login` を実行します。Dev container から push する場合は HTTPS Git remote を使います。
 - Codex または GitHub access が必要な agent workflow を実行する前に、`make dev-codex-status` と `make dev-gh-status` で dev container が認証済みであることを確認します。

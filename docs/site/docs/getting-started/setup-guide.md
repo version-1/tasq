@@ -11,15 +11,12 @@ you run Codex-backed agent work repeatedly.
 
 Keep these settings scoped to trusted local projects. Avoid granting broad global permissions for commands that can change Git history, remote state, credentials, or system configuration.
 
-## Codex Authentication
+## Codex Authentication {#codex-authentication}
 
-Codex authentication is a prerequisite for Tasq agent runs that use Codex. This
-guide assumes the Codex CLI is already authenticated with the account and
-workspace you intend to use.
+For scheduled Agent tasks, install Codex CLI **0.179.0 or later** on `PATH`.
+Run `codex --version` and `codex login status` as the user who starts Agent, with the same `CODEX_HOME` (default `$HOME/.codex`).
 
-For login methods, device authentication, API-key authentication, credential
-storage, and CI/CD authentication, see the official
-[Codex Authentication](https://developers.openai.com/codex/auth) documentation.
+If signed out, run `codex login` and check again. Agent reuses this login without a credential copy. Restart Agent after changing its environment. GitHub authentication is separate. See [Codex authentication](https://developers.openai.com/codex/auth) for login options.
 
 ## Agent-Friendly `tq` Usage
 
@@ -40,11 +37,9 @@ behavior and API resolution details, see [tq CLI](./concepts/tq-cli).
 
 The examples use the development profile. Check `tqdev config` before making changes. The default homes are `~/.tasq-dev` for `tqdev` and `~/.tasq` for `tq`. Keep their `TQ_HOME`, API endpoints and global `managed_root` separate. An explicit override can point both clients at the same data.
 
-Start the tracker and Orchestrator for that profile. Ensure the Orchestrator account can fetch via SSH or HTTPS without a prompt. Keep credentials in the host agent or credential helper. Never include a token in the URL.
+Follow [Agent tasks](../guides/agent-tasks.md) to start the four services for that profile. Ensure the Orchestrator account can fetch via SSH or HTTPS without a prompt. Keep credentials in the host agent or credential helper. Never include a token in the URL.
 
 ```sh
-tqdev service start
-tqdev orchestrator start
 tqdev project add git@example.org:team/demo.git --slug demo --base main
 tqdev project status demo
 ```

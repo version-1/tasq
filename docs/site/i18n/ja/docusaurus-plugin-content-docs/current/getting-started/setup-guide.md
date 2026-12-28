@@ -13,15 +13,11 @@ sidebar_position: 4
 リモート状態、認証情報、システム設定を変更できるコマンドに広い global permission
 を与えることは避けてください。
 
-## Codex 認証
+## Codex 認証 {#codex-authentication}
 
-Codex 認証は、Codex を使う Tasq エージェント実行の前提です。このガイドでは、
-使用するアカウントとワークスペースで Codex CLI の認証が済んでいるものとして扱います。
+Agent の定期タスクには Codex CLI **0.179.0 以上**が必要です。`PATH` に追加し、Agent を起動するユーザーで、起動時と同じ `CODEX_HOME`（既定は `$HOME/.codex`）を使って `codex --version` と `codex login status` を確認します。
 
-ログイン方法、device authentication、API-key authentication、認証情報の保存、
-CI/CD authentication の詳細は、公式の
-[Codex Authentication](https://developers.openai.com/codex/auth) documentation を
-参照してください。
+未認証なら `codex login` を実行し、再度確認します。Agent はこのログイン状態を使うため、認証情報のコピーは不要です。環境変数を変えたら Agent を再起動してください。GitHub の認証は別に行います。ログイン方法は [Codex の認証](https://developers.openai.com/codex/auth)を参照してください。
 
 ## エージェントが迷わず `tq` を使えるようにする
 
@@ -42,11 +38,9 @@ Tasq をインストールする手順は [インストール](./install) を参
 
 例では開発用プロファイルを使います。変更前に `tqdev config` で接続先と設定を確認してください。既定のホームは `tqdev` が `~/.tasq-dev`、`tq` が `~/.tasq` です。`TQ_HOME`、API 接続先、グローバル設定の `managed_root` を分けてください。上書きすると両方から同じデータを操作できてしまいます。
 
-同じプロファイルでトラッカーと Orchestrator を起動します。Orchestrator の実行ユーザーが SSH または HTTPS で対話なしに fetch できることを確認します。認証情報はホストの SSH エージェントや認証ヘルパーで管理し、URL にトークンを含めないでください。
+[Agent タスク](../guides/agent-tasks.md)の手順で同じプロファイルの4サービスを起動します。Orchestrator の実行ユーザーが SSH または HTTPS で対話なしに fetch できることを確認します。認証情報はホストの SSH エージェントや認証ヘルパーで管理し、URL にトークンを含めないでください。
 
 ```sh
-tqdev service start
-tqdev orchestrator start
 tqdev project add git@example.org:team/demo.git --slug demo --base main
 tqdev project status demo
 ```

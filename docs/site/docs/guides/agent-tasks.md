@@ -16,6 +16,8 @@ Use a development bundle whose `tqdev service --help` lists all four services an
 with the services stopped. Check the selected home before migrating. Development
 defaults to `~/.tasq-dev` unless `TQ_HOME` overrides it.
 
+If this shell still points to the release home, run `export TQ_HOME="$HOME/.tasq-dev"` to select the default development home. Check `tqdev config` before continuing.
+
 ```sh
 tqdev migrate
 tqdev migrate orchestrator
@@ -24,9 +26,7 @@ tqdev service start
 tqdev service status
 ```
 
-Check for four `running` rows. The default loopback ports are 37651 for issue-tracker,
-37652 for orchestrator, 37653 for web and 37654 for agent. If the launcher proposes
-other ports, use the actual ports from status throughout. For the defaults, set:
+Check that all four services are `running`. [Verify Codex and its login](../getting-started/setup-guide.md#codex-authentication) before the first run. Replace the [default ports](../getting-started/install.md#services) below with the tracker and Agent ports reported by status.
 
 ```sh
 export TQ_API_URL=http://127.0.0.1:37651
@@ -35,7 +35,7 @@ tqdev project list
 ```
 
 The task CLI requires the Agent URL. An explicit `--agent-url` after the action and IDs
-overrides the environment. Web needs its own `-agent-url` pointing to that origin.
+overrides the environment. `tqdev service start` passes the Agent origin to Web as `-agent-url`.
 Check the troubleshooting section if only Web fails.
 
 ## Try a task
@@ -106,10 +106,8 @@ Consumed one-shots stay consumed. Check history before requesting another manual
   does not configure a running Web server.
 - **Missing task or conflict**. Check both origins, the project key and IDs.
   Refresh before retrying. Wait for an active run to finish or cancel it before resetting.
-- **Failed run**. Inspect `tqdev logs agent` and the run error. Run `codex login status`
-  as the user who starts Agent, with the same `CODEX_HOME` (default `~/.codex`).
-  Agent uses that login. No separate login or credential copy is needed.
-  Restart Agent after changing its environment. If the model is unsupported,
+- **Failed run**. Inspect `tqdev logs agent` and the run error. Repeat the [Codex checks](../getting-started/setup-guide.md#codex-authentication) in the Agent environment.
+  If the model is unsupported,
   select one available to your account.
   For `cannot verify isolated Codex thread`, check the field named in the error.
   For `cliVersion`, compare the detected version with `codex --version` in the Agent

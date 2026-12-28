@@ -6,50 +6,23 @@ sidebar_position: 2
 
 # Web UI Operations
 
-The Web UI is the browser surface for local issue operations. It is most useful when scanning several issues, changing status, or reviewing descriptions and comments with Markdown rendering.
+[Start all four services](../getting-started/install.md#services) and check their ports with `tq service status`. Run `tq web` to open the current address. An old bookmark may point to another service.
 
-## Start Local Services
+## Auto Merge {#auto-merge}
 
-```sh
-tq migrate
-tq migrate orchestrator
-tq migrate agent
-tq service start
-tq service status
-```
+On an **In Review** card, open **…**. **Auto Merge** replaces **Auto OK** here.
+You need a running Orchestrator, a resumable session, no queued or running task and a GitHub PR registered as the issue’s `pull_request` artifact. Hover over or focus a disabled control to see the reason.
 
-The [default ports](../getting-started/install.md) are `37651` for `issue-tracker` and `37653` for `web`.
+Turning it on requests one merge immediately. The agent can mark a draft ready, fix conflicts and CI failures, push changes and merge once required checks and approvals pass.
 
-If any default port is in use, `tq service start` proposes alternative ports
-for all four services. Review the addresses and enter `y` to accept them.
-To accept without a prompt, run `tq service start -y`.
+- **Auto Merge Pending** — switch it off or select **Cancel**.
+- **Auto Merging** — select **Stop**. Wait while **Stopping** is shown. A request already sent to GitHub cannot be withdrawn.
+- **Merge result unverified** — select **Open PR** and check GitHub before retrying.
 
-In `tq service status`, check that `issue-tracker` and `web` are both `running`
-and note their ports in the `PORT` column. An old bookmark may point to
-another service. Open the current Web UI with this command.
-
-```sh
-tq web
-```
-
-## Runtime Ports
-
-Host-only service mode uses fixed local ports. See [Installation](../getting-started/install.md) for the port table.
-
-Discovery metadata is written to `$TQ_HOME/system/state.json`, and logs are written under `$TQ_HOME/system/log/`.
+Use `tq issue auto-merge <id>` to start from the CLI. Append `--status` to inspect or `--stop` to cancel or stop.
 
 ## Troubleshooting
 
-```mermaid
-flowchart TD
-  Problem[Web UI does not load] --> Status[Run tq service status]
-  Status --> Running{Services running?}
-  Running -->|no| Start[Run tq service start]
-  Running -->|yes| Logs[Check tq logs web]
-  Logs --> Tracker[Check tq logs issue-tracker]
-  Tracker --> Migrations{Migration error?}
-  Migrations -->|yes| Migrate[Run tq migrate]
-  Migrations -->|no| Ports[Confirm local ports are available]
-```
+If Web fails to start, check `tq service status` and `tq logs web`. For pending migrations, wait for active runs to finish, stop services with `tq service stop` and repeat the [startup steps](../getting-started/install.md#services).
 
-If the Web UI loads but issue data is missing, verify that the project is registered and that `tq issue list --project <key>` returns the expected issues.
+If Web opens but issues are missing, check `tq logs issue-tracker`, confirm the project is registered and compare the results of `tq issue list --project <key>`.

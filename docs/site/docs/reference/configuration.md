@@ -14,7 +14,7 @@ By default, `TQ_HOME` resolves to `~/.tasq`. For repository-local development, s
 export TQ_HOME="$PWD/.tasq"
 ```
 
-Development binaries may embed a lowercase build profile such as `dev`, which changes the default home to `~/.tasq-dev`. An explicit `TQ_HOME` always wins. All sibling executables must use the same profile so `tq`, issue-tracker, orchestrator, and Web UI discover the same state.
+The `dev` build profile defaults to `~/.tasq-dev`. An explicit `TQ_HOME` always wins. The launcher passes the resolved home to all four services. Keep development and release homes separate.
 
 ## Directory Layout
 
@@ -27,10 +27,12 @@ $TQ_HOME/
     ├── log/
     │   ├── issue-tracker.log
     │   ├── orchestrator.log
+    │   ├── agent.log
     │   └── web.log
     └── data/
         ├── issues.sqlite
         ├── orchestrator.sqlite
+        ├── agent.sqlite
         └── attachments/
 ```
 
@@ -68,6 +70,12 @@ Running services write discovery metadata to `system/state.json`.
     "db": "/Users/me/.tasq/system/data/orchestrator.sqlite",
     "started_at": "2026-06-01T10:00:01Z"
   },
+  "agent": {
+    "pid": 12348,
+    "addr": "127.0.0.1:37654",
+    "db": "/Users/me/.tasq/system/data/agent.sqlite",
+    "started_at": "2026-06-01T10:00:03Z"
+  },
   "web": {
     "pid": 12347,
     "addr": "127.0.0.1:37653",
@@ -84,3 +92,5 @@ Running services write discovery metadata to `system/state.json`.
 | Web UI URL | `state.json` web entry, then `tq service start` if the Web UI is not running |
 | Comment author | `--author`, `TQ_AUTHOR`, `config.yaml author`, `$USER` |
 | Orchestrator concurrency | Global and project limits in the DB |
+
+Agent task commands require `--agent-url` or `TQ_AGENT_URL`. See [Agent tasks](../guides/agent-tasks.md).
