@@ -10,8 +10,7 @@ import (
 )
 
 func TestAgentMigrationIsolation(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 	migrate := func(args ...string) string {
 		t.Helper()
 		out, stderr, code := runCLI(t, append([]string{"migrate"}, args...))

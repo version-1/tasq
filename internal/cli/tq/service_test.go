@@ -196,8 +196,7 @@ func TestCommandForServiceUsesHomeSystemBinExecutable(t *testing.T) {
 }
 
 func TestServiceStartLeavesLegacyManagedCLIWhenServiceIsRunning(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 	originalMatchesProcessIdentity := serviceMatchesProcessIdentity
 	defer func() { serviceMatchesProcessIdentity = originalMatchesProcessIdentity }()
 	serviceMatchesProcessIdentity = func(service *tqconfig.ServiceState) (bool, error) {
@@ -322,8 +321,7 @@ func TestConfirmServicePortFallbackRejectsNonInteractiveInput(t *testing.T) {
 }
 
 func TestServiceStartFailsWhenAnotherStartHoldsHomeLock(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 
 	command := exec.Command(os.Args[0], "-test.run=^TestServiceStartLockHelper$")
 	command.Env = append(os.Environ(), "TQ_SERVICE_START_LOCK_HELPER=1", tqconfig.EnvHome+"="+home)
@@ -382,8 +380,7 @@ func TestAgentPortAndLog(t *testing.T) {
 	if err := confirmServicePortsAvailable(addresses); err == nil || !strings.Contains(err.Error(), addresses.agent) {
 		t.Fatalf("expected agent conflict, got %v", err)
 	}
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 	log, err := openServiceLog(home, "agent.log")
 	if err != nil {
 		t.Fatal(err)
@@ -408,8 +405,7 @@ func TestUpdateAddsAgentToExistingHome(t *testing.T) {
 	}
 	t.Setenv("TQ_TEST_EXECUTABLE", exe)
 	installUpdateTestCLI(t, `exec "$TQ_TEST_EXECUTABLE" -test.run='^TestInstalledMigrationCLI$' -- "$@"`)
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 	for _, args := range [][]string{{"migrate"}, {"migrate", "orchestrator"}} {
 		if _, stderr, code := runCLI(t, args); code != 0 {
 			t.Fatal(stderr)
