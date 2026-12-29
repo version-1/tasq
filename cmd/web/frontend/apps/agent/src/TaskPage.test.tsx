@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -36,14 +36,16 @@ const request = vi.fn(async (endpoint: string, options: RequestInit) => {
   throw new Error(endpoint);
 });
 
+const preview = (started_at = time) => Response.json({
+  started_at, scheduled_at: started_at, time_zone: "Asia/Tokyo", utc_offset_seconds: 32400,
+});
+
 beforeEach(() => {
   task = initial;
   vi.stubGlobal("fetch", (endpoint: string, options: RequestInit) => {
     if (!endpoint.endsWith("/schedule-preview")) return request(endpoint, options);
     const { started_at = time } = JSON.parse(String(options.body));
-    return Promise.resolve(Response.json({
-      started_at, scheduled_at: started_at, time_zone: "Asia/Tokyo", utc_offset_seconds: 32400,
-    }));
+    return Promise.resolve(preview(started_at));
   });
   vi.stubGlobal("matchMedia", () => ({
     matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn(),
@@ -52,6 +54,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   request.mockReset();
 });
@@ -93,6 +96,42 @@ it.each([false, true])("creates one task with enabled=%s and displays its saved 
   expect(screen.getByLabelText("Name")).toHaveValue("Weekly");
   expect(task.enabled).toBe(enabled);
   expect(request.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(1);
+});
+
+it.each(["success", "error"])("saves a one-off time after a late Cron %s", async outcome => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-30T00:00:00Z"));
+  const cron_formula = "0,30 9-17 * * 1-5";
+  task = { ...initial, repeat: true, cron_formula };
+  const serve = fetch;
+  let finishCron!: (response: Response) => void;
+  vi.stubGlobal("fetch", (endpoint: string, options: RequestInit) => {
+    if (endpoint.endsWith("/schedule-preview") && JSON.parse(String(options.body)).cron_formula === cron_formula) {
+      return new Promise<Response>(resolve => { finishCron = resolve; });
+    }
+    return serve(endpoint, options);
+  });
+
+  open();
+  await waitFor(() => expect(finishCron).toBeDefined());
+  await userEvent.selectOptions(screen.getByLabelText("Frequency"), "once");
+  fireEvent.change(screen.getByLabelText("Start time"), { target: { value: "2026-12-03T00:45" } });
+  const firstRun = "First run from start time · 2026-12-03 00:45:00 Asia/Tokyo";
+  await screen.findByText(firstRun);
+  await act(async () => finishCron(outcome === "success"
+    ? preview("2026-12-02T00:00:00Z")
+    : Response.json({ code: "invalid_cron_formula" }, { status: 400 })));
+
+  expect(screen.getByText(firstRun)).toBeVisible();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(button("Save")).toBeEnabled();
+  await userEvent.click(button("Save"));
+  await screen.findByText("Saved.");
+  const writes = request.mock.calls.filter(([endpoint, options]) => endpoint === url && options.method === "PUT");
+  expect(writes).toHaveLength(1);
+  const body = JSON.parse(String(writes[0][1].body));
+  expect(body).toMatchObject({ repeat: false, started_at: "2026-12-02T15:45:00.000Z" });
+  expect(body).not.toHaveProperty("cron_formula");
 });
 
 it("keeps the draft across tabs and runs only the saved task", async () => {
