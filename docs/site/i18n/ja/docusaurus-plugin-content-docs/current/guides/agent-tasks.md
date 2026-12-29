@@ -86,6 +86,35 @@ Agent は Codex の一時スレッドを使います。サンドボックスは�
 既定では同時に10件まで、1回につき30分まで実行します。モデルと推論の強度には Codex の設定を使います。
 Agent を直接起動する場合は、`-model` と `-reasoning-effort` で個別に上書きできます。
 
+## Tasq の文書を点検・修正する
+
+上記の接続先と登録済みの `tasq` プロジェクトを使い、リポジトリのルートで実行します。
+Orchestrator が `ready` の課題を実行できるようにしてください。Agent は未完了の同じ点検がない場合にだけ
+`ready` の課題を作成します。Orchestrator が起動した作業エージェントは現行の英日文書を点検し、
+根拠のある修正を加え、根拠とビルド・リンク検査の結果を課題に報告します。修正が不要なら差分や PR は作りません。
+
+```sh
+tqdev agent task list --project tasq
+```
+
+同じ目的のタスクがなければ登録します。手動で実行できるよう、自動実行の開始日時を遠い将来に設定します。
+
+```sh
+tqdev agent task create --project tasq --name 'Check Stale Document' --started-at 2099-01-01T00:00:00Z --instruction - < scripts/dev/check-docs.txt
+```
+
+`7` は有効なタスクの ID に置き換えます。既存タスクに指示を取り込むときや、指示ファイルの変更を反映するときは
+`update` を使います。スケジュールは維持されます。点検のたびに `run` を実行します。
+
+```sh
+tqdev agent task update 7 --project tasq --instruction - < scripts/dev/check-docs.txt
+tqdev agent task run 7 --project tasq
+tqdev agent task runs 7 --project tasq
+```
+
+実行履歴の最終回答から課題番号を取得し、`tqdev comment list ISSUE_ID` で点検結果を確認します。
+Agent の実行が終わっても、課題の作業はまだ始まっていない場合があります。
+
 ## 再起動と障害対応
 
 `tqdev service stop` で停止し、起動し直してポートを再確認します。再開するのは実行待ちの分だけです。

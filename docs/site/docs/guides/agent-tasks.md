@@ -103,6 +103,36 @@ By default, Agent runs up to 10 turns at once, with a 30-minute limit per turn.
 Agent uses the model and reasoning effort configured in Codex. When starting Agent
 directly, use `-model` or `-reasoning-effort` to override either setting independently.
 
+## Check and update Tasq documentation
+
+From the repository root, use the service URLs above and the registered `tasq` project.
+Enable Orchestrator dispatch for ready issues. Agent checks for an open audit and
+creates a `ready` issue only when needed. The Orchestrator worker checks the current
+English and Japanese docs, makes supported corrections and reports evidence, build
+and link results on the issue. A clean audit produces no diff or PR.
+
+```sh
+tqdev agent task list --project tasq
+```
+
+If no equivalent task exists, register one. The future start reserves it for manual runs.
+
+```sh
+tqdev agent task create --project tasq --name 'Check Stale Document' --started-at 2099-01-01T00:00:00Z --instruction - < scripts/dev/check-docs.txt
+```
+
+Replace `7` with the enabled task ID. Use `update` to load the template into an existing
+task or refresh it after edits. This preserves its schedule. Repeat `run` for each audit.
+
+```sh
+tqdev agent task update 7 --project tasq --instruction - < scripts/dev/check-docs.txt
+tqdev agent task run 7 --project tasq
+tqdev agent task runs 7 --project tasq
+```
+
+Find the issue number in the run's final answer and check `tqdev comment list ISSUE_ID`
+for the audit results. Agent can finish before the worker starts.
+
 ## Restart and troubleshoot
 
 Use `tqdev service stop`, then start again and recheck ports. Only queued runs resume.
