@@ -373,6 +373,31 @@ it("preserves mixed names, schedules and enabled states when only instructions c
   } });
 });
 
+it("retries only the failed bulk edit PUT and preserves the disabled task's other fields", async () => {
+  const { errors, reads, writes, rows } = serveUpdates();
+  const startedAt = "2027-02-03T10:00:00Z";
+  rows[1].started_at = startedAt;
+  errors.set(12, 409);
+  await editSelected();
+  await userEvent.click(screen.getByLabelText("Change instructions"));
+  await userEvent.type(screen.getByLabelText("Instructions"), "Review results");
+  await userEvent.click(applyEdit());
+
+  await screen.findByText("Succeeded 1 · Failed 1");
+  expect(screen.getByText(/Report #12.*task changed/)).toBeVisible();
+  expect(reads.sort()).toEqual([12, 13]);
+  expect(writes.map(item => item.id).sort()).toEqual([12, 13]);
+
+  errors.delete(12);
+  await userEvent.click(action("Retry visible failures (1)"));
+  await screen.findByText("Succeeded 2 · Failed 0");
+  expect(writes.map(item => item.id).sort()).toEqual([12, 12, 13]);
+  expect(writes.at(-1)).toStrictEqual({ id: 12, fields: {
+    name: "Report", instruction: "Review results", enabled: false,
+    repeat: false, started_at: startedAt,
+  } });
+});
+
 it("blocks invalid schedules and removes the previous cron when switching to once", async () => {
   const { writes, state, reads } = serveUpdates();
   await editSelected();
