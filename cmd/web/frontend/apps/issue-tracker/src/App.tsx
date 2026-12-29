@@ -29,6 +29,7 @@ const dashboardHeaderPages = [
 const projectDetailHeaderPages = [
   { key: "issues", href: "/projects/:projectKey/issues", titleKey: "header.board" },
   { key: "table", href: "/projects/:projectKey/table", titleKey: "issues.table.tableTab" },
+  { key: "dependencies", href: "/projects/:projectKey/dependencies", titleKey: "graph.title" },
   { key: "artifacts", href: "/projects/:projectKey/artifacts", titleKey: "header.artifacts" },
   { key: "settings", href: "/projects/:projectKey/settings", titleKey: "header.settings" },
 ] satisfies readonly TabPageLink[];
@@ -103,6 +104,18 @@ export function App() {
             <TabsProvider activeKey="table" pages={projectDetailHeaderPages}>
               <ProjectLayout>
                 <IssuesTablePage />
+              </ProjectLayout>
+            </TabsProvider>
+          }
+        />
+        <Route
+          path="/projects/:projectKey/dependencies"
+          element={
+            <TabsProvider activeKey="dependencies" pages={projectDetailHeaderPages}>
+              <ProjectLayout showAddTaskButton={false}>
+                <Suspense fallback={null}>
+                  <DependenciesPage />
+                </Suspense>
               </ProjectLayout>
             </TabsProvider>
           }

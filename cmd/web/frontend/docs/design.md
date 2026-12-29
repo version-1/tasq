@@ -36,6 +36,7 @@ Use path parameters for scoped resources and detail pages:
 - `/dashboard/stats` renders dashboard metrics and running agent summaries.
 - `/projects/:projectKey/issues` lists issues for one project.
 - `/projects/:projectKey/table` renders a paginated issue table for one project.
+- `/projects/:projectKey/dependencies` shows dependencies between issues in the selected project as one graph or by connected group.
 - `/projects/:projectKey` redirects to `/projects/:projectKey/issues`.
 - `/projects/:projectKey/settings` renders Managed Project settings.
 - `/projects/:projectKey/artifacts` lists project document artifacts in the Artifacts tab.

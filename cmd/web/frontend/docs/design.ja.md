@@ -33,6 +33,7 @@ scoped resource と detail page には path parameter を使います。
 - `/dashboard/stats` は dashboard metrics と実行中 agent summary を表示します。
 - `/projects/:projectKey/issues` は単一 project の issue を表示します。
 - `/projects/:projectKey/table` は単一 project の issue をページング付き table で表示します。
+- `/projects/:projectKey/dependencies`は選択したプロジェクト内の課題の依存関係を全体または連結グループ別に表示します。
 - `/projects/:projectKey` は `/projects/:projectKey/issues` に redirect します。
 - `/projects/:projectKey/settings` は Managed Project settings を表示します。
 - `/projects/:projectKey/artifacts` は成果物タブにプロジェクトの文書一覧を表示する。

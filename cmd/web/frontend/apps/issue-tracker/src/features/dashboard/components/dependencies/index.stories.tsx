@@ -29,3 +29,4 @@ const meta = {
 } satisfies Meta<typeof Dependencies>;
 export default meta;
 export const Default: StoryObj<typeof meta> = {};
+export const Project: StoryObj<typeof meta> = { args: { showProjectFilter: false } };

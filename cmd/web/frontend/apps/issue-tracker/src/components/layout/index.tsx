@@ -667,7 +667,7 @@ function activePageFromPathname(pathname: string): TasqPage {
 }
 
 function issueScopeFromPathname(pathname: string): IssueScope {
-  const match = /^\/projects\/([^/]+)(?:\/(?:issues|settings|table|artifacts)(?:\/[^/]+)?)?\/?$/.exec(
+  const match = /^\/projects\/([^/]+)(?:\/(?:issues|settings|table|dependencies|artifacts)(?:\/[^/]+)?)?\/?$/i.exec(
     pathname,
   );
   if (!match) {

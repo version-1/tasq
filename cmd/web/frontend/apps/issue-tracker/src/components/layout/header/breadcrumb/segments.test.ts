@@ -44,6 +44,13 @@ describe("breadcrumbSegmentsFromPathname", () => {
       ],
     },
     {
+      pathname: "/projects/TASQ/dependencies",
+      segments: [
+        { label: "TASQ", href: "/projects/TASQ/issues" },
+        { label: "Dependencies" },
+      ],
+    },
+    {
       pathname: "/issues/25",
       segments: [
         { label: "Dashboard", href: "/dashboard" },

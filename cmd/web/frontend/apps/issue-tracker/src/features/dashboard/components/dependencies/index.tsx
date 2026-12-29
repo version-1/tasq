@@ -22,7 +22,12 @@ function preferences() {
   };
 }
 
-export function Dependencies({ issues, ...actions }: Actions & { issues: IssueSummary[] }) {
+type DependenciesProps = Actions & {
+  issues: IssueSummary[];
+  showProjectFilter?: boolean;
+};
+
+export function Dependencies({ issues, showProjectFilter = true, ...actions }: DependenciesProps) {
   const { t } = useTranslation();
   const [options, setOptions] = useState(preferences);
   const [project, setProject] = useState("");
@@ -92,12 +97,14 @@ export function Dependencies({ issues, ...actions }: Actions & { issues: IssueSu
             {t(`graph.${name}`)} ({name === "independent" ? independent : completed})
           </label>
         ))}
-        <select aria-label={t("graph.projects")} value={project} onChange={(e) => setProject(e.target.value)}>
-          <option value="">{t("graph.projects")}</option>
-          {[...new Set(issues.map((i) => i.projectKey))].sort().map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-        </select>
+        {showProjectFilter && (
+          <select aria-label={t("graph.projects")} value={project} onChange={(e) => setProject(e.target.value)}>
+            <option value="">{t("graph.projects")}</option>
+            {[...new Set(issues.map((i) => i.projectKey))].sort().map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </select>
+        )}
         <select aria-label={t("graph.statuses")} value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{t("graph.statuses")}</option>
           {issueStatuses.map((s) => (
