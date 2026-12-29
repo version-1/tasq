@@ -20,8 +20,8 @@ const meta = {
     },
     settings: { label: "Settings", href: "#settings" },
     serviceSwitch: {
-      current: "Issue Tracker", target: "Agent", service: "agent", path: "/",
-      labels: { switchService: "Switch service", checking: "Checking…", unavailable: "Unavailable", retry: "Retry" },
+      target: "Agent", service: "agent", path: "/",
+      labels: { switchService: "Switch service", checking: "Checking…", unavailable: "Unavailable" },
     },
     themeLabel: "Dark mode",
     isDarkMode: false,

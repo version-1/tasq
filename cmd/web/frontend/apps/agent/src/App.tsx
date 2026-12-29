@@ -75,7 +75,6 @@ export function App() {
           })),
         ]}
         serviceSwitch={{
-          current: "Agent",
           target: "Issue Tracker",
           service: "issue-tracker",
           path: current
