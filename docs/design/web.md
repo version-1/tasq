@@ -33,6 +33,8 @@ current app still works and the other service remains disabled.
 On opening the selector and before navigation, the browser reads the local
 `GET /ui/peer` and checks the service name from the peer's `GET /ui/health`.
 Only the health check allows cross-origin reads from the configured peer.
+When the peer uses `127.0.0.1`, the health check also accepts `localhost` with
+the same scheme and port. Switching from `localhost` keeps that hostname.
 The check omits credentials and times out after 2.5 seconds. Choose
 **Check again** after restarting a service.
 
