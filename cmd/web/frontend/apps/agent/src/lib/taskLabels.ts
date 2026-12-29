@@ -1,5 +1,6 @@
 export const taskLabels = {
   ja: {
+    locale: "ja",
     destinations: "作成先のプロジェクト", copy: "タスクをコピー", cancelCopy: "元のタスクに戻る",
     copyHint: "保存済みの設定を引き継ぎ、無効な状態で作成します。",
     unknown: "作成結果が不明です。再作成する前にプロジェクトの一覧を確認してください。",
@@ -61,6 +62,7 @@ export const taskLabels = {
     running: "実行中",
   },
   en: {
+    locale: "en",
     destinations: "Destination projects", copy: "Copy task", cancelCopy: "Back to original task",
     copyHint: "Copies use the saved settings and are always created disabled.",
     unknown: "Creation uncertain. Check the project list before creating another task.",

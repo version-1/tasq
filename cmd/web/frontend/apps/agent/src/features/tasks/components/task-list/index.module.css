@@ -51,7 +51,18 @@
   color: var(--muted-foreground);
 }
 
-.table code,
+.table .project {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.schedule {
+  display: inline-block;
+  min-width: 9rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
 .table time {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;

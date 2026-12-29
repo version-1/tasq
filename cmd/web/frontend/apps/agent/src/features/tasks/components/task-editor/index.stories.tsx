@@ -21,3 +21,15 @@ export const Bulk = {
   render: () => <BulkEditor project={1} count={3} language="en" locked={false}
     cancel={() => {}} apply={() => {}} />,
 };
+
+export const Weekdays: StoryObj<typeof meta> = {
+  args: {
+    text: taskLabels.ja,
+    task: {
+      id: 1, project_id: 1, agent_id: 3, name: "朝のレポート", instruction: "未完了の Issue をまとめてください。",
+      session: { id: 4, thread_id: null }, enabled: true, state: "idle",
+      started_at: "2026-12-01T00:00:00Z", scheduled_at: "2027-01-04T00:00:00Z",
+      repeat: true, cron_formula: "0 9 * * 1-5",
+    },
+  },
+};

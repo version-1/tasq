@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Badge } from "@tasq/ui/badge";
 import { Button } from "@tasq/ui/button";
 import { taskLabels } from "../../lib/taskLabels";
 import type { Language } from "../../lib/labels";
@@ -119,16 +120,24 @@ export function TaskPage({ project, destinations, id, language, onChange }: Prop
 
   const locked = pending || !!loadError;
   return <section className={styles.page}>
-    <Link to={back}>{text.title}</Link>
+    <div className={styles.context}>
+      <Link to={back}>{text.title}</Link>
+      {id && <Badge variant="project" className={styles.project}>
+        {destinations.find(item => item.id === project)?.label ?? `#${project}`}
+      </Badge>}
+    </div>
     {(!id || source) && <CreateTasks project={project} source={source} destinations={destinations}
       text={text} onChange={onChange} onBack={() => setSource(undefined)} />}
     {!source && loadError && <div role="alert">{text[loadError]} <Button onClick={refresh}>{text.retry}</Button></div>}
     {id && !task && !loadError && <p role="status">{text.loading}</p>}
-    {task && !source && <div role="tablist" aria-label={task.name}>
-      <Button role="tab" aria-selected={!history} variant={history ? "secondary" : "primary"}
-        onClick={() => setHistory(false)}>{text.settings}</Button>
-      <Button role="tab" aria-selected={history} variant={history ? "primary" : "secondary"}
-        onClick={() => setHistory(true)}>{text.history}</Button>
+    {task && !source && <div className={styles.actions}>
+      <div role="tablist" aria-label={task.name}>
+        <Button role="tab" aria-selected={!history} variant={history ? "secondary" : "primary"}
+          onClick={() => setHistory(false)}>{text.settings}</Button>
+        <Button role="tab" aria-selected={history} variant={history ? "primary" : "secondary"}
+          onClick={() => setHistory(true)}>{text.history}</Button>
+      </div>
+      {!history && <Button variant="secondary" disabled={locked} onClick={() => setSource(task)}>{text.copy}</Button>}
     </div>}
     {!source && message && message !== "resetDone" &&
       <p role={message === "saved" ? "status" : "alert"}>{text[message]}</p>}
@@ -137,7 +146,6 @@ export function TaskPage({ project, destinations, id, language, onChange }: Prop
       {conflict && <div role="alert">{text.conflict}
         <Button variant="secondary" onClick={() => setDraftBase(undefined)}>{text.discard}</Button>
       </div>}
-      <Button variant="secondary" disabled={locked} onClick={() => setSource(task)}>{text.copy}</Button>
       <TaskEditor project={project} key={draftBase ?? settings} task={task} text={text} locked={locked || conflict}
         onSave={change} onDelete={() => change("delete")} />
     </div>}

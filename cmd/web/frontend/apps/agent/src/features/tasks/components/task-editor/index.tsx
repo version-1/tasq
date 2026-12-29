@@ -1,6 +1,7 @@
 import { useScheduleEditor } from "./useScheduleEditor";
 import { ServiceTime } from "../../ServiceTime";
 import { useState, type FormEvent } from "react";
+import { Badge } from "@tasq/ui/badge";
 import { Button } from "@tasq/ui/button";
 import type { Task, ReplaceTask } from "../../../../lib/tasks";
 import type { TaskLabels } from "../../../../lib/taskLabels";
@@ -48,13 +49,15 @@ export function TaskEditor({ project, task, destinations, text, locked, onSave, 
         {destinations.map(({ id, label }) => <label key={id}>
           <input type="checkbox" checked={owners.includes(id)} onChange={event => {
             setOwners(event.target.checked ? [...owners, id] : owners.filter(value => value !== id));
-          }} /> {label}
+          }} /> <Badge variant="project" className={styles.project}>{label}</Badge>
         </label>)}
       </fieldset>}
       <label>{text.name}<input required name="name" defaultValue={task?.name} /></label>
-      <label>{text.instruction}<textarea required rows={6} name="instruction" defaultValue={task?.instruction} /></label>
-      {!copying && <label><input type="checkbox" name="enabled" defaultChecked={task?.enabled ?? false} /> {text.enabled}</label>}
-      {fields}
+      <label>{text.instruction}<textarea required rows={12} name="instruction" defaultValue={task?.instruction} /></label>
+      <div className={styles.schedule}>
+        {!copying && <label><input type="checkbox" name="enabled" defaultChecked={task?.enabled ?? false} /> {text.enabled}</label>}
+        {fields}
+      </div>
       {validation && <div role="alert">{validation}</div>}
       {editing && task.state === "running" && <div>{text.busy}</div>}
       <footer>

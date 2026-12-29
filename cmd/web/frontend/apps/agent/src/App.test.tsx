@@ -65,7 +65,7 @@ it("separates same-name tasks by owner and distinguishes active and previous run
   expect(alpha).toHaveAttribute("href", "/projects/1/tasks/11");
   expect(beta).toHaveAttribute("href", "/projects/2/tasks/12");
   const running = within(alpha.closest("tr")!);
-  for (const label of ["Alpha", "Running", "Failed", "0 9 * * 1", "Enabled"]) {
+  for (const label of ["Alpha", "Running", "Failed", "Every Mon at 09:00", "Enabled"]) {
     expect(running.getByText(label)).toBeVisible();
   }
   expect(running.getByText("Failed").querySelector("time")).toHaveAttribute(

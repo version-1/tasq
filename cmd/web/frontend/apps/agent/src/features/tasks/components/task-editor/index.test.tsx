@@ -93,6 +93,7 @@ it("ignores an earlier response even when the transport ignores abort", async ()
   expect(save()).toBeDisabled();
   await screen.findByText(/2027-01-04 09:00:00/);
   await act(async () => finish(preview("2027-01-01T00:00:00Z")));
+  expect(screen.getByText("Weekdays 09:00")).toBeVisible();
   expect(screen.getByText(/2027-01-04 09:00:00/)).toBeVisible();
   await userEvent.click(save());
   expect(onSave.mock.calls[0][0]).toMatchObject({ repeat: true, cron_formula: "0 9 * * 1-5" });

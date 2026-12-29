@@ -1,3 +1,4 @@
+import { scheduleLabel } from "../../scheduleLabel";
 import { Switch } from "@tasq/ui/switch";
 import { BulkEditor } from "../task-editor/BulkEditor";
 import { updateTask, type TaskChanges } from "../../../../lib/tasks";
@@ -157,8 +158,8 @@ export function TaskList({ tasks, language, scroll, operations }: Props) {
                   {text[task.state]}
                 </Badge></div>
               </TableCell>
-              <TableCell>{task.project.name}<small>{task.project.key}</small></TableCell>
-              <TableCell>{task.repeat ? <code>{task.cron_formula}</code> :
+              <TableCell><Badge variant="project" className={styles.project}>{task.project.name}</Badge><small>{task.project.key}</small></TableCell>
+              <TableCell>{task.repeat ? <span className={styles.schedule}>{scheduleLabel(task.cron_formula, taskLabels[language])}</span> :
                 <>{text.once}<small>{time(task.started_at)}</small></>}</TableCell>
               <TableCell>{result ? <>
                 {text[result.status]}<small>{time(result.finished_at)}</small>
