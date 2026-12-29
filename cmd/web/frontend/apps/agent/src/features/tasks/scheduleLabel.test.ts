@@ -4,6 +4,7 @@ import { scheduleLabel } from "./scheduleLabel";
 
 it.each([
   ["15 * * * *", "毎時15分", "Hourly at :15"],
+  ["00  09 * * *", "毎日 09:00", "Daily 09:00"],
   ["0 9 * * *", "毎日 09:00", "Daily 09:00"],
   ["5 13 * * 1-5", "平日 13:05", "Weekdays 13:05"],
   ["59 23 * * 0", "毎週日曜日 23:59", "Every Sun at 23:59"],

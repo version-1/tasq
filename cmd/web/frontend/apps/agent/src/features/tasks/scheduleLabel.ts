@@ -3,7 +3,9 @@ import { readSchedule } from "./schedule";
 
 export function scheduleLabel(cron: string | null | undefined, text: TaskLabels) {
   if (!cron) return text.repeat;
-  const { frequency, time, weekday, day } = readSchedule({ repeat: true, cron_formula: cron });
+  // Normalize only the display copy so padded fields also match editor presets.
+  const normalized = cron.trim().replace(/ +/g, " ").replace(/\b0(\d)\b/g, "$1");
+  const { frequency, time, weekday, day } = readSchedule({ repeat: true, cron_formula: normalized });
   const ja = text.locale === "ja";
   switch (frequency) {
     case "hourly":
@@ -16,7 +18,7 @@ export function scheduleLabel(cron: string | null | undefined, text: TaskLabels)
     case "monthly":
       return ja ? `毎月${day}日 ${time}` : `Day ${day} of every month at ${time}`;
     default:
-      return customLabel(cron, text);
+      return customLabel(normalized, text);
   }
 }
 
