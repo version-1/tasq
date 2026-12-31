@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { taskLabels } from "./lib/taskLabels";
 import type { Task } from "./lib/tasks";
 
 const path = "/projects/1/tasks/11";
@@ -132,6 +133,50 @@ it.each(["success", "error"])("saves a one-off time after a late Cron %s", async
   const body = JSON.parse(String(writes[0][1].body));
   expect(body).toMatchObject({ repeat: false, started_at: "2026-12-02T15:45:00.000Z" });
   expect(body).not.toHaveProperty("cron_formula");
+});
+
+it("keeps a failed Cron preview after a late success and saves only the corrected formula", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-30T00:00:00Z"));
+  const original = "0,30 9-17 * * 1-5";
+  const invalid = "0 0 31 2 *";
+  const corrected = "15 10 * * 1-5";
+  task = { ...initial, repeat: true, cron_formula: original };
+  const serve = fetch;
+  let finishOriginal!: (response: Response) => void;
+  const rejectInvalid = vi.fn(() => Response.json({ code: "invalid_cron_formula" }, { status: 400 }));
+  vi.stubGlobal("fetch", (endpoint: string, options: RequestInit) => {
+    if (endpoint.endsWith("/schedule-preview")) {
+      const { cron_formula } = JSON.parse(String(options.body));
+      if (cron_formula === original) return new Promise<Response>(resolve => { finishOriginal = resolve; });
+      if (cron_formula === invalid) return Promise.resolve(rejectInvalid());
+      if (cron_formula === corrected) return Promise.resolve(preview("2026-12-02T01:15:00Z"));
+    }
+    return serve(endpoint, options);
+  });
+
+  open();
+  await waitFor(() => expect(finishOriginal).toBeDefined());
+  const cron = screen.getByLabelText(/Cron/);
+  fireEvent.change(cron, { target: { value: invalid } });
+  expect(await screen.findByRole("alert")).toHaveTextContent(taskLabels.en.badCron);
+  expect(rejectInvalid).toHaveBeenCalled();
+  await act(async () => finishOriginal(preview("2026-12-02T00:00:00Z")));
+
+  expect(screen.getByRole("alert")).toHaveTextContent(taskLabels.en.badCron);
+  expect(screen.queryByText(/2026-12-02 09:00:00/)).toBeNull();
+  expect(button("Save")).toBeDisabled();
+  const writes = () => request.mock.calls.filter(([, options]) => options.method === "PUT");
+  fireEvent.submit(button("Save").closest("form")!);
+  expect(writes()).toHaveLength(0);
+
+  fireEvent.change(cron, { target: { value: corrected } });
+  await screen.findByText(/2026-12-02 10:15:00/);
+  expect(screen.queryByRole("alert")).toBeNull();
+  await userEvent.click(button("Save"));
+  await screen.findByText("Saved.");
+  expect(writes()).toHaveLength(1);
+  expect(JSON.parse(String(writes()[0][1].body))).toMatchObject({ repeat: true, cron_formula: corrected });
 });
 
 it("keeps the draft across tabs and runs only the saved task", async () => {
