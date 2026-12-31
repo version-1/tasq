@@ -17,23 +17,21 @@ It creates an isolated workspace for each task and supports the workflow from ta
 
 ## Problem
 
-AI coding agents make it possible to work on multiple implementation tasks at the same time. The bottleneck moves from writing code to managing parallel work.
+When several AI agents write code in parallel, keeping their work moving can take more time than writing the code itself.
 
-### Human Context Switching
-
-Agents can run in parallel, but humans still need to track which tasks were assigned, which agents are running, how far each task has progressed, and what should be reviewed next.
-
-### Workspace Conflicts
-
-Running multiple agents in one repository checkout can create branch switching issues, unfinished-change conflicts, and overlapping file edits.
-
-### Repeated Setup Work
-
-Each agent task often needs the same preparation steps: create a branch, create a worktree, verify dependencies, and run the right setup commands.
+- **Tracking progress.** You switch between terminals to find out who is working on what, which tasks are stuck, and which changes need review.
+- **Coordinating dependencies.** If the UI depends on a new API, you have to watch for the API change to land and then start the UI task.
+- **Preparing workspaces.** Sharing a checkout risks conflicting edits. Separate checkouts mean repeating setup steps for each task.
+- **Waiting for input.** A question can leave an agent idle. Even after implementation, someone still has to open the pull request (PR), monitor checks, and merge it.
 
 ## Solution
 
-Tasq manages executable tasks as a queue and creates agent-ready workspaces for tasks that are ready to run.
+Tasq uses issues to coordinate parallel work from assignment through merge.
+
+- **Follow progress on one board.** The Kanban board reflects issue status changes as agents work. You can see what is in progress, blocked, or ready for review.
+- **Set the order once.** Make the UI issue depend on the API issue. Even if both are `ready`, Tasq keeps the UI issue pending until its dependency is satisfied. Independent issues can run in parallel.
+- **Automate setup.** Tasq gives each task its own Git worktree. Configure the `after_create` hook to install dependencies when Tasq creates the worktree.
+- **Choose what to automate.** Agents can open PRs. For a blocked issue where an `ok` reply is appropriate, [Auto OK](../guides/recover-blocked-session.md) sends that reply to resume work. For a PR in review, [Auto Merge](../guides/web-ui-operations.md#auto-merge) asks the agent to merge once required checks and approvals pass.
 
 ![Tasq agent issue flow](/img/agent-issue-flow.png)
 
