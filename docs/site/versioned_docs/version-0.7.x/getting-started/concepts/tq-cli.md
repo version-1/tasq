@@ -20,11 +20,11 @@ agents choose the right command without guessing.
 - Keep common issue operations scriptable, with human-readable output by default and `--output json` for tools and agents.
 - Give agents one stable command surface for issue lookup, artifacts, comments, and status
   transitions.
-- Avoid direct orchestration mutations from issue commands.
+- Route `tq issue auto-merge` to Orchestrator and `tq agent task` to Agent.
 
 See [Architecture: tq](https://github.com/version-1/tasq/blob/main/docs/design/architecture.md#tq) for the full responsibility list, including API URL resolution order and service management.
 
-## API URL Resolution
+## Issue Tracker API URL resolution
 
 ```mermaid
 flowchart TD

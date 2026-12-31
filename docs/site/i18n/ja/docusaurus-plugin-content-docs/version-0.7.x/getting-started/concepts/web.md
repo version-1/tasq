@@ -24,20 +24,24 @@ SPA routing と tracker/orchestrator proxy path を含む責務の全リスト�
 
 ## リクエスト経路
 
+Web サーバーはボードと実行状況のリクエストを中継します。Agent が設定されている場合は、サービス切り替えメニューから Agent の専用画面を直接開けます。
+
 ```mermaid
 sequenceDiagram
-  participant Browser
-  participant Web as Web server
-  participant Tracker as Issue Tracker
-  participant Orchestrator
-
-  Browser->>Web: Open local Web UI
-  Browser->>Web: Request /tracker/api/v1/summary
-  Web->>Tracker: Proxy summary request
-  Tracker-->>Web: Summary JSON
-  Web-->>Browser: Board data
-  Browser->>Web: Request /orchestrator/...
-  Web->>Orchestrator: Proxy runtime inspection
+  participant B as ブラウザ
+  participant W as Web
+  participant T as Issue Tracker
+  participant O as Orchestrator
+  participant A as Agent
+  B->>W: /tracker/api/v1/summary
+  W->>T: /api/v1/summary
+  T-->>W: 課題一覧
+  W-->>B: ボードのデータ
+  B->>W: /orchestrator/api/v1/state
+  W->>O: /api/v1/state
+  O-->>W: 実行状況
+  W-->>B: 実行状況
+  B->>A: サービス切り替えメニューから Agent を開く
 ```
 
 ## 概念上の境界

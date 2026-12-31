@@ -39,15 +39,16 @@ Tasq の orchestration model は、workspace、workflow、agent-runner、tracker
 edges を所有する local issue-tracker があり、orchestrator は issue-tracker の queue
 view を使って agent work を dispatch します。
 
-## Run Lifecycle
+## 実行履歴に保存される状態
+
+図は 1 回の実行の状態を示します。実行開始前に準備に失敗したり、実行がキャンセルされたりすることもあります。
 
 ```mermaid
 stateDiagram-v2
   [*] --> queued
-  queued --> starting
-  starting --> running
-  running --> waiting_for_input
-  waiting_for_input --> running
+  queued --> running
+  queued --> failed
+  queued --> cancelled
   running --> succeeded
   running --> failed
   running --> cancelled

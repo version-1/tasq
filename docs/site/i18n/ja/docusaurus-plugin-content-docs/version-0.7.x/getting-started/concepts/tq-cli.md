@@ -20,11 +20,11 @@ Tasq 利用では、`tq` は Codex や Claude Code などのエージェント�
 - common issue operations を scriptable に保ち、default では human-readable output を返し、tools と agents 向けに `--output json` を support する。
 - 課題の検索、Artifact、コメント、ステータス遷移のために、エージェントへ 1 つの安定した
   command surface を提供する。
-- issue commands から direct orchestration mutations を避ける。
+- `tq issue auto-merge` は Orchestrator に、`tq agent task` は Agent に送信する。
 
 API URL の解決順序や service management を含む責務の全リストは [Architecture: tq](https://github.com/version-1/tasq/blob/main/docs/design/architecture.ja.md#tq) を参照してください。
 
-## API URL の解決
+## Issue Tracker API の接続先の決定順序
 
 ```mermaid
 flowchart TD

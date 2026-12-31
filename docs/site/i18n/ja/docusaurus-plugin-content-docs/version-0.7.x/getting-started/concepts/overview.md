@@ -34,19 +34,19 @@ runtime state を記録します。issue status を直接変更しません。ta
 
 依存先が `done`、`cancelled`、`duplicate` のいずれかになった場合にのみ、その依存関係が解消します。`ready` の課題は、依存先がないか、すべての依存関係が解消すると `queued` に入り、実行対象になります。依存先が 1 件でも `review`、`blocked`、`failed` などの状態なら、後続の課題は `pending` のまま待機します。
 
-## クライアントの流れ
+## 課題を ready にしてから実行するまで
 
 ```mermaid
-flowchart LR
-  CLI[tq CLI] --> Tracker[Issue Tracker API]
-  Web[Web UI] --> Tracker
-  Tracker --> IssueDB[(issues.sqlite)]
-  Tracker --> Attachments[$TQ_HOME attachments]
-  Tracker -. ready tasks .-> Orchestrator[Orchestrator API]
-  Orchestrator[Orchestrator API] --> RunDB[(orchestrator.sqlite)]
-  Orchestrator --> Workspaces[Isolated workspaces]
-  Workspaces --> Agents[AI coding agents]
-  Web -. runtime views .-> Orchestrator
+sequenceDiagram
+  participant C as クライアント
+  participant T as Issue Tracker
+  participant O as Orchestrator
+  C->>T: 課題を ready に変更
+  O->>T: GET /api/v1/queue
+  T-->>O: queued / pending
+  Note over T,O: queued のみ実行対象
+  O->>O: ワークツリーを準備
+  O->>O: 実行とイベント記録
 ```
 
 ## 状態の境界

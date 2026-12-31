@@ -24,20 +24,24 @@ See [Architecture: web-ui](https://github.com/version-1/tasq/blob/main/docs/desi
 
 ## Request Path
 
+The Web server proxies board and runtime requests. When Agent is configured, the service selector opens its UI directly.
+
 ```mermaid
 sequenceDiagram
-  participant Browser
-  participant Web as Web server
-  participant Tracker as Issue Tracker
-  participant Orchestrator
-
-  Browser->>Web: Open local Web UI
-  Browser->>Web: Request /tracker/api/v1/summary
-  Web->>Tracker: Proxy summary request
-  Tracker-->>Web: Summary JSON
-  Web-->>Browser: Board data
-  Browser->>Web: Request /orchestrator/...
-  Web->>Orchestrator: Proxy runtime inspection
+  participant B as Browser
+  participant W as Web
+  participant T as Issue Tracker
+  participant O as Orchestrator
+  participant A as Agent
+  B->>W: /tracker/api/v1/summary
+  W->>T: /api/v1/summary
+  T-->>W: Summary
+  W-->>B: Board data
+  B->>W: /orchestrator/api/v1/state
+  W->>O: /api/v1/state
+  O-->>W: Runtime state
+  W-->>B: Runtime state
+  B->>A: Open Agent UI via service selector
 ```
 
 ## Conceptual Boundary
