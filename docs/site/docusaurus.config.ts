@@ -44,7 +44,8 @@ const config: Config = {
           lastVersion: 'current',
           versions: {
             current: {label: 'Next', path: '/', banner: 'none'},
-            '0.6.x': {label: 'v0.6.x', path: '0.6.x', banner: 'none'},
+            '0.7.x': {label: 'v0.7.x', path: '0.7.x', banner: 'none'},
+            '0.6.x': {label: 'v0.6.x', path: '0.6.x'},
             '0.5.x': {label: 'v0.5.x', path: '0.5.x'},
             '0.4.x': {label: 'v0.4.x', path: '0.4.x'},
           },

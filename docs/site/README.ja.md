@@ -90,9 +90,9 @@ Docusaurus page では、英語 source を `docs/site/docs/` に置き、日本�
 
 文書間のリンクには `[インストール](install.md)` のような相対 Markdown リンクを使います。Docusaurus が同じ言語・版の文書を参照できます。`npm run build` は HTML 生成後に文書間のリンクを検査し、言語や版の変化とフラグメントの欠落を検出します。
 
-`main` では `docs/` と `i18n/ja/docusaurus-plugin-content-docs/current/` に v0.6.x の日英ページを置きます。`develop` では同じ場所に未リリース機能を含む開発版のページを置きます。各ブランチの既定のページは `/tasq/` と `/tasq/ja/` で表示します。
+`main` では `docs/` と `i18n/ja/docusaurus-plugin-content-docs/current/` に v0.7.x の日英ページを置きます。`develop` では同じ場所に未リリース機能を含む開発版のページを置きます。各ブランチの既定のページは `/tasq/` と `/tasq/ja/` で表示します。
 
-どちらのブランチでも v0.5.3 時点の v0.5.x と従来の v0.4.x を選べます。`develop` で正式版を読むには、`main` から複製した v0.6.x を選択します。旧版のパスは言語別の接頭辞の後に `0.5.x/` などを追加します。
+どちらのブランチでも v0.6.x、v0.5.x（v0.5.3 時点）、v0.4.x の過去版を選べます。`develop` で正式版を読むには、`v0.7.0` タグから作成した v0.7.x を選択します。英語版は `/tasq/0.7.x/`、日本語版は `/tasq/ja/0.7.x/` です。
 
 次の系列を開始する前に、リリース時点のソースで `npx docusaurus docs:version <series>` を実行します。日本語のページ、翻訳 JSON、サイドバーも揃え、`versions.json` と `docusaurus.config.ts` の版表示を確認します。`npm run build` と `node --test edit-links.test.mjs` で両言語を検証します。
 

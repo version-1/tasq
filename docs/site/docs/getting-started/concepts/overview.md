@@ -40,19 +40,19 @@ is `queued` for execution if it has no dependencies or all of them are satisfied
 If even one dependency is still in `review`, `blocked`, `failed`, or any other
 unsatisfied status, the dependent issue stays `pending`.
 
-## Client Flow
+## From ready issue to execution
 
 ```mermaid
-flowchart LR
-  CLI[tq CLI] --> Tracker[Issue Tracker API]
-  Web[Web UI] --> Tracker
-  Tracker --> IssueDB[(issues.sqlite)]
-  Tracker --> Attachments[$TQ_HOME attachments]
-  Tracker -. ready tasks .-> Orchestrator[Orchestrator API]
-  Orchestrator[Orchestrator API] --> RunDB[(orchestrator.sqlite)]
-  Orchestrator --> Workspaces[Isolated workspaces]
-  Workspaces --> Agents[AI coding agents]
-  Web -. runtime views .-> Orchestrator
+sequenceDiagram
+  participant C as Client
+  participant T as Issue Tracker
+  participant O as Orchestrator
+  C->>T: Set issue to ready
+  O->>T: GET /api/v1/queue
+  T-->>O: queued / pending
+  Note over T,O: Dispatch queued issues only
+  O->>O: Prepare worktree
+  O->>O: Run agent and record events
 ```
 
 ## Status Boundaries
