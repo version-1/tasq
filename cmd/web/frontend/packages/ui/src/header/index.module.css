@@ -1,6 +1,8 @@
 .header {
   border-bottom: 1px solid var(--light-gray);
-  background: var(--white);
+  background-color: var(--white);
+  background-image: var(--header-dots);
+  background-size: var(--space-4) var(--space-4);
   padding: 30px var(--space-10) var(--space-0);
   position: sticky;
   top: 0;

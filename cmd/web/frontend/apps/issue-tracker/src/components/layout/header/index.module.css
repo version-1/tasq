@@ -18,6 +18,7 @@
 }
 
 .search {
+  background: var(--surface);
   align-items: center;
   border: 1px solid var(--light-gray);
   border-radius: var(--radius-sm);

@@ -35,7 +35,7 @@ styles must stay co-located with the component in `index.module.css`.
 
 ### Workspace and controls
 
-- Tile `--canvas-dots` every 16px on the issue board and Agent workspace. Keep cards, tables and sidebars solid.
+- Use `--canvas-background` for workspaces in both apps. It repeats 1px-radius dots at 15% opacity every 16px. Use `--header-dots` at 6% opacity over the header’s `--white` background. Keep cards, tables and sidebars solid.
 - Separate global navigation from project links with a divider in both apps. Agent omits the add-project button.
 - Use the shared Switch for Enabled and Start now. Dependency links pair a monospace issue number with a wrapping title.
 

@@ -1,5 +1,4 @@
 .board {
-  background: var(--surface-wash) var(--canvas-dots) 0 0 / var(--space-4) var(--space-4);
   display: grid;
   gap: 16px;
   min-height: 100%;
