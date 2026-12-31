@@ -12,6 +12,7 @@ export default function SettingsPage() {
   const {
     summary,
     refreshIntervalMs,
+    notifications,
     language,
     onRefreshIntervalChange,
     onLanguageChange,
@@ -27,6 +28,7 @@ export default function SettingsPage() {
         <SettingsEditor />
         <SettingsView
           refreshIntervalMs={refreshIntervalMs}
+          notifications={notifications}
           language={language}
           generatedAt={summary.generatedAt}
           onRefreshIntervalChange={onRefreshIntervalChange}

@@ -42,6 +42,7 @@ import type { ChangeRequestShortcut } from "@/features/issues/change-request-sho
 import { Header } from "./header";
 import { Sidebar } from "./sidebar";
 import { useTheme } from "@tasq/ui/use-theme";
+import { useDesktopNotifications } from "./use-desktop-notifications";
 import styles from "./index.module.css";
 
 export type TasqPage = "issues" | "dashboard" | "settings";
@@ -57,6 +58,7 @@ export type LayoutData = {
   issues: IssueSummary[];
   selectedIssue: IssueSummary | null;
   refreshIntervalMs: number;
+  notifications: ReturnType<typeof useDesktopNotifications>;
   language: SupportedLanguage;
   onRefreshIntervalChange: (intervalMs: number) => void;
   onLanguageChange: (language: SupportedLanguage) => void;
@@ -215,6 +217,7 @@ function LayoutContent({ children }: { children: ReactNode }) {
   const projects = loadState.kind === "ready"
     ? loadState.projects.filter(({ status }) => status !== "archived" && status !== "deleting")
     : [];
+  const notifications = useDesktopNotifications(loadedSummary, projects);
   const isProjectIssueScope = issueScope.kind === "project";
   const scopedProject = isProjectIssueScope
     ? (projects.find((project) => project.key === issueScope.projectKey) ??
@@ -415,6 +418,7 @@ function LayoutContent({ children }: { children: ReactNode }) {
         issues,
         selectedIssue,
         refreshIntervalMs,
+        notifications,
         language,
         onRefreshIntervalChange: handleRefreshIntervalChange,
         onLanguageChange: handleLanguageChange,

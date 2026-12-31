@@ -102,6 +102,7 @@ export const storyShellData: LayoutShellData = {
     issues: storySummary.columns.flatMap((column) => column.issues),
     selectedIssue: storyIssue(0),
     refreshIntervalMs: 3000,
+    notifications: { state: "off", change: asyncNoop },
     language: "ja",
     onRefreshIntervalChange: noop,
     onLanguageChange: noop,

@@ -85,6 +85,19 @@ The Go server owns:
 
 Do not add server-rendered UI behavior to `cmd/web`. If runtime configuration is needed, prefer explicit Go flags or proxy paths over build-time browser environment variables.
 
+## Desktop notifications
+
+Enable desktop notifications in `/settings` and grant browser permission. The
+preference defaults to off and is saved in local storage for this origin.
+Use HTTPS or localhost with a browser that supports Notifications and Web Locks.
+
+The first successful summary establishes a baseline. Subsequent polls compare
+issue statuses across all projects. Tabs on the same origin share the latest
+status snapshot and suppress alerts while any Tasq tab has focus. A transition
+to `review` or `blocked` opens the issue when clicked. Multiple transitions in
+one poll produce one notification with counts that opens `/dashboard`.
+Background polling can be delayed. Closing all tabs stops notifications.
+
 ## API Client
 
 The issue-tracker API client is generated from `docs/openapi/issue-tracker.yml` with Orval.
