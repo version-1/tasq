@@ -1,14 +1,14 @@
 "use client";
 
-import { useTranslation } from "react-i18next";
-import { ManagedProject } from "@/features/projects/components/managed-project";
+import { useTabs } from "@/context/tabs";
+import { ManagedProjects } from "@/features/projects/components/managed-projects";
 import { SettingsEditor } from "@/features/projects/components/settings-editor";
 import { useLayoutShellData, useLayoutData } from "@/components/layout";
 import { SettingsView } from "@/features/settings/components/settings-view";
 
 export default function SettingsPage() {
-  const { t } = useTranslation();
-  const { loadState, refreshProjects } = useLayoutShellData();
+  const { loadState, refreshProjects, onAddProject } = useLayoutShellData();
+  const global = useTabs().activeKey === "global";
   const {
     summary,
     refreshIntervalMs,
@@ -19,18 +19,20 @@ export default function SettingsPage() {
 
   return (
     <>
-      <h2>{t("managed.title")}</h2>
-      {loadState.kind === "ready" && loadState.projects.map(project => (
-        <ManagedProject key={project.id} project={project} refresh={refreshProjects} />
-      ))}
-      <SettingsEditor />
-      <SettingsView
-        refreshIntervalMs={refreshIntervalMs}
-        language={language}
-        generatedAt={summary.generatedAt}
-        onRefreshIntervalChange={onRefreshIntervalChange}
-        onLanguageChange={onLanguageChange}
-      />
+      {!global && loadState.kind === "ready" && (
+        <ManagedProjects projects={loadState.projects} refresh={refreshProjects} onAddProject={onAddProject} />
+      )}
+      {/* Keep unsaved overrides when moving between settings tabs. */}
+      <div hidden={!global}>
+        <SettingsEditor />
+        <SettingsView
+          refreshIntervalMs={refreshIntervalMs}
+          language={language}
+          generatedAt={summary.generatedAt}
+          onRefreshIntervalChange={onRefreshIntervalChange}
+          onLanguageChange={onLanguageChange}
+        />
+      </div>
     </>
   );
 }

@@ -34,6 +34,11 @@ const projectDetailHeaderPages = [
   { key: "settings", href: "/projects/:projectKey/settings", titleKey: "header.settings" },
 ] satisfies readonly TabPageLink[];
 
+const settingsHeaderPages = [
+  { key: "global", href: "/settings", titleKey: "managed.global" },
+  { key: "projects", href: "/settings?tab=projects", titleKey: "managed.title" },
+] satisfies readonly TabPageLink[];
+
 const issueHeaderPages = [
   { key: "details", href: "/issues/:id", titleKey: "issues.detailPage.detailTab" },
   { key: "comments", href: "/issues/:id?tab=comments", titleKey: "issues.detailPage.activityTab" },
@@ -186,7 +191,10 @@ export function App() {
         <Route
           path="/settings"
           element={
-            <TabsProvider>
+            <TabsProvider
+              activeKey={new URLSearchParams(search).get("tab") === "projects" ? "projects" : "global"}
+              pages={settingsHeaderPages}
+            >
               <DefaultLayout>
                 <SettingsPage />
               </DefaultLayout>

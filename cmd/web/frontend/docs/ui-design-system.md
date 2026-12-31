@@ -765,7 +765,14 @@ palette:
 
 ### Managed Project
 
-Group status and actions in a wrapping row with inline failures. Keep settings within 960px, with the effective value and reset control beside each field. Stack fields at 900px and below.
+The [settings preview](ui-design-system.html#settings) opens on Global Settings.
+Compare Global Settings, Managed Projects and individual Project Settings in both themes.
+
+The shared header places Global Settings first, followed by Managed Projects.
+Group the project name, key and source on the left. Align status badges and
+actions across rows, with failures below. Hide the settings link for archived
+or deleting projects. Move actions below the identity at 1060px and stack the
+status at 640px. Keep settings within 960px, with the effective value and reset control beside each field. Stack fields at 900px and below.
 
 ### Issue Layout
 

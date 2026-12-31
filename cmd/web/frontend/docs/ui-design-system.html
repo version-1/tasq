@@ -284,6 +284,19 @@
         line-height: 1.5;
       }
 
+      #settings .views {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .settingsHeading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--space-3);
+        font-size: 14px;
+      }
+
       .views {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -891,26 +904,26 @@
 
         <section class="hero" id="settings">
           <p class="eyebrow">Tasq · settings</p>
-          <h2>Global and project settings</h2>
+          <div class="settingsHeading">
+            <h2>Global and project settings</h2>
+            <label><input type="checkbox" id="settings-dark" /> Dark mode</label>
+          </div>
           <figure class="gallery">
             <div class="stage">
               <a href="screenshots/settings.png" target="_blank" rel="noopener">
-                <img src="screenshots/settings.png" alt="Managed projects and global settings" />
+                <img src="screenshots/settings.png" alt="Global Settings with editable defaults" />
               </a>
             </div>
             <figcaption aria-live="polite"></figcaption>
-            <div class="views" role="group" aria-label="Global and project settings">
-              <button style="--tint: var(--sky)" data-note="Global settings list managed projects above the defaults for model, prompt, base branch and concurrency.">
-                <img src="screenshots/settings.png" alt="" />Global settings
+            <div class="views" role="group" aria-label="Settings previews">
+              <button style="--tint: var(--sky)" data-note="Global Settings opens first. Each field shows its effective value and a control to clear the override. Web UI preferences follow the shared defaults.">
+                <img src="screenshots/settings.png" data-dark="screenshots/settings-dark.png" alt="" />Global Settings
               </button>
-              <button style="--tint: var(--sky)" data-note="The dark theme separates managed project status from the editable global defaults.">
-                <img src="screenshots/settings-dark.png" alt="" />Dark global settings
+              <button style="--tint: var(--mint)" data-note="Managed Projects groups each project’s source, status and actions in one row. Failures appear below the project. Archived projects offer restore and permanent deletion.">
+                <img src="screenshots/managed-projects.png" data-dark="screenshots/managed-projects-dark.png" alt="" />Managed Projects
               </button>
-              <button style="--tint: var(--peach)" data-note="Project settings show inherited values beneath each field. Clear override restores the inherited value.">
-                <img src="screenshots/project-settings.png" alt="" />Project settings
-              </button>
-              <button style="--tint: var(--peach)" data-note="The active project and Settings tab identify the scope of each override in dark mode.">
-                <img src="screenshots/project-settings-dark.png" alt="" />Dark project settings
+              <button style="--tint: var(--peach)" data-note="Open a project’s settings separately to override inherited values. Clear override restores the inherited value.">
+                <img src="screenshots/project-settings.png" data-dark="screenshots/project-settings-dark.png" alt="" />Project Settings
               </button>
             </div>
           </figure>
@@ -1299,7 +1312,21 @@
         }
 
         views.forEach(view => view.addEventListener("click", () => showView(view)));
-        showView(views[0]);
+        const theme = gallery.closest("#settings")?.querySelector("#settings-dark");
+        if (theme) {
+          const thumbnails = gallery.querySelectorAll(".views img[data-dark]");
+          for (const image of thumbnails) image.dataset.light = image.src;
+          function applyTheme() {
+            for (const image of thumbnails) {
+              image.src = theme.checked ? image.dataset.dark : image.dataset.light;
+            }
+            showView(gallery.querySelector('[aria-pressed="true"]') ?? views[0]);
+          }
+          theme.addEventListener("change", applyTheme);
+          applyTheme();
+        } else {
+          showView(views[0]);
+        }
       });
 
       const links = [...document.querySelectorAll(".nav a")];

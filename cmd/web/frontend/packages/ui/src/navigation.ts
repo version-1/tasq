@@ -5,6 +5,7 @@ export type NavigationLink = ComponentType<{
   className: string;
   children: ReactNode;
   "aria-label"?: string;
+  "aria-current"?: "page";
 }>;
 
 export type NavigationItem = {

@@ -29,7 +29,12 @@
   padding: var(--space-0) var(--space-3);
 }
 
+.search:focus-within {
+  outline: 2px solid var(--info-accent);
+}
+
 .search input {
+  background: transparent;
   border: 0;
   color: var(--primary-black);
   flex: 1;

@@ -41,6 +41,18 @@ function renderPath(path: string) {
   return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 }
 
+describe("settings routes", () => {
+  it.each([
+    ["/settings", "global"],
+    ["/settings?tab=projects", "projects"],
+    ["/settings?tab=global", "global"],
+    ["/settings?tab=unknown", "global"],
+  ])("selects the correct tab for %s", (path, key) => {
+    renderPath(path);
+    expect(screen.getByTestId("tabs")).toHaveAttribute("data-active-key", key);
+  });
+});
+
 describe("project artifact routes", () => {
   it.each([
     ["/projects/tasq/issues", "issues"],
