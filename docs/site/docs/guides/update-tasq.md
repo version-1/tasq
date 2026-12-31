@@ -10,6 +10,12 @@ Use `tq update` to replace the installed Tasq CLI and local service binaries
 with GitHub Release artifacts. By default, the command installs the latest
 formal release.
 
+:::warning Upgrading from v0.6.1 or earlier
+
+The old `tq update` skips the Agent binary. Wait for active runs to finish, run `tq service stop` and back up your entire `TQ_HOME`. [Reinstall Tasq](../getting-started/install.md) with the same home, run all three migrations and check that all four services are running.
+
+:::
+
 ## Update to the Latest Formal Release
 
 Check the current version, run the update, and confirm the installed version:
@@ -32,10 +38,6 @@ acceptable. The `-y` option skips the confirmation for this interruption and
 the automatic migration.
 
 :::
-
-## Upgrading from a release without agent
-
-Older updaters, including v0.5.2, omit the agent executable. Wait for active runs to finish, run `tq service stop`, back up the same `TQ_HOME`, then follow the [installation steps](../getting-started/install.md) to reinstall the latest release and run all three migrations.
 
 ## Skip Confirmation
 

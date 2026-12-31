@@ -43,8 +43,7 @@ const config: Config = {
           routeBasePath: '/',
           lastVersion: 'current',
           versions: {
-            current: {label: 'Next', path: '/', banner: 'none'},
-            '0.7.x': {label: 'v0.7.x', path: '0.7.x', banner: 'none'},
+            current: {label: 'v0.7.x', path: '/', banner: 'none'},
             '0.6.x': {label: 'v0.6.x', path: '0.6.x'},
             '0.5.x': {label: 'v0.5.x', path: '0.5.x'},
             '0.4.x': {label: 'v0.4.x', path: '0.4.x'},
@@ -65,6 +64,13 @@ const config: Config = {
     [
       '@docusaurus/plugin-client-redirects',
       {
+        // Preserve bookmarks to the former versioned release, including deep links.
+        createRedirects(path: string) {
+          if (path === '/' || /^\/(getting-started|guides|reference)\//.test(path)) {
+            return ['/0.7.x' + path];
+          }
+          return [];
+        },
         redirects: [
           {
             from: '/getting-started/quickstart',
