@@ -99,29 +99,38 @@ it.each([false, true])("creates one task with enabled=%s and displays its saved 
   expect(request.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(1);
 });
 
-it.each(["success", "error"])("saves a one-off time after a late Cron %s", async outcome => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-11-30T00:00:00Z"));
-  const cron_formula = "0,30 9-17 * * 1-5";
-  task = { ...initial, repeat: true, cron_formula };
+const invalidCron = () => Response.json({ code: "invalid_cron_formula" }, { status: 400 });
+
+async function openWithPendingCron(responses: Record<string, () => Response> = {}) {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-30T00:00:00Z") });
+  const original = "0,30 9-17 * * 1-5";
+  task = { ...initial, repeat: true, cron_formula: original };
   const serve = fetch;
-  let finishCron!: (response: Response) => void;
+  let finish!: (response: Response) => void;
   vi.stubGlobal("fetch", (endpoint: string, options: RequestInit) => {
-    if (endpoint.endsWith("/schedule-preview") && JSON.parse(String(options.body)).cron_formula === cron_formula) {
-      return new Promise<Response>(resolve => { finishCron = resolve; });
+    if (endpoint.endsWith("/schedule-preview")) {
+      const { cron_formula } = JSON.parse(String(options.body));
+      if (cron_formula === original) return new Promise<Response>(resolve => { finish = resolve; });
+      if (responses[cron_formula]) return Promise.resolve(responses[cron_formula]());
     }
     return serve(endpoint, options);
   });
 
   open();
-  await waitFor(() => expect(finishCron).toBeDefined());
+  await waitFor(() => expect(finish).toBeDefined());
+  return (response: Response) => act(async () => finish(response));
+}
+
+it.each([
+  { outcome: "success", respond: () => preview("2026-12-02T00:00:00Z") },
+  { outcome: "400", respond: invalidCron },
+])("saves a one-off time after a late Cron $outcome", async ({ respond }) => {
+  const finishCron = await openWithPendingCron();
   await userEvent.selectOptions(screen.getByLabelText("Frequency"), "once");
   fireEvent.change(screen.getByLabelText("Start time"), { target: { value: "2026-12-03T00:45" } });
   const firstRun = "First run from start time · 2026-12-03 00:45:00 Asia/Tokyo";
   await screen.findByText(firstRun);
-  await act(async () => finishCron(outcome === "success"
-    ? preview("2026-12-02T00:00:00Z")
-    : Response.json({ code: "invalid_cron_formula" }, { status: 400 })));
+  await finishCron(respond());
 
   expect(screen.getByText(firstRun)).toBeVisible();
   expect(screen.queryByRole("alert")).toBeNull();
@@ -136,32 +145,18 @@ it.each(["success", "error"])("saves a one-off time after a late Cron %s", async
 });
 
 it("keeps a failed Cron preview after a late success and saves only the corrected formula", async () => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-11-30T00:00:00Z"));
-  const original = "0,30 9-17 * * 1-5";
   const invalid = "0 0 31 2 *";
   const corrected = "15 10 * * 1-5";
-  task = { ...initial, repeat: true, cron_formula: original };
-  const serve = fetch;
-  let finishOriginal!: (response: Response) => void;
-  const rejectInvalid = vi.fn(() => Response.json({ code: "invalid_cron_formula" }, { status: 400 }));
-  vi.stubGlobal("fetch", (endpoint: string, options: RequestInit) => {
-    if (endpoint.endsWith("/schedule-preview")) {
-      const { cron_formula } = JSON.parse(String(options.body));
-      if (cron_formula === original) return new Promise<Response>(resolve => { finishOriginal = resolve; });
-      if (cron_formula === invalid) return Promise.resolve(rejectInvalid());
-      if (cron_formula === corrected) return Promise.resolve(preview("2026-12-02T01:15:00Z"));
-    }
-    return serve(endpoint, options);
+  const rejectInvalid = vi.fn(invalidCron);
+  const finishOriginal = await openWithPendingCron({
+    [invalid]: rejectInvalid,
+    [corrected]: () => preview("2026-12-02T01:15:00Z"),
   });
-
-  open();
-  await waitFor(() => expect(finishOriginal).toBeDefined());
   const cron = screen.getByLabelText(/Cron/);
   fireEvent.change(cron, { target: { value: invalid } });
   expect(await screen.findByRole("alert")).toHaveTextContent(taskLabels.en.badCron);
   expect(rejectInvalid).toHaveBeenCalled();
-  await act(async () => finishOriginal(preview("2026-12-02T00:00:00Z")));
+  await finishOriginal(preview("2026-12-02T00:00:00Z"));
 
   expect(screen.getByRole("alert")).toHaveTextContent(taskLabels.en.badCron);
   expect(screen.queryByText(/2026-12-02 09:00:00/)).toBeNull();
