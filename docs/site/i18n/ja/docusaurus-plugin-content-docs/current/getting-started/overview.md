@@ -7,11 +7,9 @@ sidebar_position: 1
 
 # 概要
 
-[Agent](../guides/agent-tasks.md) では、複数のプロジェクトでタスクを単発または定期的に実行できます。専用画面で予定を設定し、実行履歴を確認できます。旧版をご利用の方は、インストール前に[更新手順](../guides/update-tasq.md)を確認してください。
+Tasq は AI コーディングエージェントの作業をローカルで管理するツールです。Claude Code や Codex などに複数の課題を並行して任せ、作業の依頼からプルリクエストの作成までをひとつのカンバンで追えます。
 
-Tasq は、Claude Code、Codex などの AI coding agent で複数の実装タスクを並列実行するための task manager です。
-
-タスクごとに独立した workspace を作成し、task registration、agent execution、state management、review、integration までの workflow を支援します。
+すでに Tasq をお使いの場合は、インストール前に[更新手順](../guides/update-tasq.md)を確認してください。
 
 <video src="/tasq/video/tasq-intro-ja.mp4" poster="/tasq/img/tasq-intro-ja.png" controls playsInline preload="metadata" width="100%">
   <a href="/tasq/video/tasq-intro-ja.mp4">Tasq の紹介動画を見る。</a>
@@ -35,7 +33,7 @@ Tasq では、エージェントへの作業依頼からマージまでを課題
 - **環境の準備を自動化する。** Tasq は課題ごとに独立した Git ワークツリーを用意します。`after_create` フックを設定すると、作成時に依存パッケージをインストールできます。
 - **自動化する範囲を選ぶ。** PR の作成はエージェントに任せられます。`ok` と返せば進められる対応待ちの課題には、[Auto OK](../guides/recover-blocked-session.md) で自動返信できます。レビュー中の PR で [Auto Merge](../guides/web-ui-operations.md#auto-merge) を有効にすると、必要なチェックと承認がそろい次第、エージェントがマージします。
 
-### Tasq の構成と Agent の役割 {#architecture}
+## Tasq の構成と Agent の役割 {#architecture}
 
 `tq` CLI または Web UI で課題と依存関係を登録します。Orchestrator は `GET /api/v1/queue` で Issue Tracker に定期的に問い合わせ、実行可能な課題をそれぞれ独立した Git ワークツリーで進めます。
 
@@ -45,30 +43,26 @@ Tasq では、エージェントへの作業依頼からマージまでを課題
 
 ![Tasq の構成図。左の Agent Service が tq CLI 経由で課題を確認・更新し、右の Orchestrator が Issue Tracker のキューから実行可能な課題を取得してワークツリーに割り当てます。](/img/tasq-architecture-ja.png)
 
-## Tasq が提供するもの
+## ユースケース {#use-cases}
 
-- 実装作業の task management。
-- Agent execution のための isolated Git worktrees。
-- 1 つの mutable checkout を共有しない parallel agent execution。
-- Running work から reviewed output までの review workflow support。
-- `requestApproval` 待ちなどで Codex の実行が blocked になっても、Codex CLI から
-  `codex resume <session-id>` を使って作業を続行できる復旧経路。詳しくは
-  [blocked になったセッションを復旧する](../guides/recover-blocked-session.md)を参照してください。
-- Local issue tracker、`tq` CLI、Web UI、run history と workspace metadata のための orchestration boundary。
-
-## Goal
-
-Tasq は code generation を速くするためだけのものではありません。parallel AI-agent work によって増える management cost を下げるための tool です。
-
-Task management、workspace isolation、agent execution を 1 つの workflow として扱えるようにします。
-
-## Documentation Map
-
-| ドキュメント | 使う場面 |
+| 用途 | 活用例 |
 | --- | --- |
-| [インストール](install.md) | CLI をインストールし、ローカルサービスを起動する場合。 |
-| [Agent Tutorial](agent-tutorial.md) | エージェントが作成した計画を Tasq の課題にし、GitHub pull request まで進めたい場合。 |
-| [Setup Guide](setup-guide.md) | 繰り返すエージェント作業に向けて、Codex とローカルコマンドの権限を準備する場合。 |
-| [Concepts](concepts/overview.md) | アーキテクチャを理解したい場合。 |
-| [Guides](../guides/workflow-configuration.md) | 一般的な操作の手順が必要な場合。 |
-| [Reference](../reference/cli-reference.md) | コマンド、API、設定、スキーマの詳細を確認したい場合。 |
+| 大規模な機能開発 | 検索機能をインデックス作成、API、画面の3つの課題に分けます。インデックス作成と画面の実装を並行して進め、3つの課題が完了したら結合テストを始めます。 |
+| 自律的な開発 | エージェントに PR の作成を依頼します。`ok` の返答だけで進められる場合は Auto OK を使い、必要なチェックと承認がそろったら Auto Merge でマージします。 |
+| セキュリティチェック | 毎週、依存パッケージに既知の脆弱性がないか調べる課題を起票します。影響を受けるバージョンの報告と、必要に応じて更新用の PR 作成を依頼します。 |
+| 継続的なリファクタリング | 毎月、入力チェックの処理が重複している箇所を洗い出します。修正ごとに課題を分けると、小さな PR 単位でレビューできます。 |
+| ドキュメントの保守 | リリース前に CLI のヘルプとインストールガイドを照合し、古いコマンド例の修正とリンクの確認を依頼します。 |
+
+保守作業を繰り返す場合は、[Agent の定期タスク](../guides/agent-tasks.md)を設定します。同じ内容の課題が未完了なら、新たに起票しないよう指示できます。課題が `ready` になり、依存関係が解消すると、Orchestrator がコーディングエージェントを起動して作業を進めます。
+
+## 目的別ガイド {#documentation-map}
+
+| やりたいこと | ドキュメント |
+| --- | --- |
+| CLI をインストールしてローカルサービスを起動する | [インストール](install.md) |
+| 作業計画を課題に分け、GitHub で PR を作成する | [エージェントのチュートリアル](agent-tutorial.md) |
+| Codex とローカルコマンドの権限を設定する | [セットアップガイド](setup-guide.md) |
+| Tasq の構成を理解する | [基本概念](concepts/overview.md) |
+| 作業手順をプロジェクトに合わせる | [ワークフローの設定](../guides/workflow-configuration.md) |
+| 保守作業を定期的に実行する | [Agent タスク](../guides/agent-tasks.md) |
+| コマンドの使い方を調べる | [CLI リファレンス](../reference/cli-reference.md) |
