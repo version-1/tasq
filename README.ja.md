@@ -31,17 +31,19 @@ Tasq は、AI が扱いやすいローカルファーストの課題管理ツー
 - Git URL またはローカルリポジトリの `origin` を使ったプロジェクト登録。
 - バイナリのみのローカル構成に必要な実行時バイナリを含むリリースアーカイブ。
 
-## Install
+## インストール
 
-確認したインストーラーで、最新の正式リリースアーカイブをインストールします。
+macOS または Linux で利用できます。動作環境と保存先の設定は[インストール](https://version-1.github.io/tasq/ja/getting-started/install)を参照してください。すでに Tasq をお使いの場合は、先に[更新手順](https://version-1.github.io/tasq/ja/guides/update-tasq)を確認してください。
 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/version-1/tasq/main/scripts/install.sh
 less install.sh
 sh install.sh
+export PATH="$HOME/.local/bin:$PATH"
+tq version
 ```
 
-インストール先、`TQ_HOME`、サービスの起動、更新については、[インストール](https://version-1.github.io/tasq/ja/getting-started/install)を参照してください。
+インストーラーの内容を確認して実行したら、[ローカルサービスを起動して Web UI を開きます](https://version-1.github.io/tasq/ja/getting-started/install#services)。
 
 ## Tasq Tools をインストールする
 
