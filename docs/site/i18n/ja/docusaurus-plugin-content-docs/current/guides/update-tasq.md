@@ -1,10 +1,9 @@
 ---
 id: update-tasq
-title: Tasq を更新する
-sidebar_position: 5
+title: Tasq の更新
 ---
 
-# Tasq を更新する
+# Tasq の更新
 
 `tq update` を使うと、インストール済みの Tasq CLI とローカルサービスのバイナリを GitHub Release の成果物で更新できます。既定では最新の正式リリースをインストールします。
 
@@ -53,4 +52,4 @@ tq update --tag <tag>
 tq version
 ```
 
-コマンドの全体的な書式は、[CLI リファレンス](../reference/cli-reference.md#runtime-commands)を参照してください。
+コマンドの全体的な書式は、[CLI リファレンス](../reference/cli/update.md)を参照してください。

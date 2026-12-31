@@ -6,29 +6,19 @@ sidebar_position: 1
 
 # Concepts Overview
 
-Tasq separates task state, agent execution state, and workspace metadata so
-multiple AI coding-agent tasks can run in parallel without sharing one mutable
-checkout.
+Tasq separates tracking work, executing it, and planning what comes next. [Software Factory](software-factory.md) explains how three services coordinate through issues.
 
-The issue-tracker owns what users and agents are working on. The orchestrator
-owns how agent runs, workspaces, and runtime events are recorded. The `tq` CLI
-and Web UI sit on top of those services so both humans and agents can use the
-same local source of truth.
+- [Issue Tracker](issue-tracker.md) manages issues, dependencies, and comments.
+- [Orchestrator](orchestrator.md) picks up eligible issues and runs them in isolated worktrees.
+- [Agent Service](agent-service.md) runs one-time or recurring tasks to review issues and comments and plan follow-up work.
 
-![Tasq concepts overview](/img/concepts-overview.svg)
+![Tasq architecture. On the left, Agent Service checks and updates issues through the tq CLI. On the right, Orchestrator polls Issue Tracker and dispatches eligible issues to separate worktrees.](/img/tasq-architecture-en.png)
 
 ## Ownership Model
 
-The issue-tracker is the user-facing source of truth for projects, issues,
-comments, attachments, and board summaries. Clients such as `tq`, agent CLI
-guides, and the Web UI read and mutate that state through the issue-tracker
-API.
+Issue Tracker stores projects, issues, comments, and attachments. Changes to issue status go through Issue Tracker whether they originate in the CLI, Web UI, or Agent Service.
 
-The orchestrator is the runtime source of truth for runs, runner events, and
-workspace metadata. It prepares isolated workspaces for executable tasks and
-records enough runtime state to inspect what happened. It does not directly
-change issue status. When a task status changes, the change still goes through
-the issue-tracker.
+Orchestrator records issue runs, runner events, and workspace metadata. Agent Service keeps its own task instructions, schedules, sessions, and task run history.
 
 ## Task Dependencies
 
@@ -40,19 +30,19 @@ is `queued` for execution if it has no dependencies or all of them are satisfied
 If even one dependency is still in `review`, `blocked`, `failed`, or any other
 unsatisfied status, the dependent issue stays `pending`.
 
-## Client Flow
+## From ready issue to execution
 
 ```mermaid
-flowchart LR
-  CLI[tq CLI] --> Tracker[Issue Tracker API]
-  Web[Web UI] --> Tracker
-  Tracker --> IssueDB[(issues.sqlite)]
-  Tracker --> Attachments[$TQ_HOME attachments]
-  Tracker -. ready tasks .-> Orchestrator[Orchestrator API]
-  Orchestrator[Orchestrator API] --> RunDB[(orchestrator.sqlite)]
-  Orchestrator --> Workspaces[Isolated workspaces]
-  Workspaces --> Agents[AI coding agents]
-  Web -. runtime views .-> Orchestrator
+sequenceDiagram
+  participant C as Client
+  participant T as Issue Tracker
+  participant O as Orchestrator
+  C->>T: Set issue to ready
+  O->>T: GET /api/v1/queue
+  T-->>O: queued / pending
+  Note over T,O: Dispatch queued issues only
+  O->>O: Prepare worktree
+  O->>O: Run agent and record events
 ```
 
 ## Status Boundaries

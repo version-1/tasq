@@ -1,10 +1,9 @@
 ---
 id: tq-output-stories
-title: tq コマンド出力を確認する
-sidebar_position: 2
+title: tq の出力と活用例
 ---
 
-# tq コマンド出力を確認する
+# tq の出力と活用例
 
 `tqstory` を使うと、サービスの起動、データベースの作成、issue-tracker API の呼び出しをせずに、`tq` コマンドの出力を確認できます。各シナリオは固定データを使い、CLI と同じ出力レンダラーを呼び出します。
 

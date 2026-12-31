@@ -90,9 +90,9 @@ For Docusaurus pages, keep the English source under `docs/site/docs/` and the Ja
 
 Use relative Markdown links such as `[Install](install.md)` between documents so Docusaurus resolves them within the same language and version. After rendering, `npm run build` checks links between generated documents for language and version changes and missing fragments.
 
-On `main`, edit the current v0.7.x pages under `docs/` and `i18n/ja/docusaurus-plugin-content-docs/current/`. On `develop`, these folders contain the Next guides, including unreleased features. Each branch serves its current pages at `/tasq/` and `/tasq/ja/`.
+Both branches publish released guides only. Edit v0.7.x under `docs/` and `i18n/ja/docusaurus-plugin-content-docs/current/`. The English and Japanese guides open at `/tasq/` and `/tasq/ja/`. The production build redirects existing v0.7.x links to the corresponding pages.
 
-Both branches preserve v0.5.x from v0.5.3 and the v0.4.x archive. On `develop`, select v0.6.x for the stable guides copied from `main`. Version paths such as `0.5.x/` follow the locale prefix.
+The version menu also includes v0.6.x, v0.5.x (from v0.5.3), and v0.4.x. When archiving v0.7.x, remove its temporary redirects so the archive can use those URLs again.
 
 Before a new series, run `npx docusaurus docs:version <series>` on the release sources. Include the matching Japanese pages, translation JSON and sidebar. Check `versions.json` and the labels in `docusaurus.config.ts`. Run `npm run build` and `node --test edit-links.test.mjs` to verify both languages.
 
