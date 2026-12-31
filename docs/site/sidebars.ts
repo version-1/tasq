@@ -46,9 +46,7 @@ const sidebars: SidebarsConfig = {
       label: 'Reference',
       items: [
         'reference/cli-reference',
-        'reference/api',
         'reference/configuration',
-        'reference/schema',
       ],
     },
   ],
