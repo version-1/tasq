@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { taskLabels } from "./lib/taskLabels";
@@ -191,6 +191,24 @@ it("opens history directly and preserves the filtered project URL across header 
   expect(button("Copy task")).toBeVisible();
   const breadcrumb = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
   expect(breadcrumb.getByRole("link", { name: "Alpha" })).toHaveAttribute("href", "/" + listSearch);
+});
+
+it("leaves the copy form when browser navigation returns to history", async () => {
+  function Navigation() {
+    const navigate = useNavigate();
+    return <>
+      <button onClick={() => navigate(-1)}>Back</button>
+      <button onClick={() => navigate(1)}>Forward</button>
+    </>;
+  }
+  render(<MemoryRouter initialEntries={[path + "?tab=history", path]}><Navigation /><App /></MemoryRouter>);
+  await userEvent.click(await screen.findByRole("button", { name: "Copy task" }));
+  expect(button("Back to original task")).toBeVisible();
+  await userEvent.click(button("Back"));
+  expect(await screen.findByText(/#55/)).toBeVisible();
+  await userEvent.click(button("Forward"));
+  expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
+  expect(button("Copy task")).toBeVisible();
 });
 
 it("keeps the draft across tabs and runs only the saved task", async () => {

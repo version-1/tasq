@@ -39,6 +39,7 @@ export function TaskPage({ header, project, destinations, id, language, onChange
   const listSearch = state?.listSearch;
   const back = listSearch === "" || listSearch?.startsWith("?") ? "/" + listSearch : "/?project=" + project;
   const [source, setSource] = useState<Task>();
+  useEffect(() => { setSource(undefined); }, [search]);
   const history = !!id && !source && new URLSearchParams(search).get("tab") === "history";
   const [task, setTask] = useState<Task>();
   const [runs, setRuns] = useState<Run[]>();
