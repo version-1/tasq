@@ -23,7 +23,7 @@ API URL は `--api-url`、`TQ_API_URL`、`$TQ_HOME/system/state.json`、`http://
 
 ## Agent のタスク {#agent-tasks}
 
-開発版の起動、権限、復旧については [CLI と Web で Agent タスクを操作する](../guides/agent-tasks.md)を参照してください。
+Agent の起動、権限、復旧については [CLI と専用 UI で Agent タスクを操作する](../guides/agent-tasks.md)を参照してください。
 
 Agent 管理 API のベース URL を `TQ_AGENT_URL` に設定します。操作名と ID の後に
 `--agent-url URL` を指定すると、環境変数より優先されます。各コマンドは
@@ -140,15 +140,15 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 | `tq workflow remove --project <key>` | 保存済みの上書きを削除します。 |
 | `tq workflow show --project <key> [--json]` | 解決済みワークフローを表示します。 |
 
-旧ワーカーを停止し、旧 checkout があるホストで `tqdev project migrate --dry-run` を実行します。`--project` を省略すると、すべての旧プロジェクトが対象です。origin、設定の変換先、警告を確認します。未 push の判定には fetch せずローカルの origin 追跡参照を使います。ローカル変更と worktree は元の場所に残り、転送されません。
+旧ワーカーを停止し、旧 checkout があるホストで `tq project migrate --dry-run` を実行します。`--project` を省略すると、すべての旧プロジェクトが対象です。origin、設定の変換先、警告を確認します。未 push の判定には fetch せずローカルの origin 追跡参照を使います。ローカル変更と worktree は元の場所に残り、転送されません。
 
-`tqdev project migrate` で非同期 clone を要求します。ID、Issue、コメント、履歴を保ち、DB 保存済みの Workflow 設定と本文のみを変換します。既存の上書き設定を優先し、変換を見送った項目を表示します。旧 WORKFLOW.md は読み込みません。origin が未設定または不正な場合は修正後に再実行します。移行済みのプロジェクトはスキップします。clone 失敗時は `tqdev project retry KEY` で再試行します。
+`tq project migrate` で非同期 clone を要求します。ID、Issue、コメント、履歴を保ち、DB 保存済みの Workflow 設定と本文のみを変換します。既存の上書き設定を優先し、変換を見送った項目を表示します。旧 WORKFLOW.md は読み込みません。origin が未設定または不正な場合は修正後に再実行します。移行済みのプロジェクトはスキップします。clone 失敗時は `tq project retry KEY` で再試行します。
 
 `project add` は SSH・HTTPS URL、またはパス（既定は `.`）の Git origin を使い、元のファイルを変更しません。slug はリポジトリ名から生成します。同じ URL の登録には警告が出ます。別の slug を指定して登録できます。登録は非同期です。
 
 課題作成・一覧と status、sync、retry、settings は `--project`、管理ディレクトリ、origin、`project use` の順で選択します。origin が複数一致する場合は明示指定が必要です。未選択時の課題一覧は全件です。
 
-`tqdev project settings --patch '{"model":"example","base":null}'` でモデルを変更し、base を継承に戻せます。remove と purge は slug の入力で確認します。`-y` で確認を省略できます。
+`tq project settings --patch '{"model":"example","base":null}'` でモデルを変更し、base を継承に戻せます。remove と purge は slug の入力で確認します。`-y` で確認を省略できます。
 
 `workflow show` は旧 DB レコードのみを参照します。Managed の実行設定は `tq project settings --project KEY` で確認します。
 

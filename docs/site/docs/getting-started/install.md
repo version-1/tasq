@@ -17,14 +17,14 @@ home.
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/version-1/tasq/main/scripts/install.sh
 less install.sh
-export TQ_HOME="${HOME}/.tasq"
+export TQ_HOME="${TQ_HOME:-$HOME/.tasq}"
 TQ_HOME="$TQ_HOME" sh install.sh
 export PATH="${HOME}/.local/bin:${PATH}"
 tq version
 tq service --help
 ```
 
-These Next instructions require a build whose `tq service --help` lists all four services. The installer on `main` installs the latest formal release. If its help omits Agent, use the documentation for that release or follow the [development bundle instructions](../guides/agent-tasks.md) with a separate home.
+Check that `tq service --help` lists Agent. To upgrade an existing installation, read [Update Tasq](../guides/update-tasq.md) first.
 
 Review the installer before running it. It installs `tq` in `~/.local/bin` by
 default, and installs `issue-tracker`, `orchestrator`, `agent`, and `web` in

@@ -8,20 +8,16 @@ title: CLI と専用UI で Agent タスクを操作する
 独立サービスの Agent がタスクの予定、会話、実行履歴を管理します。Issue のワークフローは orchestrator が担当します。
 プロジェクト ID は Issue Tracker ごとに割り当てられます。CLI と専用UI で同じ Issue Tracker と Agent に接続してください。
 
-## 開発版を起動する
+## Agent を起動する
 
-`tqdev service --help` に4サービスが表示され、`tqdev agent task --help` でタスクの操作を確認できる開発版を使います。
-サービスを停止した状態で、利用者のシェルから操作します。マイグレーションの前に対象のホームを確認してください。
-開発版の既定は `~/.tasq-dev` で、`TQ_HOME` を指定するとそちらが優先されます。
-
-正式版のホームを指定したシェルを使う場合は、`export TQ_HOME="$HOME/.tasq-dev"` で開発版の既定ホームに切り替えます。`tqdev config` で確認してから進んでください。
+[Tasq をインストール](../getting-started/install.md)し、`tq config` でホームを確認します。既定は `~/.tasq` です。サービスが停止している場合は、同じシェルで次のコマンドを実行します。
 
 ```sh
-tqdev migrate
-tqdev migrate orchestrator
-tqdev migrate agent
-tqdev service start
-tqdev service status
+tq migrate
+tq migrate orchestrator
+tq migrate agent
+tq service start
+tq service status
 ```
 
 4行とも `running` であることを確認します。初回実行前に [Codex のバージョンと認証](../getting-started/setup-guide.md#codex-authentication)を確認し、以下の[既定ポート](../getting-started/install.md#services)を実際の Issue Tracker と Agent のポートに置き換えます。
@@ -29,7 +25,7 @@ tqdev service status
 ```sh
 export TQ_API_URL=http://127.0.0.1:37651
 export TQ_AGENT_URL=http://127.0.0.1:37654
-tqdev project list
+tq project list
 ```
 
 CLI でタスクを操作するには Agent の URL が必要です。操作名と ID の後に `--agent-url` を指定すると環境変数より優先されます。
@@ -43,8 +39,8 @@ Agent の URL を直接開くこともできます。タスク詳細は `/projec
 編集中に予定時刻を迎えないよう、開始日時を未来に設定して手動で試します。
 
 ```sh
-tqdev agent task create --project demo --name Report --instruction 'List open issues' --started-at 2099-01-01T00:00:00Z
-tqdev agent task list --project demo
+tq agent task create --project demo --name Report --instruction 'List open issues' --started-at 2099-01-01T00:00:00Z
+tq agent task list --project demo
 ```
 
 1. Agent で「demo」を開き、「Report」を選びます。「指示」を変更して「保存」を押し、下の最初のコマンドで保存内容を確認します。
@@ -52,9 +48,9 @@ tqdev agent task list --project demo
 3. 終了後に「セッションをリセット」を押して確定します。次回から新しい会話が始まり、以前の指示と回答は履歴に残ります。
 
 ```sh
-tqdev agent task get 7 --project demo
-tqdev agent task runs 7 --project demo
-tqdev --output json agent task get-run 7 10 --project demo
+tq agent task get 7 --project demo
+tq agent task runs 7 --project demo
+tq --output json agent task get-run 7 10 --project demo
 ```
 
 「タスクを追加」で複数の作成先を選びます。新規タスクは既定で無効です。「設定」の「タスクをコピー」は保存済みの設定を使い、別の ID で無効なタスクを作成します。会話と履歴は引き継ぎません。
@@ -71,13 +67,13 @@ CLI での作成時の既定は有効、単発、サービスの現在時刻に�
 開始日時以降で最初に条件に合う時刻が初回です。保存後に「次回予定」を確認してください。
 
 ```sh
-tqdev agent task create --project demo --name Daily --instruction 'List open issues' --repeat --cron-formula '0 9 * * *'
+tq agent task create --project demo --name Daily --instruction 'List open issues' --repeat --cron-formula '0 9 * * *'
 ```
 
 Cron は分・時・日・月・曜日の順です。検証後は `8` を「Daily」の作成時に返された ID に置き換え、定期実行と手動実行の両方を無効にします。
 
 ```sh
-tqdev agent task update 8 --project demo --enabled=false
+tq agent task update 8 --project demo --enabled=false
 ```
 
 Agent は Codex の一時スレッドを使います。サンドボックスは読み取り専用でネットワーク接続は無効、承認ポリシーは `never` です。
@@ -94,36 +90,36 @@ Orchestrator が `ready` の課題を実行できるようにしてください�
 根拠のある修正を加え、根拠とビルド・リンク検査の結果を課題に報告します。修正が不要なら差分や PR は作りません。
 
 ```sh
-tqdev agent task list --project tasq
+tq agent task list --project tasq
 ```
 
 同じ目的のタスクがなければ登録します。手動で実行できるよう、自動実行の開始日時を遠い将来に設定します。
 
 ```sh
-tqdev agent task create --project tasq --name 'Check Stale Document' --started-at 2099-01-01T00:00:00Z --instruction - < scripts/dev/check-docs.txt
+tq agent task create --project tasq --name 'Check Stale Document' --started-at 2099-01-01T00:00:00Z --instruction - < scripts/dev/check-docs.txt
 ```
 
 `7` は有効なタスクの ID に置き換えます。既存タスクに指示を取り込むときや、指示ファイルの変更を反映するときは
 `update` を使います。スケジュールは維持されます。点検のたびに `run` を実行します。
 
 ```sh
-tqdev agent task update 7 --project tasq --instruction - < scripts/dev/check-docs.txt
-tqdev agent task run 7 --project tasq
-tqdev agent task runs 7 --project tasq
+tq agent task update 7 --project tasq --instruction - < scripts/dev/check-docs.txt
+tq agent task run 7 --project tasq
+tq agent task runs 7 --project tasq
 ```
 
-実行履歴の最終回答から課題番号を取得し、`tqdev comment list ISSUE_ID` で点検結果を確認します。
+実行履歴の最終回答から課題番号を取得し、`tq comment list ISSUE_ID` で点検結果を確認します。
 Agent の実行が終わっても、課題の作業はまだ始まっていない場合があります。
 
 ## 再起動と障害対応
 
-`tqdev service stop` で停止し、起動し直してポートを再確認します。再開するのは実行待ちの分だけです。
+`tq service stop` で停止し、起動し直してポートを再確認します。再開するのは実行待ちの分だけです。
 実行中だったものは `interrupted` になります。停止中に過ぎた予定はスキップとして記録され、消化済みの単発予定は再実行されません。
 手動で再実行する前に履歴を確認してください。
 
 - **切り替えられない場合**。Web の `-agent-url` と Agent の `-web-url` が実際の接続先と一致するか確認します。Agent 停止中も課題を操作できます。復帰後にサービス選択で再確認します。
 - **タスクが見つからない場合や競合した場合**。両方の接続先、プロジェクトキー、各 ID を確認し、最新の状態を取得します。リセットする前に実行の終了を待つか取り消してください。
-- **実行が失敗した場合**。`tqdev logs agent` と履歴のエラーを確認します。
+- **実行が失敗した場合**。`tq logs agent` と履歴のエラーを確認します。
   Agent の実行環境で [Codex の確認手順](../getting-started/setup-guide.md#codex-authentication)を再実行してください。
   モデルが未対応の場合は、アカウントで利用できるモデルを選んでください。
   `cannot verify isolated Codex thread` が出たら、エラーにある項目を確認します。

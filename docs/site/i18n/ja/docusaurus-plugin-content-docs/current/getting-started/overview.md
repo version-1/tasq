@@ -7,6 +7,8 @@ sidebar_position: 1
 
 # 概要
 
+[Agent](../guides/agent-tasks.md) では、複数のプロジェクトでタスクを単発または定期的に実行できます。専用画面で予定を設定し、実行履歴を確認できます。旧版をご利用の方は、インストール前に[更新手順](../guides/update-tasq.md)を確認してください。
+
 Tasq は、Claude Code、Codex などの AI coding agent で複数の実装タスクを並列実行するための task manager です。
 
 タスクごとに独立した workspace を作成し、task registration、agent execution、state management、review、integration までの workflow を支援します。

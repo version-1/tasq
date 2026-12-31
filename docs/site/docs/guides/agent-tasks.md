@@ -9,21 +9,16 @@ The standalone Agent service schedules tasks and keeps their conversations and r
 The orchestrator handles Issue workflows separately. The CLI and Agent UI must use the same
 Issue Tracker and Agent pair. Project IDs are local to the tracker.
 
-## Start a development bundle
+## Start Agent
 
-Use a development bundle whose `tqdev service --help` lists all four services and whose
-`tqdev agent task --help` lists task actions. Run these commands from a user shell
-with the services stopped. Check the selected home before migrating. Development
-defaults to `~/.tasq-dev` unless `TQ_HOME` overrides it.
-
-If this shell still points to the release home, run `export TQ_HOME="$HOME/.tasq-dev"` to select the default development home. Check `tqdev config` before continuing.
+[Install Tasq](../getting-started/install.md) and check the selected home with `tq config`. The default is `~/.tasq`. If the services are stopped, run the following commands in the same shell.
 
 ```sh
-tqdev migrate
-tqdev migrate orchestrator
-tqdev migrate agent
-tqdev service start
-tqdev service status
+tq migrate
+tq migrate orchestrator
+tq migrate agent
+tq service start
+tq service status
 ```
 
 Check that all four services are `running`. [Verify Codex and its login](../getting-started/setup-guide.md#codex-authentication) before the first run. Replace the [default ports](../getting-started/install.md#services) below with the tracker and Agent ports reported by status.
@@ -31,7 +26,7 @@ Check that all four services are `running`. [Verify Codex and its login](../gett
 ```sh
 export TQ_API_URL=http://127.0.0.1:37651
 export TQ_AGENT_URL=http://127.0.0.1:37654
-tqdev project list
+tq project list
 ```
 
 The task CLI requires the Agent URL. An explicit `--agent-url` after the action and IDs
@@ -49,8 +44,8 @@ with values from your output. The future start keeps the first scheduled run out
 of the way while you edit and test manually.
 
 ```sh
-tqdev agent task create --project demo --name Report --instruction 'List open issues' --started-at 2099-01-01T00:00:00Z
-tqdev agent task list --project demo
+tq agent task create --project demo --name Report --instruction 'List open issues' --started-at 2099-01-01T00:00:00Z
+tq agent task list --project demo
 ```
 
 1. In Agent, open **demo** and select **Report**.
@@ -62,9 +57,9 @@ tqdev agent task list --project demo
    conversation. Earlier instructions and answers remain in history.
 
 ```sh
-tqdev agent task get 7 --project demo
-tqdev agent task runs 7 --project demo
-tqdev --output json agent task get-run 7 10 --project demo
+tq agent task get 7 --project demo
+tq agent task runs 7 --project demo
+tq --output json agent task get-run 7 10 --project demo
 ```
 
 Choose **New task** and select multiple destinations. New tasks default to disabled.
@@ -84,7 +79,7 @@ For a daily run at 09:00 in the service's time zone, use the following example.
 The first match at or after the start is eligible. Check **Next run** after saving.
 
 ```sh
-tqdev agent task create --project demo --name Daily --instruction 'List open issues' --repeat --cron-formula '0 9 * * *'
+tq agent task create --project demo --name Daily --instruction 'List open issues' --repeat --cron-formula '0 9 * * *'
 ```
 
 Cron fields are minute, hour, day of month, month and weekday. After testing,
@@ -92,7 +87,7 @@ replace `8` with the ID returned for **Daily** and disable it to suspend both
 scheduled and manual runs.
 
 ```sh
-tqdev agent task update 8 --project demo --enabled=false
+tq agent task update 8 --project demo --enabled=false
 ```
 
 Agent uses an ephemeral Codex thread with read-only sandboxing, no sandbox network
@@ -112,37 +107,37 @@ English and Japanese docs, makes supported corrections and reports evidence, bui
 and link results on the issue. A clean audit produces no diff or PR.
 
 ```sh
-tqdev agent task list --project tasq
+tq agent task list --project tasq
 ```
 
 If no equivalent task exists, register one. The future start reserves it for manual runs.
 
 ```sh
-tqdev agent task create --project tasq --name 'Check Stale Document' --started-at 2099-01-01T00:00:00Z --instruction - < scripts/dev/check-docs.txt
+tq agent task create --project tasq --name 'Check Stale Document' --started-at 2099-01-01T00:00:00Z --instruction - < scripts/dev/check-docs.txt
 ```
 
 Replace `7` with the enabled task ID. Use `update` to load the template into an existing
 task or refresh it after edits. This preserves its schedule. Repeat `run` for each audit.
 
 ```sh
-tqdev agent task update 7 --project tasq --instruction - < scripts/dev/check-docs.txt
-tqdev agent task run 7 --project tasq
-tqdev agent task runs 7 --project tasq
+tq agent task update 7 --project tasq --instruction - < scripts/dev/check-docs.txt
+tq agent task run 7 --project tasq
+tq agent task runs 7 --project tasq
 ```
 
-Find the issue number in the run's final answer and check `tqdev comment list ISSUE_ID`
+Find the issue number in the run's final answer and check `tq comment list ISSUE_ID`
 for the audit results. Agent can finish before the worker starts.
 
 ## Restart and troubleshoot
 
-Use `tqdev service stop`, then start again and recheck ports. Only queued runs resume.
+Use `tq service stop`, then start again and recheck ports. Only queued runs resume.
 Running turns become `interrupted`. Missed schedules are recorded as skipped.
 Consumed one-shots stay consumed. Check history before requesting another manual run.
 
 - **Switch unavailable**. Check that Web’s `-agent-url` and Agent’s `-web-url` match the actual origins. Issues remain available when Agent is offline. Choose **Check again** after recovery.
 - **Missing task or conflict**. Check both origins, the project key and IDs.
   Refresh before retrying. Wait for an active run to finish or cancel it before resetting.
-- **Failed run**. Inspect `tqdev logs agent` and the run error. Repeat the [Codex checks](../getting-started/setup-guide.md#codex-authentication) in the Agent environment.
+- **Failed run**. Inspect `tq logs agent` and the run error. Repeat the [Codex checks](../getting-started/setup-guide.md#codex-authentication) in the Agent environment.
   If the model is unsupported,
   select one available to your account.
   For `cannot verify isolated Codex thread`, check the field named in the error.
