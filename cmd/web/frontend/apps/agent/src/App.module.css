@@ -9,6 +9,17 @@
   background: var(--surface-wash);
 }
 
+.frame > aside {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  min-height: 0;
+}
+
+.frame > aside > nav {
+  overflow-y: auto;
+}
+
 .language {
   background: var(--surface);
   color: var(--text);
@@ -21,6 +32,12 @@
   .frame {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
+  }
+
+  .frame > aside {
+    position: static;
+    height: auto;
+    max-height: 100dvh;
   }
 }
 
