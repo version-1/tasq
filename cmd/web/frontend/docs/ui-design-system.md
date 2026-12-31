@@ -763,6 +763,12 @@ palette:
   `--primary-black` fill.
 - Run table reuses the card shape plus the standard table conventions.
 
+### Agent task detail
+
+The [detail preview](ui-design-system.html#details) places Settings first and Run history second under the task name. An underline marks the active tab.
+Settings opens by default and shows Copy task on the right of the header.
+Run history groups run controls and expandable records with instructions and results.
+
 ### Managed Project
 
 The [settings preview](ui-design-system.html#settings) opens on Global Settings.

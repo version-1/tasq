@@ -1,7 +1,8 @@
 .runs {
-  max-width: 720px;
-  margin-top: var(--space-6);
-  border-top: 1px solid var(--border);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-6) var(--space-5);
   overflow-wrap: anywhere;
 }
 .actions, .runs header {
@@ -11,11 +12,17 @@
   gap: var(--space-2);
   padding-block: var(--space-4);
 }
+.actions { border-bottom: 1px solid var(--border); }
 .runs header { justify-content: space-between; }
 .runs h3 { margin: 0; }
 .runs summary { cursor: pointer; padding-block: var(--space-3); }
 .runs details { border-top: 1px solid var(--border); font-size: 13px; }
 .runs dl { margin: 0; }
-.runs dt { font-weight: 700; }
+.runs dt { color: var(--muted); font-size: 12px; font-weight: 700; }
 .runs dd { margin: var(--space-1) 0 var(--space-4); white-space: pre-wrap; }
 .runs [role="alert"] { color: var(--danger); }
+
+@media (max-width: 640px) {
+  .runs { padding: 0 var(--space-4) var(--space-4); }
+  .actions button { max-width: 100%; }
+}

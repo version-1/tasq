@@ -284,11 +284,12 @@
         line-height: 1.5;
       }
 
+      #details .views,
       #settings .views {
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
 
-      .settingsHeading {
+      .galleryHeading {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -877,7 +878,10 @@
 
         <section class="hero" id="details">
           <p class="eyebrow">Tasq · details</p>
-          <h2>Issue and task details</h2>
+          <div class="galleryHeading">
+            <h2>Issue and task details</h2>
+            <label><input type="checkbox" id="details-dark" /> Dark mode</label>
+          </div>
           <figure class="gallery">
             <div class="stage">
               <a href="screenshots/issue-detail.png" target="_blank" rel="noopener">
@@ -887,16 +891,13 @@
             <figcaption aria-live="polite"></figcaption>
             <div class="views" role="group" aria-label="Issue and task details">
               <button style="--tint: var(--lilac)" data-note="Issue details pair the Markdown description with status, priority and links to dependencies.">
-                <img src="screenshots/issue-detail.png" alt="" />Issue detail
+                <img src="screenshots/issue-detail.png" data-dark="screenshots/issue-detail-dark.png" alt="" />Issue detail
               </button>
-              <button style="--tint: var(--lilac)" data-note="In dark mode, compare the description, reviewer note and dependency links against the issue metadata.">
-                <img src="screenshots/issue-detail-dark.png" alt="" />Dark issue detail
+              <button style="--tint: var(--mint)" data-note="Settings opens first. The task name sits above the tabs, with Copy task on the right. The form starts with the next scheduled run.">
+                <img src="screenshots/agent-task-detail.png" data-dark="screenshots/agent-task-detail-dark.png" alt="" />Agent · Settings
               </button>
-              <button style="--tint: var(--mint)" data-note="Agent task settings show the next run above the editable task name and instructions. Use Run history to inspect past runs.">
-                <img src="screenshots/agent-task-detail.png" alt="" />Agent task detail
-              </button>
-              <button style="--tint: var(--mint)" data-note="In dark mode, the selected Settings tab, editable instructions and Enabled switch show the current task configuration.">
-                <img src="screenshots/agent-task-detail-dark.png" alt="" />Dark agent task detail
+              <button style="--tint: var(--mint)" data-note="Run history keeps the task name in view. Expand a run to inspect its timing, instructions, final answer and errors.">
+                <img src="screenshots/agent-task-history.png" data-dark="screenshots/agent-task-history-dark.png" alt="" />Agent · Run history
               </button>
             </div>
           </figure>
@@ -904,7 +905,7 @@
 
         <section class="hero" id="settings">
           <p class="eyebrow">Tasq · settings</p>
-          <div class="settingsHeading">
+          <div class="galleryHeading">
             <h2>Global and project settings</h2>
             <label><input type="checkbox" id="settings-dark" /> Dark mode</label>
           </div>
@@ -1312,7 +1313,7 @@
         }
 
         views.forEach(view => view.addEventListener("click", () => showView(view)));
-        const theme = gallery.closest("#settings")?.querySelector("#settings-dark");
+        const theme = gallery.parentElement.querySelector(".galleryHeading input");
         if (theme) {
           const thumbnails = gallery.querySelectorAll(".views img[data-dark]");
           for (const image of thumbnails) image.dataset.light = image.src;

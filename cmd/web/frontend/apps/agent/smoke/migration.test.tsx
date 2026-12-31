@@ -42,9 +42,9 @@ it.skipIf(!origin || !task)("opens existing data, copies and retries only reject
   const button = (name: string) => screen.getByRole("button", { name });
   open(task!);
   expect(await screen.findByLabelText("Instructions")).toHaveValue("updated");
-  await userEvent.click(screen.getByRole("tab", { name: "Run history" }));
+  await userEvent.click(screen.getByRole("link", { name: "Run history" }));
   await screen.findByText(new RegExp("^#" + process.env.TASQ_SMOKE_RUN + "\\b"));
-  await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+  await userEvent.click(screen.getByRole("link", { name: "Settings" }));
   await userEvent.type(await screen.findByLabelText("Instructions"), " from UI");
   await waitFor(() => expect(button("Save")).toBeEnabled());
   await userEvent.click(button("Save"));

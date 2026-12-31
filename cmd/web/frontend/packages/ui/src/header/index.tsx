@@ -9,13 +9,14 @@ type HeaderProps = {
   utilities?: ReactNode;
   title: string;
   titleAction?: ReactNode;
+  trailingAction?: ReactNode;
   create?: { label: string; onClick: () => void };
   viewsLabel: string;
   tabs: readonly NavigationItem[];
 };
 
 export function Header({
-  Link, breadcrumb, utilities, title, titleAction, create, viewsLabel, tabs,
+  Link, breadcrumb, utilities, title, titleAction, trailingAction, create, viewsLabel, tabs,
 }: HeaderProps) {
   return (
     <header className={styles.header}>
@@ -28,6 +29,7 @@ export function Header({
           <h1>{title}</h1>
           {titleAction}
         </div>
+        {trailingAction}
         {create && (
           <div className={styles.createActions}>
             <button type="button" className={styles.createButton} onClick={create.onClick}>

@@ -165,6 +165,8 @@ For named regions, the editor rejects missing times during a spring transition
 and preserves the saved occurrence of an ambiguous time in autumn.
 For a zone abbreviation, the editor uses the offset returned by the Agent.
 
+The header shows the saved task name above **Settings** and **Run history**.
+Settings opens by default. Append `?tab=history` to the task URL to open its run history directly.
 Switching between **Settings** and **Run history** keeps unsaved edits.
 **Run saved task** uses the saved instructions and requires an enabled task.
 You can cancel a queued or running execution. Expand a run to inspect its

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Badge } from "@tasq/ui/badge";
+import { Header } from "@tasq/ui/header";
 import { Button } from "@tasq/ui/button";
 import { taskLabels } from "../../lib/taskLabels";
 import type { Language } from "../../lib/labels";
@@ -13,7 +13,13 @@ import { TaskEditor, type Destination } from "./components/task-editor";
 import { TaskRuns } from "./components/task-runs";
 import styles from "./TaskPage.module.css";
 
+function TaskTabLink(props: ComponentProps<typeof Link>) {
+  const { state } = useLocation();
+  return <Link {...props} state={state} />;
+}
+
 type Props = {
+  header: Pick<ComponentProps<typeof Header>, "title" | "viewsLabel" | "breadcrumb" | "utilities">;
   project: number;
   destinations: Destination[];
   id?: number;
@@ -21,7 +27,7 @@ type Props = {
   onChange: () => void;
 };
 
-export function TaskPage({ project, destinations, id, language, onChange }: Props) {
+export function TaskPage({ header, project, destinations, id, language, onChange }: Props) {
   const text = taskLabels[language];
   const navigate = useNavigate();
   const mounted = useRef(true);
@@ -29,11 +35,11 @@ export function TaskPage({ project, destinations, id, language, onChange }: Prop
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  const { state } = useLocation();
-  const search = state?.listSearch;
-  const back = search === "" || search?.startsWith("?") ? "/" + search : "/?project=" + project;
-  const [history, setHistory] = useState(false);
+  const { state, pathname, search } = useLocation();
+  const listSearch = state?.listSearch;
+  const back = listSearch === "" || listSearch?.startsWith("?") ? "/" + listSearch : "/?project=" + project;
   const [source, setSource] = useState<Task>();
+  const history = !!id && !source && new URLSearchParams(search).get("tab") === "history";
   const [task, setTask] = useState<Task>();
   const [runs, setRuns] = useState<Run[]>();
   const [attempt, setAttempt] = useState(0);
@@ -119,39 +125,40 @@ export function TaskPage({ project, destinations, id, language, onChange }: Prop
   }
 
   const locked = pending || !!loadError;
-  return <section className={styles.page}>
-    <div className={styles.context}>
-      <Link to={back}>{text.title}</Link>
-      {id && <Badge variant="project" className={styles.project}>
-        {destinations.find(item => item.id === project)?.label ?? `#${project}`}
-      </Badge>}
-    </div>
-    {(!id || source) && <CreateTasks project={project} source={source} destinations={destinations}
-      text={text} onChange={onChange} onBack={() => setSource(undefined)} />}
-    {!source && loadError && <div role="alert">{text[loadError]} <Button onClick={refresh}>{text.retry}</Button></div>}
-    {id && !task && !loadError && <p role="status">{text.loading}</p>}
-    {task && !source && <div className={styles.actions}>
-      <div role="tablist" aria-label={task.name}>
-        <Button role="tab" aria-selected={!history} variant={history ? "secondary" : "primary"}
-          onClick={() => setHistory(false)}>{text.settings}</Button>
-        <Button role="tab" aria-selected={history} variant={history ? "primary" : "secondary"}
-          onClick={() => setHistory(true)}>{text.history}</Button>
-      </div>
-      {!history && <Button variant="secondary" disabled={locked} onClick={() => setSource(task)}>{text.copy}</Button>}
-    </div>}
-    {!source && message && message !== "resetDone" &&
-      <p role={message === "saved" ? "status" : "alert"}>{text[message]}</p>}
-    {task && <div hidden={history || !!source} role="tabpanel" aria-label={text.settings}
-      onChangeCapture={() => { setDraftBase(draftBase ?? settings); setMessage(undefined); }}>
-      {conflict && <div role="alert">{text.conflict}
-        <Button variant="secondary" onClick={() => setDraftBase(undefined)}>{text.discard}</Button>
+  const tabs = task && !source ? [
+    { label: text.settings, href: pathname, active: !history },
+    { label: text.history, href: pathname + "?tab=history", active: history },
+  ] : [];
+
+  return <>
+    <Header
+      {...header}
+      Link={TaskTabLink}
+      title={task?.name ?? header.title}
+      tabs={tabs}
+      trailingAction={task && !source && !history && (
+        <Button variant="secondary" disabled={locked} onClick={() => setSource(task)}>{text.copy}</Button>
+      )}
+    />
+    <section className={styles.page}>
+      {(!id || source) && <CreateTasks project={project} source={source} destinations={destinations}
+        text={text} onChange={onChange} onBack={() => setSource(undefined)} />}
+      {!source && loadError && <div role="alert">{text[loadError]} <Button onClick={refresh}>{text.retry}</Button></div>}
+      {id && !task && !loadError && <p role="status">{text.loading}</p>}
+      {!source && message && message !== "resetDone" &&
+        <p role={message === "saved" ? "status" : "alert"}>{text[message]}</p>}
+      {task && <div hidden={history || !!source} role="region" aria-label={text.settings}
+        onChangeCapture={() => { setDraftBase(draftBase ?? settings); setMessage(undefined); }}>
+        {conflict && <div role="alert">{text.conflict}
+          <Button variant="secondary" onClick={() => setDraftBase(undefined)}>{text.discard}</Button>
+        </div>}
+        <TaskEditor project={project} key={draftBase ?? settings} task={task} text={text} locked={locked || conflict}
+          onSave={change} onDelete={() => change("delete")} />
       </div>}
-      <TaskEditor project={project} key={draftBase ?? settings} task={task} text={text} locked={locked || conflict}
-        onSave={change} onDelete={() => change("delete")} />
-    </div>}
-    {history && task && <div role="tabpanel" aria-label={text.history}>
-      <TaskRuns task={task} text={text} runs={runs} loading={loading} failed={historyError}
-        locked={locked || loading} resetDone={message === "resetDone"} onAction={change} refresh={refresh} />
-    </div>}
-  </section>;
+      {history && task && (
+        <TaskRuns task={task} text={text} runs={runs} loading={loading} failed={historyError}
+          locked={locked || loading} resetDone={message === "resetDone"} onAction={change} refresh={refresh} />
+      )}
+    </section>
+  </>;
 }

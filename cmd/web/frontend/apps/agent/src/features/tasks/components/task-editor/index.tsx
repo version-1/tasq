@@ -42,7 +42,7 @@ export function TaskEditor({ project, task, destinations, text, locked, onSave, 
   }
 
   return <form onSubmit={submit} className={styles.editor}>
-    <h2>{copying ? text.copy : task?.name ?? text.create}</h2>
+    {copying && <h2>{text.copy}</h2>}
     {editing && <div>{text[task.state]} · {text.next} <ServiceTime project={project} instant={task.scheduled_at} zone={zone} /></div>}
     {copying && <div>{text.copyHint}</div>}
     <fieldset disabled={locked}>
