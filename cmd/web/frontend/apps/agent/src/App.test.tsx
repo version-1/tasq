@@ -275,6 +275,32 @@ it.each([
   expect(screen.queryByText(/Retry visible/)).toBeNull();
 });
 
+it("retries only the visible failure when a search keeps a success and hides another failure", async () => {
+  const { errors, reads, writes, rows } = serveUpdates();
+  rows[1].enabled = true;
+  errors.set(12, 409);
+  errors.set(13, 503);
+  openPage("/");
+  await userEvent.click(await selectAll());
+  await userEvent.click(action("Disable"));
+  expect(await screen.findByText("Succeeded 1 · Failed 2")).toBeVisible();
+
+  await userEvent.type(screen.getByRole("searchbox"), "Report");
+  expect(screen.getByLabelText("Enabled alpha / Report #11")).not.toBeChecked();
+  expect(screen.getByLabelText("Enabled beta / Report #12")).toBeChecked();
+  expect(screen.queryByLabelText("Enabled alpha / Audit #13")).toBeNull();
+
+  errors.clear();
+  const readsBeforeRetry = reads.length;
+  const writesBeforeRetry = writes.length;
+  await userEvent.click(action("Retry visible failures (1)"));
+  expect(await screen.findByText("Succeeded 2 · Failed 1")).toBeVisible();
+  expect(screen.getByLabelText("Enabled beta / Report #12")).not.toBeChecked();
+  expect(reads.slice(readsBeforeRetry)).toEqual([12]);
+  expect(writes.slice(writesBeforeRetry).map(item => item.id)).toEqual([12]);
+  expect(writes.map(item => item.id).sort()).toEqual([11, 12, 12, 13]);
+});
+
 it("retains all failures through a failed refetch and retries only visible rows", async () => {
   const { errors, reads, state } = serveUpdates();
   errors.set(11, 400);
