@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { taskLabels } from "./lib/taskLabels";
@@ -65,7 +65,7 @@ function open(route = path) {
 }
 const button = (name: string) => screen.getByRole("button", { name });
 async function history() {
-  await userEvent.click(await screen.findByRole("tab", { name: "Run history" }));
+  await userEvent.click(await screen.findByRole("link", { name: "Run history" }));
   await screen.findByText(/#55/);
 }
 
@@ -73,7 +73,7 @@ it.each([{ project_id: 2 }, { id: 22 }])("rejects a mismatched detail response %
   task = { ...initial, ...mismatch };
   open();
   expect(await screen.findByRole("alert")).toBeVisible();
-  expect(screen.queryByRole("tab")).toBeNull();
+  expect(screen.queryByRole("link", { name: "Run history" })).toBeNull();
   expect(screen.queryByRole("textbox")).toBeNull();
 });
 
@@ -93,7 +93,7 @@ it.each([false, true])("creates one task with enabled=%s and displays its saved 
   await userEvent.type(screen.getByLabelText("Name"), " Weekly ");
   await userEvent.type(screen.getByLabelText("Instructions"), "Summarize");
   await userEvent.click(button("Save"));
-  expect(await screen.findByRole("tab", { name: "Settings" })).toHaveAttribute("aria-selected", "true");
+  expect(await screen.findByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByLabelText("Name")).toHaveValue("Weekly");
   expect(task.enabled).toBe(enabled);
   expect(request.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(1);
@@ -174,6 +174,43 @@ it("keeps a failed Cron preview after a late success and saves only the correcte
   expect(JSON.parse(String(writes()[0][1].body))).toMatchObject({ repeat: true, cron_formula: corrected });
 });
 
+it("opens history directly and preserves the filtered project URL across header links", async () => {
+  const listSearch = "?project=1&q=rep&state=idle";
+  render(
+    <MemoryRouter initialEntries={[{ pathname: path, search: "?tab=history", state: { listSearch } }]}>
+      <App />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByRole("heading", { level: 1, name: "Report" })).toBeVisible();
+  const historyLink = screen.getByRole("link", { name: "Run history" });
+  expect(historyLink).toHaveAttribute("aria-current", "page");
+  expect(historyLink).toHaveAttribute("href", path + "?tab=history");
+  expect(await screen.findByText(/#55/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Copy task" })).toBeNull();
+  await userEvent.click(screen.getByRole("link", { name: "Settings" }));
+  expect(button("Copy task")).toBeVisible();
+  const breadcrumb = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
+  expect(breadcrumb.getByRole("link", { name: "Alpha" })).toHaveAttribute("href", "/" + listSearch);
+});
+
+it("leaves the copy form when browser navigation returns to history", async () => {
+  function Navigation() {
+    const navigate = useNavigate();
+    return <>
+      <button onClick={() => navigate(-1)}>Back</button>
+      <button onClick={() => navigate(1)}>Forward</button>
+    </>;
+  }
+  render(<MemoryRouter initialEntries={[path + "?tab=history", path]}><Navigation /><App /></MemoryRouter>);
+  await userEvent.click(await screen.findByRole("button", { name: "Copy task" }));
+  expect(button("Back to original task")).toBeVisible();
+  await userEvent.click(button("Back"));
+  expect(await screen.findByText(/#55/)).toBeVisible();
+  await userEvent.click(button("Forward"));
+  expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
+  expect(button("Copy task")).toBeVisible();
+});
+
 it("keeps the draft across tabs and runs only the saved task", async () => {
   open();
   await userEvent.type(await screen.findByLabelText("Instructions"), " draft");
@@ -181,7 +218,7 @@ it("keeps the draft across tabs and runs only the saved task", async () => {
   await userEvent.click(button("Run saved task"));
   expect(request).toHaveBeenCalledWith(url + "/runs", expect.objectContaining({ method: "POST" }));
   expect(request.mock.calls.find(([, options]) => options.method === "POST")?.[1].body).toBeUndefined();
-  await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+  await userEvent.click(screen.getByRole("link", { name: "Settings" }));
   expect(screen.getByLabelText("Instructions")).toHaveValue("Saved instructions draft");
   await userEvent.click(button("Save"));
   expect(await screen.findByText("Saved.")).toBeVisible();
@@ -244,7 +281,7 @@ it("displays a conflict without losing edits", async () => {
 
 it("recovers from a failed history request", async () => {
   open();
-  const tab = await screen.findByRole("tab", { name: "Run history" });
+  const tab = await screen.findByRole("link", { name: "Run history" });
   request.mockResolvedValueOnce(Response.json(task)).mockRejectedValueOnce(new Error("offline"));
   await userEvent.click(tab);
   expect(await screen.findByRole("alert")).toHaveTextContent("Could not load run history");
@@ -259,7 +296,7 @@ it.each([false, true])("handles changed schedules with dirty=%s and updates the 
   if (dirty) await userEvent.type(name, " draft");
   task = { ...initial, repeat: true, cron_formula: "0 9 * * 1" };
   await history();
-  await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+  await userEvent.click(screen.getByRole("link", { name: "Settings" }));
   if (dirty) {
     expect(button("Save")).toBeDisabled();
     expect(screen.getByLabelText("Name")).toHaveValue("Report draft");
@@ -268,7 +305,7 @@ it.each([false, true])("handles changed schedules with dirty=%s and updates the 
   expect(screen.getByLabelText("Frequency")).toHaveValue("weekly");
   expect(screen.getByLabelText("Weekday")).toHaveValue("1");
   expect(screen.getByLabelText("Time")).toHaveValue("09:00");
-  await userEvent.click(screen.getByRole("link", { name: "Agent tasks" }));
+  await userEvent.click(within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole("link", { name: "Alpha" }));
   await screen.findByRole("searchbox");
   expect(request.mock.calls.filter(([endpoint]) => endpoint === "/api/v1/tasks")).toHaveLength(2);
 });
@@ -288,7 +325,7 @@ it("prevents another run while the updated task is loading", async () => {
 
 it("rejects history returned for a different task", async () => {
   open();
-  const tab = await screen.findByRole("tab", { name: "Run history" });
+  const tab = await screen.findByRole("link", { name: "Run history" });
   request.mockResolvedValueOnce(Response.json(task))
     .mockResolvedValueOnce(Response.json([{ ...rows[0], task_id: 12 }]));
   await userEvent.click(tab);

@@ -62,6 +62,28 @@ export function App() {
     document.title = `${title} · Tasq Agent`;
   }, [language, title]);
 
+  const showTaskPage = detail && current && (creating || validTask) && !operations.pending;
+  const header = {
+    title,
+    viewsLabel: text.navigation,
+    breadcrumb: <Breadcrumb Link={Link} label={text.path} items={items} />,
+    utilities: (
+      <select
+        className={styles.language}
+        aria-label={text.language}
+        value={language}
+        onChange={(event) => {
+          const next = event.target.value === "ja" ? "ja" : "en";
+          localStorage.setItem("tasq.language", next);
+          setLanguage(next);
+        }}
+      >
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+      </select>
+    ),
+  };
+
   return (
     <div className={styles.frame}>
       <Sidebar
@@ -90,28 +112,7 @@ export function App() {
         onDarkModeChange={setIsDark}
       />
       <main>
-        <Header
-          Link={Link}
-          breadcrumb={<Breadcrumb Link={Link} label={text.path} items={items} />}
-          title={title}
-          tabs={[]}
-          viewsLabel={text.navigation}
-          utilities={
-            <select
-              className={styles.language}
-              aria-label={text.language}
-              value={language}
-              onChange={(event) => {
-                const next = event.target.value === "ja" ? "ja" : "en";
-                localStorage.setItem("tasq.language", next);
-                setLanguage(next);
-              }}
-            >
-              <option value="en">English</option>
-              <option value="ja">日本語</option>
-            </select>
-          }
-        />
+        {!showTaskPage && <Header {...header} Link={Link} tabs={[]} />}
         {
           result === "loading" ? <p className={styles.message} role="status">{text.loading}</p> :
           result === "error" ? <div className={styles.message} role="alert">
@@ -119,8 +120,8 @@ export function App() {
             <Button variant="secondary" onClick={retry}>{text.retry}</Button>
           </div> :
           detail && operations.pending ? <p className={styles.message} role="status">{text.updating}</p> :
-          detail ? current && (creating || validTask)
-            ? <TaskPage key={location.pathname} language={language} project={current.id}
+          detail ? showTaskPage
+            ? <TaskPage header={header} key={location.pathname} language={language} project={current.id}
                 destinations={projects.map(item => ({ id: item.id, label: projectLabel(item) }))}
                 id={creating ? undefined : taskId} onChange={invalidate} />
             : <p className={styles.message} role="alert">{taskLabels[language].missing}</p> :

@@ -36,10 +36,12 @@
 }
 
 .titleGroup {
+  min-width: 0;
   gap: var(--space-4);
 }
 
 .titleGroup h1 {
+  overflow-wrap: anywhere;
   color: var(--primary-black);
   letter-spacing: -0.04em;
   font-size: 30px;
