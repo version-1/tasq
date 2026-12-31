@@ -1,0 +1,5 @@
+.logo {
+  color: var(--primary-black);
+  font: 800 34px/1 Arial, Helvetica, sans-serif;
+  letter-spacing: normal;
+}

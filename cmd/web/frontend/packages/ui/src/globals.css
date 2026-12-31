@@ -83,7 +83,8 @@
   --filter-chip-bg: #F3F3F3;
   --filter-chip-border: #EEEEEE;
   --backdrop: rgb(20 20 20 / 36%);
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: "Avenir Next", "Avenir", var(--font-sans);
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   --space-0: 0;
   --space-1: 4px;
@@ -232,9 +233,17 @@ body {
   font-family: var(--font-sans);
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.025em;
+}
+
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 

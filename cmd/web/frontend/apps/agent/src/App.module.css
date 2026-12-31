@@ -39,6 +39,11 @@
     height: auto;
     max-height: 100dvh;
   }
+
+  /* Agent has no page padding for the shared header to offset. */
+  .frame > main > header {
+    margin: 0;
+  }
 }
 
 .create {

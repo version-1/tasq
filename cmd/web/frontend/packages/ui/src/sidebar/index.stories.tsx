@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StoryLink } from "../stories/link";
+import { TasqLogo } from "../tasq-logo";
 import { Sidebar } from "./index";
 
 const meta = {
@@ -7,7 +8,7 @@ const meta = {
   component: Sidebar,
   args: {
     Link: StoryLink,
-    brand: "tasq",
+    brand: <TasqLogo />,
     home: { href: "#home", label: "Home" },
     navigationLabel: "Navigation",
     navigation: [{ label: "Home", href: "#home", active: true }],

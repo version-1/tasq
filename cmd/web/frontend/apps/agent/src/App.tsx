@@ -10,6 +10,7 @@ import type { Project } from "./lib/generated/agent";
 import { TaskList } from "./features/tasks/components/task-list";
 import { Breadcrumb } from "@tasq/ui/breadcrumb";
 import { Header } from "@tasq/ui/header";
+import { TasqLogo } from "@tasq/ui/tasq-logo";
 import { Sidebar } from "@tasq/ui/sidebar";
 import { useTheme } from "@tasq/ui/use-theme";
 import styles from "./App.module.css";
@@ -65,7 +66,7 @@ export function App() {
     <div className={styles.frame}>
       <Sidebar
         Link={Link}
-        brand="Tasq Agent"
+        brand={<><TasqLogo /> Agent</>}
         home={{ label: "Tasq Agent", href: "/" }}
         navigationLabel={text.navigation}
         navigation={[

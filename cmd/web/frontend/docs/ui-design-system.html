@@ -78,7 +78,8 @@
         --toast-success-icon: #15803d;
         --filter-chip-bg: #f3f3f3;
         --filter-chip-border: #eeeeee;
-        --font-sans: Arial, Helvetica, sans-serif;
+        --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-heading: "Avenir Next", "Avenir", var(--font-sans);
         --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
         --space-0: 0;
         --space-1: 4px;
@@ -127,8 +128,6 @@
       }
 
       body {
-        --guide-text: system-ui, -apple-system, "Segoe UI", sans-serif;
-        --guide-heading: "Avenir Next", "Avenir", var(--guide-text);
         margin: 0;
         --lilac: #e9e2fc;
         --mint: #d8f3eb;
@@ -137,7 +136,7 @@
         --ink: #453b65;
         background: var(--surface-wash);
         color: var(--text);
-        font-family: var(--guide-text);
+        font-family: var(--font-sans);
         font-optical-sizing: auto;
       }
 
@@ -166,11 +165,10 @@
         top: 0;
       }
 
-      .brand,
       h1,
       h2,
       h3 {
-        font-family: var(--guide-heading);
+        font-family: var(--font-heading);
         font-weight: 700;
         letter-spacing: -0.025em;
       }
@@ -179,7 +177,7 @@
         color: var(--primary-black);
         font-size: 34px;
         font-weight: 800;
-        letter-spacing: -0.05em;
+        font-family: Arial, Helvetica, sans-serif;
         line-height: 1;
         margin: 0 0 var(--space-2);
       }
@@ -299,7 +297,7 @@
         border-radius: var(--radius-sm);
         background: var(--surface);
         color: var(--ink);
-        font: 600 13px var(--guide-text);
+        font: 600 13px var(--font-sans);
         cursor: pointer;
       }
 
@@ -320,9 +318,8 @@
       }
 
       .nav a[aria-current] {
-        color: var(--ink);
-        background: var(--lilac);
-        font-weight: 700;
+        color: var(--primary-black);
+        background: var(--surface-hover);
       }
 
       .section {
@@ -1262,7 +1259,7 @@
         ["color", "--bg", "#FFFFFF", "Default page background"],
         ["color", "--surface", "#FFFFFF", "Panel, card, modal, dropdown background"],
         ["color", "--surface-wash", "#FBFBFB", "App shell and low-contrast page wash"],
-        ["color", "--surface-hover", "#F0F0F0", "Sidebar active and hover row surface"],
+        ["color", "--surface-hover", "#F0F0F0", "Active sidebar row"],
         ["color", "--surface-row-hover", "#FAFAFA", "Table row hover surface"],
         ["color", "--border", "#E5E5E5", "Default borders"],
         ["color", "--text", "#0A0A0A", "Default foreground text"],
@@ -1306,7 +1303,8 @@
         ["z-index", "--z-popover", "20", "Filter popover layer"],
         ["z-index", "--z-dialog", "30", "Dialog layer"],
         ["z-index", "--z-toast", "1000", "Toast stack layer"],
-        ["font", "--font-sans", "Arial, Helvetica, sans-serif", "Base UI font stack"],
+        ["font", "--font-sans", "system-ui, -apple-system, Segoe UI, sans-serif", "Base UI font stack"],
+        ["font", "--font-heading", "Avenir Next, Avenir, var(--font-sans)", "Page and section headings"],
         ["font", "--font-mono", "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas", "IDs and code-like values"]
       ];
 
