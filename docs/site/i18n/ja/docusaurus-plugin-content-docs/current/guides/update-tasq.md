@@ -52,4 +52,4 @@ tq update --tag <tag>
 tq version
 ```
 
-コマンドの全体的な書式は、[CLI リファレンス](../reference/cli-reference.md#runtime-commands)を参照してください。
+コマンドの全体的な書式は、[CLI リファレンス](../reference/cli/update.md)を参照してください。
