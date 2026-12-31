@@ -7,11 +7,9 @@ sidebar_position: 1
 
 # Overview
 
-[Agent](../guides/agent-tasks.md) runs one-time and recurring tasks across projects. You can manage schedules and review run history in the Agent UI. If you already use Tasq, [check the upgrade steps](../guides/update-tasq.md) before installing.
+Tasq is a local task manager for AI coding agents. Use Claude Code, Codex, or other agents to work on multiple issues in parallel. Track each issue from assignment to pull request on one Kanban board.
 
-Tasq is an AI coding-agent task manager for running multiple implementation tasks in parallel with Claude Code, Codex, and similar agents.
-
-It creates an isolated workspace for each task and supports the workflow from task registration, agent execution, state management, review, and integration.
+Already using Tasq? [Check the upgrade steps](../guides/update-tasq.md) before installing a new version.
 
 <video src="/tasq/video/tasq-intro-en.mp4" poster="/tasq/img/tasq-intro-en.png" controls playsInline preload="metadata" width="100%">
   <a href="/tasq/video/tasq-intro-en.mp4">Watch the Tasq introduction video.</a>
@@ -35,7 +33,7 @@ Tasq uses issues to coordinate parallel work from assignment through merge.
 - **Automate setup.** Tasq gives each task its own Git worktree. Configure the `after_create` hook to install dependencies when Tasq creates the worktree.
 - **Choose what to automate.** Agents can open PRs. For a blocked issue where an `ok` reply is appropriate, [Auto OK](../guides/recover-blocked-session.md) sends that reply to resume work. For a PR in review, [Auto Merge](../guides/web-ui-operations.md#auto-merge) asks the agent to merge once required checks and approvals pass.
 
-### Tasq architecture and the Agent service {#architecture}
+## Tasq architecture and the Agent service {#architecture}
 
 Use the `tq` CLI or Web UI to register issues and their dependencies. Orchestrator polls Issue Tracker with `GET /api/v1/queue` and runs eligible issues in separate Git worktrees.
 
@@ -45,30 +43,26 @@ Use the `tq` CLI or Web UI to register issues and their dependencies. Orchestrat
 
 ![Tasq architecture. On the left, Agent Service checks and updates issues through the tq CLI. On the right, Orchestrator polls Issue Tracker and dispatches eligible issues to separate worktrees.](/img/tasq-architecture-en.png)
 
-## What Tasq Provides
+## Use Cases {#use-cases}
 
-- Task management for implementation work.
-- Isolated Git worktrees for agent execution.
-- Parallel agent execution without sharing one mutable checkout.
-- Review workflow support from running work to reviewed output.
-- Recovery from blocked Codex runs, such as `requestApproval` waits, by using
-  `codex resume <session-id>` from the Codex CLI. See
-  [Recover a Blocked Session](../guides/recover-blocked-session.md).
-- A local issue tracker, `tq` CLI, Web UI, and orchestration boundary for run history and workspace metadata.
+| Use case | Example |
+| --- | --- |
+| Large features | Split a search feature into indexing, API, and UI issues. Run indexing and UI work in parallel, then start integration tests once all three are complete. |
+| Autonomous development | Ask an agent to open a PR. Enable Auto OK for routine pauses where an `ok` reply is enough. Use Auto Merge to merge the PR once required checks and approvals pass. |
+| Security checks | Schedule a weekly issue to check dependencies for known vulnerabilities. Ask the coding agent to report affected versions and open a PR for any necessary updates. |
+| Continuous refactoring | Schedule a monthly review of duplicate validation logic. Create a separate issue for each change so the team can review small PRs independently. |
+| Documentation maintenance | Before each release, compare CLI help with the installation guide. Ask the coding agent to correct outdated examples and verify the links. |
 
-## Goal
-
-Tasq is not only about faster code generation. It is about reducing the management cost introduced by parallel AI-agent work.
-
-It gives developers one workflow for task management, workspace isolation, and agent execution.
+For recurring maintenance, [schedule an Agent task](../guides/agent-tasks.md) to check for an open issue before creating a new one. Once the issue is `ready` and its dependencies are satisfied, Orchestrator starts a coding agent to do the work.
 
 ## Documentation Map
 
-| Documentation | Use it when |
+| I want to… | Guide |
 | --- | --- |
-| [Install](install.md) | You need to install the CLI and start the local services. |
-| [Agent Tutorial](agent-tutorial.md) | You want to take an agent-created plan through a Tasq issue and into a GitHub pull request. |
-| [Setup Guide](setup-guide.md) | You are preparing Codex and local command permissions for repeated agent work. |
-| [Concepts](concepts/overview.md) | You want to understand the architecture. |
-| [Guides](../guides/workflow-configuration.md) | You need help with common operations. |
-| [Reference](../reference/cli-reference.md) | You need command, API, configuration, or schema details. |
+| Install the CLI and start local services | [Install](install.md) |
+| Turn a plan into issues and open a GitHub PR | [Agent Tutorial](agent-tutorial.md) |
+| Set up permissions for Codex and local commands | [Setup Guide](setup-guide.md) |
+| Understand how Tasq works | [Concepts](concepts/overview.md) |
+| Customize a project's workflow | [Workflow Configuration](../guides/workflow-configuration.md) |
+| Schedule recurring maintenance | [Agent Tasks](../guides/agent-tasks.md) |
+| Look up a command | [CLI Reference](../reference/cli-reference.md) |
