@@ -16,8 +16,11 @@ App paths are relative to `apps/issue-tracker/`. Shared components live in `pack
 
 - Tokens: `packages/ui/src/globals.css` defines CSS custom properties and global
   element defaults.
-- Visual reference: `ui-design-system.html` provides a browser-friendly token
-  and component pattern overview for quick inspection.
+- Open [the visual reference](ui-design-system.html) to compare the board and
+  table in light and dark mode. Agents Board shows Tasq Agent’s All Tasks view
+  in both themes and a recording of the Running filter with sample tasks.
+  Keep the adjacent `screenshots/` folder with the HTML
+  file. The pastel frames belong to the guide only.
 - UI primitives: `packages/ui/src/<name>/index.module.css` owns the styles for
   each shared component.
 - Layout: `src/components/layout/` owns the app shell, header, sidebar,

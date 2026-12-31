@@ -127,10 +127,18 @@
       }
 
       body {
+        --guide-text: system-ui, -apple-system, "Segoe UI", sans-serif;
+        --guide-heading: "Avenir Next", "Avenir", var(--guide-text);
         margin: 0;
+        --lilac: #e9e2fc;
+        --mint: #d8f3eb;
+        --peach: #ffe4d6;
+        --sky: #dcecff;
+        --ink: #453b65;
         background: var(--surface-wash);
         color: var(--text);
-        font-family: var(--font-sans);
+        font-family: var(--guide-text);
+        font-optical-sizing: auto;
       }
 
       a {
@@ -144,7 +152,7 @@
 
       .shell {
         display: grid;
-        grid-template-columns: 292px minmax(0, 1fr);
+        grid-template-columns: 224px minmax(0, 1fr);
         min-height: 100vh;
       }
 
@@ -158,11 +166,20 @@
         top: 0;
       }
 
+      .brand,
+      h1,
+      h2,
+      h3 {
+        font-family: var(--guide-heading);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+      }
+
       .brand {
         color: var(--primary-black);
         font-size: 34px;
         font-weight: 800;
-        letter-spacing: 0;
+        letter-spacing: -0.05em;
         line-height: 1;
         margin: 0 0 var(--space-2);
       }
@@ -198,13 +215,16 @@
       }
 
       .main {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 1280px;
+        width: 100%;
+        margin: 0 auto;
         display: grid;
         gap: var(--space-8);
         min-width: 0;
         padding: var(--space-8);
       }
 
-      .hero,
       .section,
       .panel,
       .callout {
@@ -215,23 +235,111 @@
       }
 
       .hero {
-        display: grid;
-        gap: var(--space-6);
-        padding: var(--space-8);
+        min-width: 0;
+        color: var(--ink);
       }
 
-      .heroTop {
-        align-items: start;
-        display: grid;
-        gap: var(--space-6);
-        grid-template-columns: minmax(0, 1fr) 320px;
+      .hero h1 {
+        color: inherit;
+        font-size: clamp(30px, 4vw, 48px);
+        letter-spacing: -0.04em;
       }
+
+      .gallery {
+        margin: var(--space-5) 0 0;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        box-shadow: var(--shadow-card);
+      }
+
+      .stage {
+        background: var(--tint, var(--lilac));
+        padding: clamp(12px, 3vw, 40px);
+        display: grid;
+        place-items: center;
+      }
+
+      .stage > :not([hidden]) {
+        display: block;
+        width: min(100%, max(560px, 82vh));
+        aspect-ratio: 5 / 3;
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-dialog);
+        overflow: hidden;
+        background: var(--primary-black);
+      }
+
+      .stage img {
+        display: block;
+        width: 100%;
+        cursor: zoom-in;
+      }
+
+      .gallery figcaption {
+        padding: var(--space-4) var(--space-5);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .views {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--space-2);
+        padding: 0 var(--space-4) var(--space-4);
+      }
+
+      .views button {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--ink);
+        font: 600 13px var(--guide-text);
+        cursor: pointer;
+      }
+
+      .views img {
+        width: 38%;
+        border-radius: var(--radius-xs);
+        border: 1px solid var(--border);
+      }
+
+      .views button:hover,
+      .views button[aria-pressed="true"] {
+        background: var(--tint);
+        border-color: var(--ink);
+      }
+
+      .views button[aria-pressed="true"] {
+        box-shadow: inset 0 0 0 1px var(--ink);
+      }
+
+      .nav a[aria-current] {
+        color: var(--ink);
+        background: var(--lilac);
+        font-weight: 700;
+      }
+
+      .section {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        grid-template-columns: minmax(0, 1fr);
+        border-top: 5px solid var(--lilac);
+      }
+
+      .section:nth-of-type(3n+1) { border-top-color: var(--mint); }
+      .section:nth-of-type(3n+2) { border-top-color: var(--peach); }
 
       .eyebrow {
         color: var(--muted);
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 700;
-        letter-spacing: 0;
+        letter-spacing: 0.12em;
         margin: 0 0 var(--space-2);
         text-transform: uppercase;
       }
@@ -246,8 +354,7 @@
       h1 {
         color: var(--primary-black);
         font-size: 30px;
-        font-weight: 800;
-        line-height: 1.1;
+        line-height: 1.15;
         margin-bottom: var(--space-3);
       }
 
@@ -269,30 +376,6 @@
       .lede {
         font-size: 15px;
         max-width: 760px;
-      }
-
-      .quickFacts {
-        background: var(--surface-wash);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        display: grid;
-        gap: var(--space-3);
-        padding: var(--space-4);
-      }
-
-      .fact {
-        display: grid;
-        gap: var(--space-1);
-      }
-
-      .fact strong {
-        font-size: 13px;
-      }
-
-      .fact span {
-        color: var(--muted);
-        font-size: 12px;
-        line-height: 1.45;
       }
 
       .section {
@@ -329,10 +412,6 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
 
-      .grid.four {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-      }
-
       .panel {
         display: grid;
         gap: var(--space-3);
@@ -342,13 +421,6 @@
       .panel p {
         font-size: 13px;
         margin-bottom: 0;
-      }
-
-      .metric {
-        color: var(--primary-black);
-        font-size: 28px;
-        font-weight: 800;
-        line-height: 1;
       }
 
       .tokenToolbar {
@@ -369,6 +441,7 @@
       }
 
       .segmented {
+        flex-wrap: wrap;
         background: var(--surface-wash);
         border: 1px solid var(--border);
         border-radius: var(--radius-sm);
@@ -559,6 +632,7 @@
       }
 
       .previewShell {
+        font-family: var(--font-sans);
         background: var(--surface-wash);
         border: 1px solid var(--border);
         border-radius: var(--radius-md);
@@ -667,14 +741,22 @@
           position: static;
         }
 
-        .nav {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+        .sidebar {
+          padding: var(--space-4);
         }
 
-        .heroTop,
+        .brand { font-size: 24px; }
+        .docMeta { display: none; }
+
+        .nav {
+          display: flex;
+          overflow-x: auto;
+          white-space: nowrap;
+          padding-top: var(--space-1);
+        }
+
         .grid.two,
         .grid.three,
-        .grid.four,
         .tokenGrid {
           grid-template-columns: 1fr;
         }
@@ -682,7 +764,6 @@
 
       @media (max-width: 720px) {
         .main,
-        .hero,
         .section {
           padding: var(--space-4);
         }
@@ -695,21 +776,35 @@
           grid-template-columns: 1fr;
         }
 
-        .nav {
-          grid-template-columns: 1fr;
+        .views {
+          padding: 0 var(--space-2) var(--space-3);
+          gap: var(--space-1);
         }
+
+        .views button {
+          flex-direction: column;
+          font-size: 11px;
+          padding: var(--space-1);
+        }
+
+        .views img { width: 100%; }
+        .panel, .previewShell, .grid.two, .grid.three {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .spacingRow { grid-template-columns: 110px 1fr 50px; }
+        .spacingRow .tokenRole { grid-column: 1 / -1; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
       }
     </style>
   </head>
   <body>
     <div class="shell">
       <aside class="sidebar">
-        <p class="brand">Tasq</p>
-        <p class="docMeta">
-          Web frontend UI design system<br />
-          Scope: <span class="mono">cmd/web/frontend</span><br />
-          Updated: 2026-06-27
-        </p>
+        <p class="brand">tasq</p>
+        <p class="docMeta">Web UI · Design system</p>
         <nav class="nav" aria-label="Design system sections">
           <a href="#overview">Overview</a>
           <a href="#foundations">Foundations</a>
@@ -725,56 +820,44 @@
 
       <main class="main">
         <header class="hero" id="overview">
-          <div class="heroTop">
-            <div>
-              <p class="eyebrow">Single-file visual reference</p>
-              <h1>Tasq Web UI Design System</h1>
-              <p class="lede">
-                This page turns the Markdown design system into a browsable map
-                of tokens, component ownership, reusable primitives, feature
-                patterns, accessibility expectations, and review checks. The
-                implementation source of truth remains
-                <code>packages/ui/src/globals.css</code> and the component CSS Modules.
-              </p>
+          <p class="eyebrow">Tasq · Web UI</p>
+          <h1>Design System</h1>
+          <p class="lede">Compare Issue Tracker and Tasq Agent in light and dark mode. Select a screenshot to open it at full size.</p>
+          <figure class="gallery">
+            <div class="stage">
+              <a href="screenshots/issue-board.png" target="_blank" rel="noopener">
+                <img src="screenshots/issue-board.png" alt="Light board with issues grouped by workflow stage" />
+              </a>
+              <video hidden controls playsinline preload="none" aria-describedby="view-note"></video>
             </div>
-            <aside class="quickFacts" aria-label="Document facts">
-              <div class="fact">
-                <strong>Styling model</strong>
-                <span>CSS Modules only. No Tailwind, styled-components, or runtime CSS-in-JS.</span>
-              </div>
-              <div class="fact">
-                <strong>Token source</strong>
-                <span><code>packages/ui/src/globals.css</code> owns global tokens and element defaults.</span>
-              </div>
-              <div class="fact">
-                <strong>Placement rule</strong>
-                <span>Place by ownership first, then by reuse scope.</span>
-              </div>
-            </aside>
-          </div>
-
-          <div class="grid four" aria-label="Design system coverage">
-            <article class="panel">
-              <span class="metric">6</span>
-              <strong>Token families</strong>
-              <p>Color, spacing, radius, shadow, z-index, and font stacks.</p>
-            </article>
-            <article class="panel">
-              <span class="metric">3</span>
-              <strong>Ownership layers</strong>
-              <p>Route entries, shared components, and feature-aware UI.</p>
-            </article>
-            <article class="panel">
-              <span class="metric">8</span>
-              <strong>Primitive groups</strong>
-              <p>Button, badge, switch, table, pagination, menu, toast, markdown.</p>
-            </article>
-            <article class="panel">
-              <span class="metric">5</span>
-              <strong>Review gates</strong>
-              <p>Token use, ownership, responsive behavior, Storybook, accessibility.</p>
-            </article>
-          </div>
+            <figcaption id="view-note" aria-live="polite"></figcaption>
+            <div class="views" role="group" aria-label="Dashboard examples">
+              <button style="--tint: var(--lilac)" data-note="Columns group issues by workflow stage. Each card pairs its status with a priority.">
+                <img src="screenshots/issue-board.png" alt="" />Board
+              </button>
+              <button style="--tint: var(--mint)" data-note="Aligned columns make it easy to compare status, assignee and priority across projects.">
+                <img src="screenshots/issue-table.png" alt="" />Table
+              </button>
+              <button style="--tint: var(--sky)" data-note="Tasq Agent’s All Tasks view shows each task’s state, schedule, last result and next run across projects.">
+                <img src="screenshots/agents-board.png" alt="" />Agents Board
+              </button>
+              <button style="--tint: var(--peach)" data-video="screenshots/issue-views.mp4" data-note="Switch from Board to Table, enable dark mode and return to Board. Watch how the header and sidebar stay in place.">
+                <img src="screenshots/issue-board.png" alt="" />▶ Issue views
+              </button>
+              <button style="--tint: var(--sky)" data-note="In dark mode, labels and icons keep the workflow readable against dark card surfaces.">
+                <img src="screenshots/issue-board-dark.png" alt="" />Dark board
+              </button>
+              <button style="--tint: var(--lilac)" data-note="The dark table keeps the same column widths and filter positions as the light table.">
+                <img src="screenshots/issue-table-dark.png" alt="" />Dark table
+              </button>
+              <button style="--tint: var(--mint)" data-note="In dark mode, state labels and enabled switches distinguish running tasks from tasks scheduled for later.">
+                <img src="screenshots/agents-board-dark.png" alt="" />Dark Agents Board
+              </button>
+              <button style="--tint: var(--peach)" data-video="screenshots/agents-board.mp4" data-note="Filter All Tasks to show only running tasks, restore all states, then switch to dark mode.">
+                <img src="screenshots/agents-board.png" alt="" />▶ Agent filters
+              </button>
+            </div>
+          </figure>
         </header>
 
         <section class="section" id="foundations">
@@ -1128,6 +1211,50 @@
     </div>
 
     <script>
+      const stage = document.querySelector(".stage");
+      const fullSize = stage.querySelector("a");
+      const recording = stage.querySelector("video");
+      const views = document.querySelectorAll(".views button");
+
+      function showView(view) {
+        const isVideo = view.hasAttribute("data-video");
+        for (const button of views) {
+          button.setAttribute("aria-pressed", String(button === view));
+        }
+        stage.style.setProperty("--tint", view.style.getPropertyValue("--tint"));
+        document.querySelector(".gallery figcaption").textContent = view.dataset.note;
+        fullSize.hidden = isVideo;
+        recording.hidden = !isVideo;
+        if (isVideo) {
+          recording.poster = view.querySelector("img").src;
+          recording.src = view.dataset.video;
+          recording.setAttribute("aria-label", view.textContent.trim() + " (silent)");
+          recording.play().catch(error => {
+            if (error.name !== "AbortError" && !recording.hidden) recording.focus();
+          });
+        } else {
+          recording.pause();
+          fullSize.href = view.querySelector("img").src;
+          const preview = fullSize.querySelector("img");
+          preview.src = fullSize.href;
+          preview.alt = view.textContent.trim() + " — " + view.dataset.note;
+        }
+      }
+
+      views.forEach(view => view.addEventListener("click", () => showView(view)));
+      showView(views[0]);
+
+      const links = [...document.querySelectorAll(".nav a")];
+      function markSection() {
+        const current = links.findLast(link => document.querySelector(link.hash).getBoundingClientRect().top <= 80);
+        for (const link of links) {
+          if (link === (current || links[0])) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+      }
+      addEventListener("scroll", markSection, { passive: true });
+      markSection();
+
       const tokens = [
         ["color", "--bg", "#FFFFFF", "Default page background"],
         ["color", "--surface", "#FFFFFF", "Panel, card, modal, dropdown background"],
