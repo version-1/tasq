@@ -1246,7 +1246,10 @@
 
       const links = [...document.querySelectorAll(".nav a")];
       function markSection() {
-        const current = links.findLast(link => document.querySelector(link.hash).getBoundingClientRect().top <= 80);
+        const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+        const current = atBottom
+          ? links.at(-1)
+          : links.findLast(link => document.querySelector(link.hash).getBoundingClientRect().top <= 80);
         for (const link of links) {
           if (link === (current || links[0])) link.setAttribute("aria-current", "location");
           else link.removeAttribute("aria-current");
