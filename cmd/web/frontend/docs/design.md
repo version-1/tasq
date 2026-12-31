@@ -10,6 +10,16 @@ For visual tokens and component styling conventions, see
 [ui-design-system.md](ui-design-system.md). For a browser-friendly visual
 reference, open [ui-design-system.html](ui-design-system.html).
 
+## Workspaces
+
+Paths starting with `src/` and `index.html` below are relative to `apps/issue-tracker/`.
+Import themes, primitives, sidebar, header and breadcrumb views from
+`packages/ui/src/` through public paths such as `@tasq/ui/button`.
+Shared UI must not import apps or business APIs. The app supplies the link
+component, URLs, translated labels, search field and actions. Issue rows and
+sorting belong to the feature. Adapters in `src/components/ui/` handle
+attachment URLs and toast store subscriptions.
+
 ## Routing
 
 Routes are declared manually in `src/App.tsx` with `react-router-dom`.
@@ -26,6 +36,7 @@ Use path parameters for scoped resources and detail pages:
 - `/dashboard/stats` renders dashboard metrics and running agent summaries.
 - `/projects/:projectKey/issues` lists issues for one project.
 - `/projects/:projectKey/table` renders a paginated issue table for one project.
+- `/projects/:projectKey/dependencies` shows dependencies between issues in the selected project as one graph or by connected group.
 - `/projects/:projectKey` redirects to `/projects/:projectKey/issues`.
 - `/projects/:projectKey/settings` renders Managed Project settings.
 - `/projects/:projectKey/artifacts` lists project document artifacts in the Artifacts tab.
@@ -39,7 +50,7 @@ Use these ownership boundaries when adding or moving frontend code:
 ```text
 src/
   app/          route entry files only
-  components/   app-shell components and domain-independent UI primitives
+  components/   app shell and adapters for shared components
   features/     page-level and domain-aware feature components
   lib/          API clients, generated types, i18n, stores, and shared runtime helpers
   mocks/        MSW handlers and fixture data for local/mock execution
@@ -50,7 +61,7 @@ The dependency direction should stay simple:
 
 - `src/app` may import from `components`, `features`, and `lib`.
 - `src/features` may import from `components` and `lib`.
-- `src/components/ui` must stay domain-independent.
+- `packages/ui/src` must stay domain-independent.
 - `src/components/layout` may coordinate the app shell, navigation, modal slots,
   and layout-level context.
 
@@ -213,11 +224,11 @@ Keep feature state and rendering responsibilities separate:
 - feature-facing API adapters stay in the feature's `api/` and delegate to
   `src/lib/api`;
 - reusable display-only UI with no domain vocabulary stays in
-  `src/components/ui`;
+  `packages/ui/src`;
 - API clients, generated types, i18n, stores, and runtime helpers stay in
   `src/lib`.
 
-Do not promote a feature component into `src/components/ui` just because it is
+Do not promote a feature component into `packages/ui/src` just because it is
 used twice. Promote it only when concrete reuse exists outside the feature and
 the component can be expressed without product-domain props or behavior. If
 props become broad, boolean-heavy, or difficult for the caller to understand,
@@ -225,13 +236,13 @@ keep the component feature-owned and extract only the domain-free primitive.
 
 ## Shared UI Components
 
-Domain-independent UI primitives live under `src/components/ui/`.
+Domain-independent UI primitives live under `packages/ui/src/`.
 
 Use this directory for reusable UI that does not know about issue, project, or
 dashboard domain concepts. Examples include:
 
 ```text
-components/ui/
+packages/ui/src/
   badge/
   button/
   context-menu/
@@ -243,12 +254,12 @@ components/ui/
   toast/
 ```
 
-Shared Markdown rendering belongs in `components/ui/markdown/` because it is
+Shared Markdown rendering belongs in `packages/ui/src/markdown/` because it is
 used by multiple domains. Shared modal rendering belongs in
-`components/ui/modal/` because it provides a generic portal slot.
+`packages/ui/src/modal/` because it provides a generic portal slot.
 
 Do not place domain-specific labels, issue status transitions, project workflow
-tables, or page-specific layout in `components/ui`.
+tables, or page-specific layout in `packages/ui/src`.
 
 ## Layout Components
 
@@ -268,7 +279,7 @@ should not own feature-specific presentation.
 
 ### Theme ownership
 
-`src/components/layout/use-theme.ts` owns the runtime theme state for the
+`packages/ui/src/use-theme.ts` owns the runtime theme state for the
 layout sidebar switch and applies the resolved value through `html[data-theme]`.
 For the resolution order and the pre-mount/runtime synchronization contract, see
 [UI Design System](ui-design-system.md).
@@ -284,7 +295,7 @@ Every React component under `src/components/**/index.tsx` and
 
 Use Storybook titles that match ownership:
 
-- `UI/...` for `src/components/ui`.
+- `UI/...` for `packages/ui/src`.
 - `Layout/...` for `src/components/layout`.
 - `Features/<Feature>/...` for `src/features/<feature>`.
 

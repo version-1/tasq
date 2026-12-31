@@ -67,11 +67,12 @@ build-tq: ## Build tq for the host into ./bin/tq.
 
 .PHONY: build-tq-dev
 build-tq-dev: ## Build tq and service binaries with the dev profile.
-	cd cmd/web/frontend && npm ci && npm run build
+	cd cmd/web/frontend && npm ci && npm run build:apps
 	mkdir -p "$(HOME)/.tasq-dev/system/bin"
 	go build -ldflags "-X github.com/version-1/tasq/internal/buildinfo.commit=$(TQ_BUILD_COMMIT) -X github.com/version-1/tasq/internal/config.defaultHomeProfile=dev" -o ./tqdev ./cmd/tq
 	go build -o "$(HOME)/.tasq-dev/system/bin/issue-tracker" ./cmd/issue-tracker
 	go build -ldflags "-X github.com/version-1/tasq/internal/config.defaultHomeProfile=dev" -o "$(HOME)/.tasq-dev/system/bin/orchestrator" ./cmd/orchestrator
+	go build -ldflags "-X github.com/version-1/tasq/internal/config.defaultHomeProfile=dev" -o "$(HOME)/.tasq-dev/system/bin/agent" ./cmd/agent
 	go build -ldflags "-X github.com/version-1/tasq/internal/buildinfo.commit=$(TQ_BUILD_COMMIT)" -o "$(HOME)/.tasq-dev/system/bin/web" ./cmd/web
 
 .PHONY: deploy-tq-dev
@@ -81,6 +82,9 @@ deploy-tq-dev: ## Deploy tqdev from the develop worktree. Usage: make deploy-tq-
 	$(MAKE) build-tq-dev
 	mkdir -p "$(if $(strip $(ARGS)),$(ARGS),$(HOME)/.local/bin)"
 	mv ./tqdev "$(if $(strip $(ARGS)),$(ARGS),$(HOME)/.local/bin)/tqdev"
+	"$(if $(strip $(ARGS)),$(ARGS),$(HOME)/.local/bin)/tqdev" migrate
+	"$(if $(strip $(ARGS)),$(ARGS),$(HOME)/.local/bin)/tqdev" migrate orchestrator
+	"$(if $(strip $(ARGS)),$(ARGS),$(HOME)/.local/bin)/tqdev" migrate agent
 	"$(if $(strip $(ARGS)),$(ARGS),$(HOME)/.local/bin)/tqdev" service start
 
 .PHONY: dev-check
@@ -173,16 +177,16 @@ dev-open: dev-check ## Open the Web UI and OpenAPI UI in a browser.
 	fi
 
 .PHONY: dev-test
-dev-test: dev-check ## Run Go tests and Web UI typecheck in the dev container.
+dev-test: dev-check ## Run Go and Web UI tests and Web UI typecheck in the dev container.
 	$(COMPOSE_GIT_ENV) ISSUE_TRACKER_PORT=$(ISSUE_TRACKER_PORT) ORCHESTRATOR_PORT=$(ORCHESTRATOR_PORT) OPENAPI_PORT=$(OPENAPI_PORT) WEB_PORT=$(WEB_PORT) $(COMPOSE) up --build -d dev
 	$(MAKE) dc-ready
-	$(DEV_EXEC) sh -c 'cd cmd/web/frontend && npm install && npm run build && npm run typecheck && cd ../../.. && go test ./...'
+	$(DEV_EXEC) sh -c 'cd cmd/web/frontend && npm install && npm run build:apps && npm test && npm run typecheck && cd ../../.. && go test ./...'
 
 .PHONY: dev-build
 dev-build: dev-check ## Run Go tests and the Web UI production build in the dev container.
 	$(COMPOSE_GIT_ENV) ISSUE_TRACKER_PORT=$(ISSUE_TRACKER_PORT) ORCHESTRATOR_PORT=$(ORCHESTRATOR_PORT) OPENAPI_PORT=$(OPENAPI_PORT) WEB_PORT=$(WEB_PORT) $(COMPOSE) up --build -d dev
 	$(MAKE) dc-ready
-	$(DEV_EXEC) sh -c 'cd cmd/web/frontend && npm install && npm run build && cd ../../.. && go test ./...'
+	$(DEV_EXEC) sh -c 'cd cmd/web/frontend && npm install && npm run build:apps && cd ../../.. && go test ./...'
 
 .PHONY: dev-codex-login
 dev-codex-login: dev-check ## Log in to Codex inside the dev container with device auth.
@@ -230,18 +234,19 @@ dc-exec: dev-check ## Run CMD in the running dev container. Example: make dc-exe
 	$(DEV_EXEC) sh -c '$(CMD)'
 
 .PHONY: run-all
-run-all: dev-check ## Start issue-tracker, orchestrator, and Web inside the running dev container.
+run-all: dev-check ## Start issue-tracker, orchestrator, agent, and Web inside the running dev container.
 	$(MAKE) run-stop
 	$(MAKE) run-migrate
 	$(DEV_EXEC) env AIR_VERSION="$(AIR_VERSION)" scripts/dev/run.sh issue-tracker
 	$(MAKE) run-ready-issue-tracker
-	$(DEV_EXEC) sh -c 'go run ./cmd/tq migrate orchestrator'
+	$(DEV_EXEC) /usr/local/bin/tqdev migrate orchestrator
 	$(DEV_EXEC) env AIR_VERSION="$(AIR_VERSION)" scripts/dev/run.sh orchestrator
+	$(MAKE) run-agent
 	$(MAKE) run-web
 
 .PHONY: run-migrate
 run-migrate: dev-check ## Apply local SQLite migrations inside the running dev container.
-	$(DEV_EXEC) sh -c 'go run ./cmd/tq migrate'
+	$(DEV_EXEC) /usr/local/bin/tqdev migrate
 
 .PHONY: run-ready-issue-tracker
 run-ready-issue-tracker: dev-check
@@ -269,6 +274,11 @@ run-is: run-issue-tracker ## Alias for run-issue-tracker.
 run-orchestrator: run-ensure-issue-tracker ## Start the orchestrator process inside the running dev container.
 	$(DEV_EXEC) env AIR_VERSION="$(AIR_VERSION)" scripts/dev/run.sh orchestrator
 run-or: run-orchestrator ## Alias for run-orchestrator.
+
+.PHONY: run-agent
+run-agent: run-ensure-issue-tracker ## Start the loopback Agent API and scheduler inside dev.
+	$(DEV_EXEC) /usr/local/bin/tqdev migrate agent
+	$(DEV_EXEC) env AIR_VERSION="$(AIR_VERSION)" scripts/dev/run.sh agent
 
 .PHONY: run-web run-w
 run-web: run-ensure-issue-tracker ## Start the Go Web process inside the running dev container.

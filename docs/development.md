@@ -17,7 +17,7 @@ After updating the dev container, rebuild it. Rebuild and redeploy existing Go
 binaries as well: changing the toolchain does not change binaries that have
 already been built.
 
-This starts the `dev` container and OpenAPI UI, then launches the issue-tracker, orchestrator, and Web UI inside the `dev` container. Docker Compose assigns host ports automatically, and the command prints the assigned URLs.
+This starts the `dev` container and OpenAPI UI, then launches the issue-tracker, orchestrator, agent, and Web UI inside the `dev` container. Docker Compose assigns host ports automatically, and the command prints the assigned URLs.
 
 Show the URLs again:
 
@@ -110,15 +110,16 @@ Use `generate:api` for frontend API client generation.
 
 Generated Web UI API clients cover these services:
 
-- Issue Tracker: `docs/openapi/issue-tracker.yml` to `cmd/web/frontend/src/lib/generated/issue-tracker.ts`.
-- Orchestrator: `docs/openapi/orchestrator.yml` to `cmd/web/frontend/src/lib/generated/orchestrator.ts`.
+- Issue Tracker: `docs/openapi/issue-tracker.yml` to `cmd/web/frontend/apps/issue-tracker/src/lib/generated/issue-tracker.ts`.
+- Orchestrator: `docs/openapi/orchestrator.yml` to `cmd/web/frontend/apps/issue-tracker/src/lib/generated/orchestrator.ts`.
+- Agent: `docs/openapi/agent.yml` to `cmd/web/frontend/apps/agent/src/lib/generated/agent.ts`.
 
 When changing an API contract, update these artifacts in the same change:
 
 1. The owning service OpenAPI document under `docs/openapi`.
-2. The generated Web UI API clients by running `npm run generate:api` from `cmd/web/frontend`.
+2. In `cmd/web/frontend`, run `npm run generate:api -w @tasq/agent` for Agent or `npm run generate:api` for Issue Tracker and Orchestrator.
 
-Also update MSW handlers and fixtures under `cmd/web/frontend/src/mocks` when the changed endpoint is used by standalone frontend development.
+Also update MSW handlers and fixtures under `cmd/web/frontend/apps/issue-tracker/src/mocks` when the changed endpoint is used by standalone frontend development.
 
 ## Documentation Updates
 
@@ -155,11 +156,27 @@ This section is the single index of repository documentation. Do not duplicate t
 
 - Runtime state and SQLite files are created under `.tasq/` in the repository and are ignored by git.
 - Compose stores Go module/build caches, `cmd/web/frontend/node_modules`, Codex login state, and GitHub CLI login state in named Docker volumes.
-- The orchestrator resolves each project's `WORKFLOW.md` for Symphony-oriented runtime settings and the per-issue agent prompt, with `$TQ_HOME/WORKFLOW.md` as the fallback.
-- The Web UI calls local backends through the Go server proxy paths `/tracker/*` and `/orchestrator/*`.
+- Managed projects use stored settings and repository instructions in `AGENTS.md`. Only legacy projects resolve `WORKFLOW.md`.
+- Compose binds Agent to container loopback at `127.0.0.1:8082`. Use the four-service setup below to test the dedicated UI.
 - Run `make dev-codex-login` once to authenticate Codex with device auth and persist credentials in the `codex-home` Docker volume.
 - Run `make dev-gh-login` once to authenticate GitHub CLI, configure Git to use `gh` as its HTTPS credential helper, and persist credentials in the `gh-config` Docker volume. Use an HTTPS Git remote for pushes from the dev container.
 - Use `make dev-codex-status` and `make dev-gh-status` to confirm the dev container is authenticated before running agent workflows that need Codex or GitHub access.
+
+## Agent integration test
+
+Use Python 3.10+, Git, Node.js and a `tqdev` launcher supporting both UI origins on PATH.
+Run from the repository root. The optional second directory supplies the four pre-upgrade binaries. Use a build that accepts both Web’s `-agent-url` and Agent’s `-web-url` (for example, `3e75761`). Omit it to seed data with the current build.
+
+```sh
+(cd cmd/web/frontend && npm ci && npm run build:apps)
+mkdir -p .tmp/bin
+go build -o .tmp/bin/ ./cmd/web ./cmd/agent ./cmd/issue-tracker ./cmd/orchestrator
+python3 scripts/agent-smoke.py .tmp/bin ~/.tasq-dev/system/bin
+```
+
+The test uses Git and Codex stubs in an isolated home under `.tmp` and forces fallback ports.
+It restarts on the same databases and checks task and run IDs, peer origins, CLI updates, Issue operations during Agent downtime and run recovery.
+The Agent UI runs in jsdom against the live service for multi-project creation, copying and retry after one injected rejection.
 
 ## tq CLI
 

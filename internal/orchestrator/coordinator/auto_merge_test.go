@@ -2,6 +2,7 @@ package coordinator
 
 import (
 	"context"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -25,7 +26,8 @@ func TestAutoMergeLifecycle(t *testing.T) {
 	for _, outcome := range []string{"pending", "queued", "cancel-restart", "preparing", "sending", "done", "timeout", "stop", "unknown", "changed", "restart", "lost-reply"} {
 		t.Run(outcome, func(t *testing.T) {
 			ctx := context.Background()
-			store := openTestStore(t)
+			path := filepath.Join(t.TempDir(), "orchestrator.sqlite")
+			store := openTestStoreAt(t, path)
 			const url = "https://github.com/org/repo/pull/42"
 			tracker := newFakeTracker([]entity.Issue{{ID: 42, Status: entity.StatusReview, Artifacts: []entity.Artifact{{Type: entity.ArtifactTypePullRequest, DataValue: url}}}})
 			started := make(chan struct{})
@@ -130,30 +132,31 @@ func TestAutoMergeLifecycle(t *testing.T) {
 				if err := p.RecoverAutoMerges(ctx); err != nil {
 					t.Fatal(err)
 				}
-			} else if outcome == "cancel-restart" {
-				// Simulate a restart after stop returns but before the queued
-				// worker has written its terminal status.
-				_, cancel := context.WithCancel(ctx)
-				d.claimed[r.RunID] = runClaim{cancel: cancel}
-				if state, err := p.AutoMerge(ctx, 42, "stop"); err != nil || state != "stopping" {
+			} else if outcome == "queued" || outcome == "cancel-restart" {
+				wantState, wantStatus := "idle", run.StatusCancelled
+				if outcome == "cancel-restart" {
+					// Hold the claim without a worker that could finish cancellation.
+					_, cancel := context.WithCancel(ctx)
+					defer cancel()
+					d.claimed[r.RunID] = runClaim{cancel: cancel}
+					wantState, wantStatus = "stopping", run.StatusQueued
+				}
+				if state, err := p.AutoMerge(ctx, 42, "stop"); err != nil || state != wantState {
 					t.Fatal(state, err)
 				}
-				d.release(r.RunID)
-				if err := d.Dispatch(ctx, []run.Run{r}); err != nil {
+				issue, err := tracker.Issue(ctx, 42)
+				if err != nil || issue.AutoMergeURL != "" || issue.Status != entity.StatusReview {
+					t.Fatalf("after stop: issue=%+v err=%v", issue, err)
+				}
+				saved, err := store.RunByRunID(ctx, r.RunID)
+				if err != nil || saved.Status != wantStatus {
+					t.Fatalf("before restart: run=%+v err=%v", saved, err)
+				}
+				if err := store.Close(); err != nil {
 					t.Fatal(err)
 				}
-				saved, err := store.RunByIssueID(ctx, 42)
-				if err != nil || saved.Status != run.StatusCancelled {
-					t.Fatal(saved, err)
-				}
-			} else if outcome == "queued" {
-				if state, err := p.AutoMerge(ctx, 42, "stop"); err != nil || state != "idle" {
-					t.Fatal(state, err)
-				}
-				active, err := store.ActiveRuns(ctx)
-				if err != nil || len(active) != 0 {
-					t.Fatal(active, err)
-				}
+				checkCancelledMergeRecovery(t, path, tracker, r)
+				return
 			} else if outcome == "restart" {
 				if _, err := store.UpdateRunStatus(ctx, r.RunID, run.StatusRunning, ""); err != nil {
 					t.Fatal(err)
@@ -199,5 +202,73 @@ func TestAutoMergeLifecycle(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func checkCancelledMergeRecovery(t *testing.T, path string, tracker *fakeTracker, old run.Run) {
+	t.Helper()
+	ctx := t.Context()
+	manager := newTestWorkspaceManager(t)
+	tracker.setProjectLocation(1, manager.RepoRoot())
+	var sent []string
+	agent := mergeRunner(func(ctx context.Context, task runner.Task) runner.Result {
+		if err := task.BeforeMerge(); err != nil {
+			return runner.Result{Status: run.StatusFailed, Error: err.Error()}
+		}
+		sent = append(sent, task.RunID)
+		if err := task.MergeDelivered(); err != nil {
+			t.Error(err)
+		}
+		done := entity.StatusDone
+		if _, err := tracker.UpdateIssue(ctx, old.IssueID, entity.UpdateIssueInput{Status: &done}); err != nil {
+			t.Error(err)
+		}
+		return runner.Result{Status: run.StatusSucceeded}
+	})
+	recoverAndPoll := func(restart int) (*Poller, *Dispatcher, *runstore.Store) {
+		t.Helper()
+		store := openTestStoreAt(t, path)
+		d := newTestDispatcherWithTracker(t, store, agent, tracker, 1)
+		t.Cleanup(func() { shutdownDispatcher(t, d) })
+		p := newTestPollerWithTracker(t, store, manager, tracker)
+		p.dispatcher = d
+		if err := p.RecoverAutoMerges(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if err := p.Poll(ctx); err != nil {
+			t.Fatal(err)
+		}
+		d.wg.Wait()
+		saved, err := store.RunByRunID(ctx, old.RunID)
+		if err != nil || saved.Status != run.StatusCancelled || len(sent) != 0 {
+			t.Fatalf("restart %d: run=%+v sent=%v err=%v", restart, saved, sent, err)
+		}
+		active, err := store.ActiveRuns(ctx)
+		if err != nil || len(active) != 0 {
+			t.Fatalf("restart %d: active=%v err=%v", restart, active, err)
+		}
+		if state, err := p.AutoMerge(ctx, old.IssueID, ""); err != nil || state != "idle" {
+			t.Fatalf("restart %d: state=%s err=%v", restart, state, err)
+		}
+		return p, d, store
+	}
+
+	_, _, first := recoverAndPoll(1)
+	if err := first.Close(); err != nil {
+		t.Fatal(err)
+	}
+	p, d, store := recoverAndPoll(2)
+	if state, err := p.AutoMerge(ctx, old.IssueID, "start"); err != nil || state != "pending" {
+		t.Fatal(state, err)
+	}
+	for range 2 {
+		if err := p.Poll(ctx); err != nil {
+			t.Fatal(err)
+		}
+		d.wg.Wait()
+	}
+	latest, err := store.RunByIssueID(ctx, old.IssueID)
+	if err != nil || latest.Status != run.StatusSucceeded || latest.RunID == old.RunID || len(sent) != 1 || sent[0] != latest.RunID {
+		t.Fatalf("new request: run=%+v sent=%v err=%v", latest, sent, err)
 	}
 }

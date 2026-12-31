@@ -37,7 +37,7 @@ ISSUE_TRACKER_PORT=8080 ORCHESTRATOR_PORT=8081 OPENAPI_PORT=8082 WEB_PORT=3000 m
 | Target | Purpose |
 |---|---|
 | `make build-tq` | Build the host `tq` binary at `./bin/tq` with the current short commit hash injected into `tq version`. |
-| `make dev-up` | Start the `dev` container and OpenAPI UI, start issue-tracker, orchestrator, and Web in the background, then print URLs. |
+| `make dev-up` | Start the `dev` container and OpenAPI UI, start issue-tracker, orchestrator, agent, and Web in the background, then print URLs. |
 | `make dev-restart` | Stop Compose services and run `dev-up` again. |
 | `make dev-down` | Stop Compose services. |
 | `make dev-reset-db CONFIRM=1` | Stop Compose, remove local SQLite files under `.tasq/system/data/`, and start the dev environment again. |
@@ -83,13 +83,14 @@ Use `run-*` targets for processes and commands that run inside an already-runnin
 
 | Target | Purpose |
 |---|---|
-| `make run-all` | Apply migrations, then start issue-tracker, orchestrator, and Web inside the running dev container. |
+| `make run-all` | Apply migrations, then start issue-tracker, orchestrator, agent, and Web inside the running dev container. |
 | `make run-migrate` | Apply local SQLite migrations inside the running dev container. |
 | `make run-stop` | Stop Air-managed service processes inside the dev container without stopping the container. |
 | `make run-issue-tracker` | Start only the issue-tracker process inside the running dev container. |
 | `make run-is` | Alias for `run-issue-tracker`. |
 | `make run-orchestrator` | Start issue-tracker, then start the orchestrator process. |
 | `make run-or` | Alias for `run-orchestrator`. |
+| `make run-agent` | Ensure the tracker is running, migrate the Agent database and start Agent on container loopback. |
 | `make run-web` | Start issue-tracker, then start the Web process. |
 | `make run-w` | Alias for `run-web`. |
 | `make run-tui` | Run the TUI interactively inside the dev container. |
@@ -97,7 +98,7 @@ Use `run-*` targets for processes and commands that run inside an already-runnin
 | `make run-ps` | Show dev processes running inside the dev container. |
 | `make run-logs` | Follow `$TQ_HOME/system/log/*.log`. |
 
-`run-orchestrator` and `run-web` ensure that issue-tracker is running, but they do not start each other. Use `run-all` when all three services are required.
+`run-orchestrator` and `run-web` ensure that issue-tracker is running, but they do not start each other. Use `run-all` when all four services are required.
 
 Useful examples:
 

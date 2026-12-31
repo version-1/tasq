@@ -40,6 +40,19 @@ builds:
     goarch:
       - amd64
       - arm64
+  - main: ./cmd/agent
+    binary: agent
+    id: agent
+    ldflags:
+      - -s -w -X github.com/version-1/tasq/internal/config.defaultHomeProfile={{.Env.TQ_BUILD_PROFILE}}
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
   - main: ./cmd/web
     binary: web
     id: web

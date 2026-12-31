@@ -32,6 +32,7 @@ const sidebars: SidebarsConfig = {
         'guides/recover-blocked-session',
         'guides/workflow-configuration',
         'guides/web-ui-operations',
+        'guides/agent-tasks',
         'guides/update-tasq',
       ],
     },

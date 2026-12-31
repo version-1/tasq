@@ -14,7 +14,7 @@ Tasq は、マシン単位の設定、実行状態、サービスログ、SQLite
 export TQ_HOME="$PWD/.tasq"
 ```
 
-開発用バイナリには、`dev` のような小文字のビルドプロファイルを埋め込めます。この場合、既定のホームは `~/.tasq-dev` になります。`TQ_HOME` を明示した場合は常にそちらが優先されます。`tq`、Issue Tracker、orchestrator、Web UI が同じ状態を検出できるよう、すべてのバイナリで同じプロファイルを使用してください。
+ビルドプロファイルが `dev` の場合、既定のホームは `~/.tasq-dev` です。`TQ_HOME` を明示すると常にそちらが優先されます。起動時に決定したホームが4サービスすべてに渡されます。開発版と正式版のホームは分けてください。
 
 ## Directory Layout
 
@@ -27,10 +27,12 @@ $TQ_HOME/
     ├── log/
     │   ├── issue-tracker.log
     │   ├── orchestrator.log
+    │   ├── agent.log
     │   └── web.log
     └── data/
         ├── issues.sqlite
         ├── orchestrator.sqlite
+        ├── agent.sqlite
         └── attachments/
 ```
 
@@ -48,7 +50,7 @@ max_concurrent_agents: 3
 | Field | Default | Description |
 | --- | ---: | --- |
 | `author` | `$USER` | `--author` と `TQ_AUTHOR` が未設定の場合の default comment author。 |
-| `max_concurrent_agents` | `10` | 旧形式の設定です。同時実行数は `tq project settings` で指定します。 |
+| `max_concurrent_agents` | `10` | 旧設定。現在は DB で管理します。 |
 
 ## state.json
 
@@ -68,6 +70,12 @@ running services は discovery metadata を `system/state.json` に書き込み�
     "db": "/Users/me/.tasq/system/data/orchestrator.sqlite",
     "started_at": "2026-06-01T10:00:01Z"
   },
+  "agent": {
+    "pid": 12348,
+    "addr": "127.0.0.1:37654",
+    "db": "/Users/me/.tasq/system/data/agent.sqlite",
+    "started_at": "2026-06-01T10:00:03Z"
+  },
   "web": {
     "pid": 12347,
     "addr": "127.0.0.1:37653",
@@ -83,4 +91,6 @@ running services は discovery metadata を `system/state.json` に書き込み�
 | Issue-tracker API URL | `--api-url`, `TQ_API_URL`, `state.json`, `http://localhost:37651` |
 | Web UI URL | `tq web` は `state.json` の `web` 項目から URL を取得します。Web UI が停止している場合、`tq web` はエラーで終了します。`tq service start` を手動で実行してから、もう一度 `tq web` を実行してください。 |
 | Comment author | `--author`, `TQ_AUTHOR`, `config.yaml author`, `$USER` |
-| オーケストレーターの同時実行数 | 全体とプロジェクトごとの上限が両方適用されます。 |
+| Orchestrator concurrency | DB の全体上限とプロジェクト上限 |
+
+Agent タスクの操作には `--agent-url` または `TQ_AGENT_URL` が必要です。[Agent タスク](../guides/agent-tasks.md)を参照してください。

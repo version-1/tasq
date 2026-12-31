@@ -1,0 +1,54 @@
+.issueRow {
+  background: var(--ledger-surface, var(--white));
+}
+
+.issueRow:hover {
+  background: var(--surface-row-hover);
+}
+
+.idCell {
+  color: var(--ledger-muted, var(--muted-foreground));
+  font-family: var(--font-mono);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.issueLink {
+  color: var(--ledger-ink, var(--foreground));
+  display: inline-block;
+  font-weight: 400;
+  max-inline-size: 360px;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.issueLink:hover {
+  text-decoration: underline;
+}
+
+.sortButton {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  display: inline-flex;
+  font: inherit;
+  gap: var(--space-1-5);
+  min-block-size: 0;
+  padding: var(--space-0);
+}
+
+.sortButton:hover {
+  color: var(--ledger-ink, var(--foreground));
+}
+
+.sortIcon {
+  flex: 0 0 auto;
+  opacity: 0.48;
+}
+
+.sortIconActive {
+  color: var(--ledger-ink, var(--foreground));
+  flex: 0 0 auto;
+  opacity: 1;
+}

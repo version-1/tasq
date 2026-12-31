@@ -21,14 +21,49 @@ tq [--api-url URL] [--output text|json] <resource> <action> [flags]
 
 API URL resolution order is `--api-url`, `TQ_API_URL`, `$TQ_HOME/system/state.json`, then `http://localhost:37651`.
 
+## Agent tasks
+
+See [Agent tasks in the CLI and Agent UI](../guides/agent-tasks.md) for setup, permissions and recovery.
+
+Set `TQ_AGENT_URL` to the Agent management base URL or override it with
+`--agent-url URL` after the action and IDs. Each command resolves the
+`--project` key through Issue Tracker (`--api-url`). These commands are
+for operators and are excluded from AI tools.
+
+```sh
+tq agent task create --project demo --name Report --instruction - < report.txt
+tq agent task list --project demo
+tq agent task get 7 --project demo
+tq agent task run 7 --project demo
+tq agent task update 7 --project demo --repeat --cron-formula '0 9 * * *'
+tq agent task cancel 7 10 --project demo
+tq agent task reset-session 7 --project demo
+tq agent task runs 7 --project demo
+tq --output json agent task get-run 7 10 --project demo
+tq agent task delete 7 --project demo
+```
+
+Creation defaults to an enabled one-shot task starting at the service's
+current time. Use `--started-at 2026-12-21T09:00:00+09:00` to schedule a
+specific instant. Pass text directly with `--instruction` or use `-` to
+preserve stdin, including trailing newlines.
+
+Updates preserve omitted fields. Use `--enabled=false` to disable a task
+and `--enabled=true` to resume it. A completed one-shot can run manually
+without changing its schedule or become recurring with `--repeat` and a
+five-field numeric cron expression in service local time. `--repeat=false`
+removes the expression. Check `get` for the next scheduled time and
+`get-run` for the answer or error. After a conflict, refresh before retrying.
+Deletion removes the session and all runs.
+
 ## Issue Commands
 
 | Command | Purpose |
 | --- | --- |
-| `tq issue list [--project <key>]` | Omit `--project` to list all issues across all projects. |
+| `tq issue list [--project <key>]` | List issues, optionally scoped to one project. |
 | `tq issue get <id>` | Show one issue. |
-| `tq issue create --project <key> --title <title>` | Create an issue in the specified project. |
-| `tq issue auto-merge <id>` | Start Auto Merge for a review issue with a GitHub PR. Use `--status` to inspect or `--stop` to stop. Add `--orchestrator-url URL` to select the service. |
+| `tq issue create [--project <key>] --title <title>` | Create an issue. |
+| `tq issue auto-merge <id>` | Start [Auto Merge](../guides/web-ui-operations.md#auto-merge) for a review issue with a GitHub PR. Use `--status` to inspect or `--stop` to stop. Add `--orchestrator-url URL` to select the service. |
 | `tq issue update <id> [flags]` | Update issue fields. |
 | `tq issue watch [--interval <seconds>] [--seen-ttl <seconds>] [--verbose]` | Poll ready issues and emit JSON event envelopes. |
 | `tq issue close <id>` | Move an issue to `done`. |
@@ -43,7 +78,7 @@ API URL resolution order is `--api-url`, `TQ_API_URL`, `$TQ_HOME/system/state.js
 | `tq issue rename <id> <title>` | Update the title. |
 | `tq issue edit <id> <description>` | Update the description. |
 
-`issue create` requires both `--project` and `--title`. It accepts `--description`,
+`issue create` requires a resolved project and `--title`. It accepts `--description`,
 `--status`, `--priority`, `--assignee`, `--dependency <comma-separated-ids>`,
 and `--attach`; omitted status and priority default to `backlog` and `normal`.
 `issue update` requires at least one update flag. It accepts the same mutable
@@ -101,25 +136,39 @@ PNG, JPEG, GIF, or WebP image.
 
 | Command | Purpose |
 | --- | --- |
-| `tq project add [URL\|path] [--slug KEY] [--base BRANCH]` | Register a remote or the origin of a checkout (default `.`). The slug defaults to the repository name. |
-| `tq project status [KEY]` | Show preparation status and errors. Alias `check`. |
-| `tq project list [--all]` | Include archived projects with `--all`. |
-| `tq project use KEY` | Set the fallback project. |
-| `tq project sync [KEY]` | Fetch changes from the remote. |
+| `tq project add [URL or path] [--slug KEY] [--base BRANCH]` | Register a managed repository. |
+| `tq project use KEY` | Save the fallback project for this Tasq home. |
+| `tq project status [KEY]` | Show status, operation and failure reason. |
+| `tq project check [KEY]` | Show status or check legacy workflow files. |
+| `tq project migrate [--dry-run] [--project KEY]` | Preview or migrate legacy checkouts in place. |
+| `tq project sync [KEY]` | Request a fetch without changing worktrees. |
 | `tq project retry [KEY]` | Retry failed preparation. |
-| `tq project migrate [--dry-run] [--project KEY]` | Convert legacy projects. Preview with `--dry-run`. |
-| `tq project settings [--global\|--project KEY] [--patch JSON]` | Read or update settings. Use JSON null to restore inheritance. |
-| `tq project remove [-y] KEY` | Archive a managed project. **Permanently delete a legacy project.** |
+| `tq project remove [-y] KEY` | Archive a managed project. Legacy removal deletes data. |
 | `tq project restore KEY` | Prepare an archived project again. |
 | `tq project purge [-y] KEY` | Request permanent deletion of an archived project. |
+| `tq project list [--all]` | Include archived projects with `--all`. |
+| `tq project settings [--project KEY] [--patch JSON]` | Read or patch overrides. Use `--global` for global settings. |
+| `tq workflow add --project <key> (--file <path> \| --body <text>)` | Store a workflow override. |
+| `tq workflow remove --project <key>` | Remove the stored override. |
+| `tq workflow show --project <key> [--json]` | Show the resolved workflow. |
 
-Managed projects use database settings. The `tq workflow` commands apply to legacy workflows. See [upgrade steps](../guides/update-tasq.md#managed-projects).
+Stop legacy workers first. Run `tq project migrate --dry-run` on the host with the old checkouts. Omit `--project` to inspect all legacy projects. Review each origin, field mapping and warning. Unpushed commit detection uses local origin refs without fetching. Neither local changes nor worktrees are transferred.
+
+Run `tq project migrate` to queue asynchronous clones. The tracker preserves IDs, issues, comments and history. Only stored workflow fields and body are imported. Existing overrides win and skipped fields are reported. No legacy WORKFLOW.md is loaded. Fix a missing or invalid origin and rerun migration. Already managed projects are skipped. For a failed clone use `tq project retry KEY`.
+
+`project add` accepts an SSH or HTTPS URL or reads Git origin from a path (default `.`) without editing the checkout. The slug defaults to the repository name. Duplicate URLs produce a warning and require a distinct slug. Preparation runs asynchronously.
+
+Issue creation and listing, status, sync, retry and settings select by `--project`, managed directory, origin, then `project use`. Multiple origin matches require explicit selection. With no selection, issue listing returns all issues.
+
+`tq project settings --patch '{"model":"example","base":null}'` sets the model and restores base inheritance. Confirm remove and purge by typing the slug or skip confirmation with `-y`.
+
+`workflow show` reads the legacy DB record only. Check managed execution settings with `tq project settings --project KEY`.
 
 ## Runtime Commands
 
 | Command | Purpose |
 | --- | --- |
-| `tq service start` | Start issue-tracker and Web UI. |
+| `tq service start` | Start issue-tracker, orchestrator, agent and Web UI. |
 | `tq service stop` | Stop local services. |
 | `tq service status` | Show service status. |
 | `tq orchestrator start` | Start only the local orchestrator; requires a running local issue-tracker. |
@@ -128,22 +177,18 @@ Managed projects use database settings. The `tq workflow` commands apply to lega
 | `tq logs <service> [-n <lines>] [-f]` | Read service logs. |
 | `tq migrate` | Apply issue-tracker migrations. |
 | `tq migrate orchestrator` | Apply orchestrator migrations. |
+| `tq migrate agent [down\|status]` | Apply, roll back one migration or inspect the Agent database only. |
 | `tq migrate down` | Roll back migrations. |
 | `tq migrate status` | Show migration status. |
 | `tq web` | Open the running Web UI. |
 | `tq tui` | Open the experimental read-only terminal UI. Aliases: `tq console`, `tq c`. |
 | `tq config` | Show build, home-directory, and resolved configuration information. |
 | `tq version` | Print version information. |
-| `tq update [-y] [--tag <tag>]` | Install a release, apply Issue Tracker migrations, and start only the Issue Tracker and Web. |
+| `tq update [-y] [--tag <tag>]` | Install a release, migrate all three databases, and start all four services. |
 
-Log services are `tracker` or `issue-tracker`, `orchestrator`, and `web`.
+Log services are `tracker` or `issue-tracker`, `orchestrator`, `agent`, and `web`.
 
-`service start` checks for pending issue-tracker migrations before launching
-processes and directs you to `tq migrate` if needed. It uses ports 37651 and
-37653 by default; if either is occupied, it proposes
-loopback replacements and requires confirmation unless `-y` is provided.
-`service stop` stops Web, orchestrator, then issue-tracker. `service status`
-reports service state, PID, port, and uptime and supports JSON output.
+Run `tq migrate`, `tq migrate orchestrator` and `tq migrate agent` before startup. `service start` checks all three databases for pending migrations. See [Installation](../getting-started/install.md#services) for ports and fallback confirmation. `service stop` stops Web, agent, orchestrator and issue-tracker in order. `service status` reports state, PID, port and uptime and supports JSON.
 
 `logs` reads files under `$TQ_HOME/system/log/`, supports `-n` and `-f`, and
 does not support JSON output. `web` opens the URL from service state and fails
@@ -155,7 +200,7 @@ if the Web UI is not running.
 
 `tq update` displays the current and target versions and asks for confirmation before stopping services. It installs the latest formal release by default and verifies the installed version with `tq version`. `-y` skips confirmation. `--tag` selects a release or prerelease tag.
 
-The orchestrator remains stopped after the update. To resume agent execution, run `tq migrate orchestrator` to apply any pending migrations, then run `tq orchestrator start`.
+The development build `tqdev` defaults to `~/.tasq-dev`. Keep its `TQ_HOME` separate from the release home `~/.tasq`.
 
 `tq update` is unavailable when the binary has a non-empty build profile such as `dev`, because generic release artifacts do not retain that profile.
 

@@ -416,7 +416,7 @@ func (t *fakeTracker) Queue(ctx context.Context) (entity.Queue, error) {
 	defer t.mu.Unlock()
 	queue := entity.Queue{Queued: []entity.QueueIssue{}, Pending: []entity.QueueIssue{}}
 	for _, issue := range t.issues {
-		if issue.Status != entity.StatusReady {
+		if issue.Status != entity.StatusReady && !(issue.Status == entity.StatusReview && issue.AutoMergeURL != "") {
 			continue
 		}
 		queueIssue := entity.QueueIssue{Issue: issue}
@@ -574,7 +574,12 @@ func (t *fakeTracker) commentsForIssue(tb testing.TB, id int64) []entity.Comment
 
 func openTestStore(t *testing.T) *runstore.Store {
 	t.Helper()
-	store, err := runstore.OpenMigrated(context.Background(), filepath.Join(t.TempDir(), "orchestrator.sqlite"))
+	return openTestStoreAt(t, filepath.Join(t.TempDir(), "orchestrator.sqlite"))
+}
+
+func openTestStoreAt(t *testing.T, path string) *runstore.Store {
+	t.Helper()
+	store, err := runstore.OpenMigrated(context.Background(), path)
 	if err != nil {
 		t.Fatalf("open store: %v", err)
 	}

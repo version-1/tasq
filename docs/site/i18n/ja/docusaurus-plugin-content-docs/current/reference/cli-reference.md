@@ -21,14 +21,46 @@ tq [--api-url URL] [--output text|json] <resource> <action> [flags]
 
 API URL は `--api-url`、`TQ_API_URL`、`$TQ_HOME/system/state.json`、`http://localhost:37651` の順で解決します。
 
+## Agent のタスク {#agent-tasks}
+
+Agent の起動、権限、復旧については [CLI と専用 UI で Agent タスクを操作する](../guides/agent-tasks.md)を参照してください。
+
+Agent 管理 API のベース URL を `TQ_AGENT_URL` に設定します。操作名と ID の後に
+`--agent-url URL` を指定すると、環境変数より優先されます。各コマンドは
+Issue Tracker（`--api-url`）で `--project` のキーを ID に変換します。
+これらは利用者向けの操作で、AI ツールの許可対象には含まれません。
+
+```sh
+tq agent task create --project demo --name Report --instruction - < report.txt
+tq agent task list --project demo
+tq agent task get 7 --project demo
+tq agent task run 7 --project demo
+tq agent task update 7 --project demo --repeat --cron-formula '0 9 * * *'
+tq agent task cancel 7 10 --project demo
+tq agent task reset-session 7 --project demo
+tq agent task runs 7 --project demo
+tq --output json agent task get-run 7 10 --project demo
+tq agent task delete 7 --project demo
+```
+
+作成時の既定は、サービスの現在日時に始まる有効な単発タスクです。日時を指定するには
+`--started-at 2026-12-21T09:00:00+09:00` を使います。`--instruction` に指示を直接渡すか、
+`-` で標準入力から読み取ります。末尾の改行も保持します。
+
+更新時に省略した項目は維持されます。`--enabled=false` で無効にし、`--enabled=true` で再開できます。
+完了済みの単発タスクは、予定を変えずに手動で再実行できます。定期実行に切り替えるには、
+`--repeat` とサービスの現地時刻に基づく数値形式の 5 項目の cron 式を指定します。
+`--repeat=false` で式を解除できます。次回の予定は `get`、回答やエラーは `get-run` で確認します。
+競合した場合は最新の状態を確認してから再試行してください。削除するとセッションと全実行履歴も消えます。
+
 ## 課題コマンド
 
 | コマンド | 用途 |
 | --- | --- |
-| `tq issue list [--project <key>]` | `--project` を省略すると、全プロジェクトの課題を一覧表示します。 |
+| `tq issue list [--project <key>]` | 課題を一覧表示します。プロジェクトを指定して絞り込めます。 |
 | `tq issue get <id>` | 1 件の課題を表示します。 |
-| `tq issue create --project <key> --title <title>` | 指定したプロジェクトに課題を作成します。 |
-| `tq issue auto-merge <id>` | GitHub PR がある review 課題で Auto Merge を開始します。`--status` で状態確認、`--stop` で中止、`--orchestrator-url URL` で接続先を指定できます。 |
+| `tq issue create [--project <key>] --title <title>` | 課題を作成します。 |
+| `tq issue auto-merge <id>` | GitHub PR がある review 課題で [Auto Merge](../guides/web-ui-operations.md#auto-merge) を開始します。`--status` で状態確認、`--stop` で中止、`--orchestrator-url URL` で接続先を指定できます。 |
 | `tq issue update <id> [flags]` | 課題のフィールドを更新します。 |
 | `tq issue watch [--interval <seconds>] [--seen-ttl <seconds>] [--verbose]` | 実行可能な課題を定期取得し、JSON イベントを出力します。 |
 | `tq issue close <id>` | 課題を `done` に移動します。 |
@@ -43,7 +75,7 @@ API URL は `--api-url`、`TQ_API_URL`、`$TQ_HOME/system/state.json`、`http://
 | `tq issue rename <id> <title>` | タイトルを更新します。 |
 | `tq issue edit <id> <description>` | 説明を更新します。 |
 
-`issue create` では `--project` と `--title` が必須です。`--description`、
+`issue create` ではプロジェクトの選択と `--title` が必須です。`--description`、
 `--status`、`--priority`、`--assignee`、`--dependency <comma-separated-ids>`、
 `--attach` を指定でき、省略時のステータスと優先度はそれぞれ `backlog` と
 `normal` です。`issue update` では、少なくとも 1 つの更新フラグが必要です。
@@ -92,19 +124,33 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 | コマンド | 用途 |
 | --- | --- |
-| `tq project add [URL\|path] [--slug KEY] [--base BRANCH]` | URL または作業ディレクトリ（既定は `.`）の origin を登録します。既定のキーはリポジトリ名です。 |
-| `tq project status [KEY]` | 準備状況とエラーを確認します。`check` も使えます。 |
-| `tq project list [--all]` | `--all` でアーカイブ済みも表示します。 |
-| `tq project use KEY` | 既定のプロジェクトを指定します。 |
-| `tq project sync [KEY]` | リモートの変更を取得します。 |
-| `tq project retry [KEY]` | 準備を再試行します。 |
-| `tq project migrate [--dry-run] [--project KEY]` | 旧形式のプロジェクトを移行します。`--dry-run` で事前確認できます。 |
-| `tq project settings [--global\|--project KEY] [--patch JSON]` | 設定を表示・更新します。JSON の null で継承に戻します。 |
-| `tq project remove [-y] KEY` | 管理対象をアーカイブします。**旧形式のプロジェクトは完全に削除します。** |
-| `tq project restore KEY` | アーカイブから復元します。 |
+| `tq project add [URL or path] [--slug KEY] [--base BRANCH]` | 管理対象のリポジトリを登録します。 |
+| `tq project use KEY` | この Tasq ホームの既定プロジェクトを保存します。 |
+| `tq project status [KEY]` | 状態、処理内容、失敗理由を表示します。 |
+| `tq project check [KEY]` | 状態を表示します。旧形式ではワークフローを検証します。 |
+| `tq project migrate [--dry-run] [--project KEY]` | 旧プロジェクトの移行内容を確認し、同じ ID で移行します。 |
+| `tq project sync [KEY]` | 作業ツリーを変更せずに取得を要求します。 |
+| `tq project retry [KEY]` | 失敗した準備を再試行します。 |
+| `tq project remove [-y] KEY` | 管理対象をアーカイブします。旧形式ではデータを削除します。 |
+| `tq project restore KEY` | アーカイブ済みプロジェクトを再度準備します。 |
 | `tq project purge [-y] KEY` | アーカイブ済みプロジェクトの完全削除を要求します。 |
+| `tq project list [--all]` | `--all` でアーカイブ済みも表示します。 |
+| `tq project settings [--project KEY] [--patch JSON]` | 設定を表示・変更します。全体設定には `--global` を使います。 |
+| `tq workflow add --project <key> (--file <path> \| --body <text>)` | ワークフローの上書きを保存します。 |
+| `tq workflow remove --project <key>` | 保存済みの上書きを削除します。 |
+| `tq workflow show --project <key> [--json]` | 解決済みワークフローを表示します。 |
 
-管理対象のプロジェクトは DB の設定を使います。`tq workflow` は旧形式のワークフロー用です。[移行手順](../guides/update-tasq.md#managed-projects)を参照してください。
+旧ワーカーを停止し、旧 checkout があるホストで `tq project migrate --dry-run` を実行します。`--project` を省略すると、すべての旧プロジェクトが対象です。origin、設定の変換先、警告を確認します。未 push の判定には fetch せずローカルの origin 追跡参照を使います。ローカル変更と worktree は元の場所に残り、転送されません。
+
+`tq project migrate` で非同期 clone を要求します。ID、Issue、コメント、履歴を保ち、DB 保存済みの Workflow 設定と本文のみを変換します。既存の上書き設定を優先し、変換を見送った項目を表示します。旧 WORKFLOW.md は読み込みません。origin が未設定または不正な場合は修正後に再実行します。移行済みのプロジェクトはスキップします。clone 失敗時は `tq project retry KEY` で再試行します。
+
+`project add` は SSH・HTTPS URL、またはパス（既定は `.`）の Git origin を使い、元のファイルを変更しません。slug はリポジトリ名から生成します。同じ URL の登録には警告が出ます。別の slug を指定して登録できます。登録は非同期です。
+
+課題作成・一覧と status、sync、retry、settings は `--project`、管理ディレクトリ、origin、`project use` の順で選択します。origin が複数一致する場合は明示指定が必要です。未選択時の課題一覧は全件です。
+
+`tq project settings --patch '{"model":"example","base":null}'` でモデルを変更し、base を継承に戻せます。remove と purge は slug の入力で確認します。`-y` で確認を省略できます。
+
+`workflow show` は旧 DB レコードのみを参照します。Managed の実行設定は `tq project settings --project KEY` で確認します。
 
 <a id="実行環境のコマンド"></a>
 
@@ -112,7 +158,7 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 | コマンド | 用途 |
 | --- | --- |
-| `tq service start` | issue-tracker と Web UI を起動します。 |
+| `tq service start` | issue-tracker、orchestrator、agent、Web UI を起動します。 |
 | `tq service stop` | local services を停止します。 |
 | `tq service status` | service status を表示します。 |
 | `tq orchestrator start` | ローカル orchestrator だけを起動します。起動中のローカル Issue Tracker が必要です。 |
@@ -121,17 +167,18 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 | `tq logs <service> [-n <lines>] [-f]` | service logs を読みます。 |
 | `tq migrate` | issue-tracker migrations を適用します。 |
 | `tq migrate orchestrator` | orchestrator migrations を適用します。 |
+| `tq migrate agent [down\|status]` | Agent DB のみを対象に、移行の適用、直近 1 件の取り消し、状態確認を行います。 |
 | `tq migrate down` | migrations を rollback します。 |
 | `tq migrate status` | migration status を表示します。 |
 | `tq web` | 実行中の Web UI を開きます。 |
 | `tq tui` | 実験的な読み取り専用ターミナル UI を開きます。別名は `tq console` と `tq c` です。 |
 | `tq config` | ビルド、ホームディレクトリ、解決済み設定を表示します。 |
 | `tq version` | バージョン情報を出力します。 |
-| `tq update [-y] [--tag <tag>]` | リリースをインストールし、Issue Tracker のマイグレーションを適用して、Issue Tracker と Web だけを起動します。 |
+| `tq update [-y] [--tag <tag>]` | リリースをインストールし、3つのデータベースにマイグレーションを適用して、4サービスを起動します。 |
 
-ログ対象には `tracker` または `issue-tracker`、`orchestrator`、`web` を指定できます。
+ログ対象には `tracker` または `issue-tracker`、`orchestrator`、`agent`、`web` を指定できます。
 
-`service start` はプロセスを起動する前に Issue Tracker の未適用マイグレーションを確認し、必要な場合は `tq migrate` を案内します。既定ではポート 37651 と 37653 を使います。いずれかが使用中の場合は loopback ポートを提案し、`-y` がない限り確認を求めます。`service stop` は Web、orchestrator、Issue Tracker の順に停止します。`service status` はサービスの状態、PID、ポート、稼働時間を表示し、JSON 出力にも対応します。
+起動前に `tq migrate`、`tq migrate orchestrator`、`tq migrate agent` を実行してください。`service start` は未適用のマイグレーションを確認します。ポートと競合時の確認方法は[インストール](../getting-started/install.md#services)を参照してください。`service stop` は Web、agent、orchestrator、issue-tracker の順で停止します。`service status` は状態、PID、ポート、稼働時間を表示し、JSON 出力にも対応します。
 
 `logs` は `$TQ_HOME/system/log/` 以下のファイルを読み、`-n` と `-f` を使えますが JSON 出力には対応しません。`web` はサービス状態から URL を開き、Web UI が起動していない場合は失敗します。
 
@@ -141,9 +188,9 @@ URL Artifact 用の `artifact set` と `artifact delete` は、正の課題 ID �
 
 `tq update` は現在のバージョンと更新先のバージョンを表示し、サービスを停止する前に確認を求めます。既定では最新の正式リリースをインストールし、`tq version` でバージョンを検証します。`-y` は確認を省略します。`--tag` でリリースまたはプレリリースのタグを指定できます。
 
-更新後も orchestrator は停止したままです。エージェントの実行を再開するには、`tq migrate orchestrator` で未適用のマイグレーションを適用してから、`tq orchestrator start` で orchestrator を起動してください。
+開発用の `tqdev` は既定で `~/.tasq-dev` を使用します。通常版の `~/.tasq` とは別の `TQ_HOME` を使ってください。
 
-`dev` など空でないビルドプロファイルを持つバイナリでは、汎用のリリース成果物がそのプロファイルを保持しないため、`tq update` を使用できません。
+通常版の配布物では開発用プロファイルを維持できないため、`tqdev` では `update` を使えません。
 
 具体的な手順とサービス停止時の注意事項は、[Tasq を更新する](../guides/update-tasq.md)を参照してください。
 

@@ -13,14 +13,15 @@ sidebar_position: 3
 ## 前提
 
 - `tq` コマンドがインストール済みで、`PATH` から実行できる。
-- `tq service status` で `issue-tracker` と `web` がともに `running` と表示されることを確認してください。
-- Codex CLI または Claude Code がインストール済みで、GitHub に対して認証されている。どちらも使えない場合は、このチュートリアルの `tq` コマンドを自分で実行できます。
+- `tq service status` で4サービスすべてが `running` であることを確認する。
+- Codex で実行する場合は [Codex の認証](setup-guide.md#codex-authentication)を済ませる。計画には Claude Code も使えます。CLI の操作は自分でも行えます。
+
 - GitHub CLI の `gh` がインストール済みで、認証されている。`gh auth status` で確認してください。
 - Git と GitHub アカウントを利用できる。
 
 ### オーケストレーターの起動を確認する
 
-`tq service start` で起動するのは Issue Tracker と Web UI だけです。オーケストレーターが停止していると、課題は `ready` のままで、エージェントの実行が始まりません。
+`tq service start`  は4サービスを起動します。オーケストレーターが停止していると、課題は `ready` のままで、エージェントの実行が始まりません。
 
 `tq orchestrator status` を実行します。`stopped` と表示された場合は、オーケストレーターのデータベースに未適用のマイグレーションを適用し、オーケストレーターを起動して状態を再確認します。
 
@@ -47,14 +48,12 @@ cd tasq-todo
 
 ### Tasq にプロジェクトを追加する
 
-origin を登録し、Orchestrator による準備が完了して `ready` になるまで待ちます。
-
 ```sh
 tq project add . --slug tasq-todo
 tq project status tasq-todo
 ```
 
-作業を始める前に[作業ツリーの権限](setup-guide.md#minimal-codex-permissions)を確認します。
+Orchestrator を起動し、`ready` になるまで待ちます。登録時に `origin` からリモートを取得し、Issue ごとに専用の worktree を作成します。作業をキューに入れる前に[実行権限](setup-guide.md#minimal-codex-permissions)を確認してください。
 
 ### Rules でチュートリアル用コマンドを許可する
 
@@ -149,7 +148,7 @@ tq issue ready <issue-id>
 
 ## 5. エージェントの実行を追跡する
 
-課題の作成時に `--dependency <issue-id>` を指定した場合は、依存先の状態を確認してください。たとえば、依存先が `blocked` や `failed` の場合、後続の課題を `ready` にしても、キュー上では `pending` のままです。依存関係が解消するのは、依存先が `done`、`cancelled`、`duplicate` のいずれかになったときだけです。すべての依存関係が解消すると、後続の課題は `queued` に入り、実行対象になります。
+Tasq は、依存関係が解決された `ready` 状態の課題だけを実行します。`--dependency <issue-id>` を指定して作成した課題は、依存先が終端状態になるまで実行キューに入りません。大きな変更を安全な順序の小さな作業に分けられます。
 
 課題詳細ページを開いたままにし、アクティビティとコメントで状態遷移、実行イベント、worktree 情報、エージェントからの引き継ぎを追跡します。
 
@@ -166,6 +165,8 @@ codex resume <thread-id>
 ## 6. pull request を確認する
 
 エージェントが課題を完了したら、課題のアクティビティまたはコメントから GitHub pull request へのリンクを確認します。マージ前に、変更内容とエージェントが報告した検証結果をレビューしてください。
+
+マージを1回だけ依頼する手順は [Auto Merge](../guides/web-ui-operations.md#auto-merge) を参照してください。
 
 課題が `review` に進まず、`blocked` など想定外の状態になった場合は、まず Web UI のコメントを確認して、エージェントが報告した原因を特定してください。多くの場合、Codex が必要なコマンドを実行する許可を得ていないか、権限が不足しています。再試行する前に、[Codex 自律実行セットアップ](../guides/codex-autonomy-setup.md)を参照して、コマンドと権限の設定を見直してください。それでも解決しない場合は、[blocked セッションの復旧](../guides/recover-blocked-session.md)が、対象の Codex 実行を続行する手掛かりになることがあります。
 

@@ -101,7 +101,11 @@ cache の一覧は、ローカル workflow で使う language、CLI、SDK に合
 SDK 固有の cache directories です。許可する path は狭く保ち、home directory
 全体ではなく必要な cache directory だけを指定してください。
 
-管理対象の課題では、Orchestrator が必要な Git 管理領域への書き込みを許可します。元の作業ディレクトリや他の課題の作業ツリーには書き込み権限を追加しないでください。
+Tasq は agent work に Git worktrees を使います。Tasq に project を追加した場合は、
+その project root の `.git` path への書き込みも許可してください。worktree checkout
+では Git metadata が root repository を指す file として置かれることがあり、branch、
+commit、stash、worktree operations では root の `.git` directory への書き込みが
+必要になる場合があります。
 
 ## 3. 日常的なローカルコマンドを許可する
 

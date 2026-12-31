@@ -15,16 +15,15 @@ Complete [Install](install.md) first.
 ## Prerequisites
 
 - The `tq` command is installed and available on your `PATH`.
-- Confirm that `tq service status` shows `issue-tracker` and `web` as `running`.
-- Codex CLI is installed and authenticated for GitHub, or Claude Code is
-  installed and authenticated. You can also perform the `tq` commands yourself
-  when neither agent is available.
+- Check that all four services are `running` with `tq service status`.
+- [Authenticate Codex](setup-guide.md#codex-authentication) for Codex runs. You can plan with Claude Code or run the CLI steps yourself.
+
 - GitHub CLI `gh` is installed and authenticated. Confirm it with `gh auth status`.
 - Git and a GitHub account are available.
 
 ### Check the orchestrator
 
-`tq service start` starts only the issue tracker and Web UI. Without the
+`tq service start` starts all four services. Without the
 orchestrator, issues stay in `ready` and agent execution never starts.
 
 Run `tq orchestrator status`. If it shows `stopped`, apply any pending
@@ -55,14 +54,12 @@ easy to recognize in Tasq.
 
 ### Add the Project to Tasq
 
-Register the origin and wait for the Orchestrator to report `ready`.
-
 ```sh
 tq project add . --slug tasq-todo
 tq project status tasq-todo
 ```
 
-Review [worktree permissions](setup-guide.md#minimal-codex-permissions) before queuing work.
+Start the Orchestrator and wait for `ready`. It reads the remote from `origin` and creates a separate worktree per issue. Review [managed permissions](setup-guide.md#minimal-codex-permissions) before queuing work.
 
 ### Allow Tutorial Commands with Rules
 
@@ -177,11 +174,10 @@ tq issue ready <issue-id>
 
 ## 5. Follow Agent Execution
 
-If you used `--dependency <issue-id>`, check the status of the referenced issue.
-For example, if it is `blocked` or `failed`, marking your issue `ready` leaves
-it `pending` in the queue. Only `done`, `cancelled`, and `duplicate` satisfy
-a dependency. Once all dependencies are satisfied, your `ready` issue becomes
-`queued` and eligible for execution.
+Tasq runs only ready issues whose dependencies have been resolved. An issue
+created with `--dependency <issue-id>` remains out of the runnable queue until
+that dependency reaches a terminal state. This lets you split a larger change
+into safe, ordered pieces instead of asking one agent to do everything at once.
 
 Keep the issue detail page open. Use its Activity and comments to follow status
 changes, run events, worktree information, and the agent's handoff.
@@ -205,6 +201,8 @@ details and alternatives such as `codex resume --last`, see
 When the agent completes the issue, confirm that the issue activity or comments
 link to a GitHub pull request. Review the change and its reported verification
 before merging.
+
+For a one-time merge request, see [Auto Merge](../guides/web-ui-operations.md#auto-merge).
 
 If an issue does not reach `review` and becomes `blocked` or another unexpected
 status, first inspect the comments in the Web UI to identify the reported cause.

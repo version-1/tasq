@@ -191,7 +191,7 @@ SPEC.md の以下のセクションと乖離します:
 
 ## Project Deletion Cleanup
 
-Symphony はプロジェクト削除を規定していません。
+Symphony はプロジェクト削除を規定していません。以下は旧形式のプロジェクトに適用されます。管理対象のプロジェクトは引き続きアーカイブ後に完全削除します。
 
 プロジェクト削除と同じトランザクションで、Issue Tracker は削除済みの課題 ID を記録します。オーケストレーターは起動時と各ポーリング時にローカルの課題 ID を分割して `POST /api/v1/issues/deleted` に渡します。削除を確認できた課題の実行、ランナーイベント、ワークスペースのメタデータ、準備の失敗記録を削除します。停止中や処理失敗時の分は次回以降に再試行します。再照会できるように削除済み ID は保持します。
 
@@ -245,14 +245,14 @@ Symphony がスケジューリングに関して "tracker" と言う箇所は、
 Symphony が Linear 固有のクエリ意味論を説明している箇所は、ローカルの issue-tracker 境界が選択された
 トラッカーアダプターである間、orchestrator には適用されない要件として扱います。
 
-## 失敗報告（§11.5）
-
-Tasq は tracker の契約に `report-failure` を追加します。dispatcher が失敗した操作と理由を報告し、
-ローカルの tracker が課題をブロックするか判断して、状態遷移とコメントを同一トランザクションで保存します。
-
 ## Auto Merge によるレビュー中の再開
 
 Tasq は [Auto Merge の明示的な依頼](../design/status.ja.md#issue-の-auto-merge) を受けた
 review 課題を実行対象に加えます。Orchestrator の `/api/v1/issue-{id}/auto-merge` で
 GET による状態確認と POST による開始・中止を受け付けます。再開時は専用プロンプトを使い、
 GitHub の操作は Agent が行います。中止時は同じスレッドで結果の確認を一度だけ行います。
+
+## 失敗報告（§11.5）
+
+Tasq は tracker の契約に `report-failure` を追加します。dispatcher が失敗した操作と理由を報告し、
+ローカルの tracker が課題をブロックするか判断して、状態遷移とコメントを同一トランザクションで保存します。

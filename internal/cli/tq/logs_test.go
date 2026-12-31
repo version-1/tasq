@@ -46,8 +46,7 @@ func TestResolveLogService(t *testing.T) {
 }
 
 func TestLogsShowsLastLines(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 	writeTestLog(t, home, "issue-tracker.log", "one\n", "two\n", "three\n")
 
 	stdout, stderr, code := runCLI(t, []string{"logs", "tracker", "-n", "2"})
@@ -86,7 +85,7 @@ func TestLogsInvalidService(t *testing.T) {
 }
 
 func TestLogsMissingFile(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 
 	stdout, stderr, code := runCLI(t, []string{"logs", "web"})
 	if code != 1 {

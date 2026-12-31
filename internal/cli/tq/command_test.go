@@ -41,8 +41,7 @@ func TestVersion(t *testing.T) {
 }
 
 func TestConfigShowsResolvedSettings(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 	if err := os.MkdirAll(tqconfig.ConfigDir(home), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -69,8 +68,7 @@ func TestConfigShowsResolvedSettings(t *testing.T) {
 }
 
 func TestConfigWritesJSON(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 
 	stdout, stderr, code := runCLI(t, []string{"--output", "json", "config"})
 	if code != 0 {
@@ -104,6 +102,7 @@ func TestNewGHCommandDisablesInteractivePrompts(t *testing.T) {
 }
 
 func TestUpdateRunsConfirmedFlowWithTag(t *testing.T) {
+	useUserShell(t)
 	runner := &fakeUpdateRunner{
 		current:   "tq v0.1.0 (commit: old)",
 		target:    "v0.2.0-rc.1",
@@ -118,6 +117,7 @@ func TestUpdateRunsConfirmedFlowWithTag(t *testing.T) {
 		"current",
 		"target:v0.2.0-rc.1",
 		"confirm",
+		"prepare",
 		"stop",
 		"install:v0.2.0-rc.1",
 		"installed",
@@ -148,7 +148,7 @@ func TestUpdateProfileAllowed(t *testing.T) {
 }
 
 func TestUpdateRejectsOrchestratorManagedRun(t *testing.T) {
-	t.Setenv(tqconfig.EnvManagedRun, "1")
+	useManagedRun(t)
 	runner := &fakeUpdateRunner{}
 
 	_, stderr, code := runCLIWithUpdateRunner(t, []string{"update", "-y"}, "", runner)
@@ -163,7 +163,7 @@ func TestUpdateRejectsOrchestratorManagedRun(t *testing.T) {
 }
 
 func TestServiceStopRejectsOrchestratorManagedRun(t *testing.T) {
-	t.Setenv(tqconfig.EnvManagedRun, "1")
+	useManagedRun(t)
 
 	_, stderr, code := runCLI(t, []string{"service", "stop"})
 
@@ -176,7 +176,7 @@ func TestServiceStopRejectsOrchestratorManagedRun(t *testing.T) {
 }
 
 func TestOrchestratorMutationsRejectOrchestratorManagedRun(t *testing.T) {
-	t.Setenv(tqconfig.EnvManagedRun, "1")
+	useManagedRun(t)
 
 	for _, action := range []string{"start", "stop"} {
 		t.Run(action, func(t *testing.T) {
@@ -192,7 +192,7 @@ func TestOrchestratorMutationsRejectOrchestratorManagedRun(t *testing.T) {
 }
 
 func TestOrchestratorStartRequiresRunningIssueTracker(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useUserShell(t)
 
 	stdout, stderr, code := runCLI(t, []string{"orchestrator", "start"})
 	if code != 1 {
@@ -207,7 +207,7 @@ func TestOrchestratorStartRequiresRunningIssueTracker(t *testing.T) {
 }
 
 func TestOrchestratorStatusStopped(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 
 	stdout, stderr, code := runCLI(t, []string{"orchestrator", "status"})
 	if code != 0 {
@@ -221,7 +221,7 @@ func TestOrchestratorStatusStopped(t *testing.T) {
 }
 
 func TestOrchestratorStatusJSONStopped(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 
 	stdout, stderr, code := runCLI(t, []string{"--output", "json", "orchestrator", "status"})
 	if code != 0 {
@@ -237,7 +237,7 @@ func TestOrchestratorStatusJSONStopped(t *testing.T) {
 }
 
 func TestOrchestratorStopIsIdempotent(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useUserShell(t)
 
 	stdout, stderr, code := runCLI(t, []string{"orchestrator", "stop"})
 	if code != 0 {
@@ -249,8 +249,7 @@ func TestOrchestratorStopIsIdempotent(t *testing.T) {
 }
 
 func TestOrchestratorStopRetainsUnverifiedProcessState(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	useUserShell(t)
 	if err := tqconfig.UpdateState(func(state *tqconfig.State) error {
 		state.Orchestrator = &tqconfig.ServiceState{PID: os.Getpid()}
 		return nil
@@ -272,6 +271,7 @@ func TestOrchestratorStopRetainsUnverifiedProcessState(t *testing.T) {
 }
 
 func TestUpdateYesSkipsConfirmation(t *testing.T) {
+	useUserShell(t)
 	runner := &fakeUpdateRunner{
 		current:   "tq v0.1.0 (commit: old)",
 		target:    "v0.2.0",
@@ -284,6 +284,7 @@ func TestUpdateYesSkipsConfirmation(t *testing.T) {
 	wantCalls := []string{
 		"current",
 		"target:",
+		"prepare",
 		"stop",
 		"install:v0.2.0",
 		"installed",
@@ -291,12 +292,13 @@ func TestUpdateYesSkipsConfirmation(t *testing.T) {
 		"start",
 	}
 	if !runner.startYes {
-		t.Fatal("update -y did not forward -y to service start")
+		t.Fatal("update -y did not allow fallback ports")
 	}
 	assertStringSlice(t, runner.calls, wantCalls)
 }
 
 func TestUpdateCancelledBeforeStoppingServices(t *testing.T) {
+	useUserShell(t)
 	runner := &fakeUpdateRunner{
 		current:   "tq v0.1.0 (commit: old)",
 		target:    "v0.2.0",
@@ -312,7 +314,17 @@ func TestUpdateCancelledBeforeStoppingServices(t *testing.T) {
 	}
 }
 
+func TestIncompleteReleaseLeavesServicesRunning(t *testing.T) {
+	useUserShell(t)
+	runner := &fakeUpdateRunner{target: "v1", prepareErr: errors.New("archive does not contain agent")}
+	_, stderr, code := runCLIWithUpdateRunner(t, []string{"update", "-y"}, "", runner)
+	if code != 1 || !strings.Contains(stderr, "does not contain agent") {
+		t.Fatalf("%d %s", code, stderr)
+	}
+	assertStringSlice(t, runner.calls, []string{"current", "target:", "prepare"})
+}
 func TestUpdateStopsAfterInstallFailure(t *testing.T) {
+	useUserShell(t)
 	runner := &fakeUpdateRunner{
 		current:    "tq v0.1.0 (commit: old)",
 		target:     "v0.2.0",
@@ -322,7 +334,7 @@ func TestUpdateStopsAfterInstallFailure(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("code=%d stdout=%s stderr=%s", code, stdout, stderr)
 	}
-	assertStringSlice(t, runner.calls, []string{"current", "target:", "stop", "install:v0.2.0"})
+	assertStringSlice(t, runner.calls, []string{"current", "target:", "prepare", "stop", "install:v0.2.0"})
 	message := decodeCLIError(t, stderr)
 	if !strings.Contains(message, "installing tq failed") || !strings.Contains(message, "download failed") {
 		t.Fatalf("unexpected error: %s", message)
@@ -330,6 +342,7 @@ func TestUpdateStopsAfterInstallFailure(t *testing.T) {
 }
 
 func TestUpdateStopsBeforeMigrationWhenInstalledVersionCheckFails(t *testing.T) {
+	useUserShell(t)
 	runner := &fakeUpdateRunner{
 		current:      "tq v0.1.0 (commit: old)",
 		target:       "v0.2.0",
@@ -339,7 +352,7 @@ func TestUpdateStopsBeforeMigrationWhenInstalledVersionCheckFails(t *testing.T) 
 	if code != 1 {
 		t.Fatalf("code=%d stdout=%s stderr=%s", code, stdout, stderr)
 	}
-	assertStringSlice(t, runner.calls, []string{"current", "target:", "stop", "install:v0.2.0", "installed"})
+	assertStringSlice(t, runner.calls, []string{"current", "target:", "prepare", "stop", "install:v0.2.0", "installed"})
 	message := decodeCLIError(t, stderr)
 	if !strings.Contains(message, "check installed version") || !strings.Contains(message, "not executable") {
 		t.Fatalf("unexpected error: %s", message)
@@ -359,7 +372,7 @@ func TestUpdateHelp(t *testing.T) {
 }
 
 func TestIssueListJSON(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/projects" {
 			writeTestJSON(t, w, apiResponse[[]entity.Project]{})
@@ -477,7 +490,7 @@ func TestIssueCreateSendsDependencyIDs(t *testing.T) {
 }
 
 func TestIssueCreateRequiresProject(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 	db, err := store.OpenMigrated(t.Context(), filepath.Join(t.TempDir(), "db"))
 	if err != nil {
 		t.Fatal(err)
@@ -914,7 +927,7 @@ func TestCommentAdd(t *testing.T) {
 }
 
 func TestServiceStatusStopped(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 
 	stdout, stderr, code := runCLI(t, []string{"service", "status"})
 	if code != 0 {
@@ -923,21 +936,21 @@ func TestServiceStatusStopped(t *testing.T) {
 	want := "SERVICE        STATE    PID  PORT  UPTIME\n" +
 		"issue-tracker  stopped    -     -       -\n" +
 		"orchestrator   stopped    -     -       -\n" +
-		"web            stopped    -     -       -\n"
+		"web            stopped    -     -       -\n" +
+		"agent          stopped    -     -       -\n"
 	if got := stripANSI(stdout); got != want {
 		t.Fatalf("service status table:\n%s\nwant:\n%s", got, want)
 	}
 }
 
 func TestServiceStartFailsBeforeStartingServicesWhenMigrationsPending(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 	commandDir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(commandDir, "tq"), []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatalf("write tq executable: %v", err)
 	}
 	t.Setenv("PATH", commandDir)
-	for _, name := range []serviceName{serviceIssueTracker, serviceWeb} {
+	for _, name := range []serviceName{serviceIssueTracker, serviceWeb, serviceAgent, serviceOrchestrator} {
 		path := serviceExecutablePath(home, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatalf("create service bin directory: %v", err)
@@ -964,7 +977,7 @@ func TestServiceStartFailsBeforeStartingServicesWhenMigrationsPending(t *testing
 			t.Fatalf("error missing %q: %s", want, message)
 		}
 	}
-	for _, logName := range []string{"issue-tracker.log", "orchestrator.log", "web.log"} {
+	for _, logName := range []string{"issue-tracker.log", "orchestrator.log", "web.log", "agent.log"} {
 		path := filepath.Join(tqconfig.LogDir(home), logName)
 		if _, err := os.Stat(path); err == nil {
 			t.Fatalf("service log was created before migration pre-flight failed: %s", path)
@@ -975,8 +988,7 @@ func TestServiceStartFailsBeforeStartingServicesWhenMigrationsPending(t *testing
 }
 
 func TestServiceMigrationPreflightPassesAfterMigrate(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	useTempTQHome(t)
 
 	stdout, stderr, code := runCLI(t, []string{"migrate"})
 	if code != 0 {
@@ -988,8 +1000,7 @@ func TestServiceMigrationPreflightPassesAfterMigrate(t *testing.T) {
 }
 
 func TestTrackerOnlyMigrateAndPreflightDoNotCreateOrchestratorDB(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 	if err := os.MkdirAll(filepath.Dir(tqconfig.ConfigPath(home)), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -1009,8 +1020,7 @@ func TestTrackerOnlyMigrateAndPreflightDoNotCreateOrchestratorDB(t *testing.T) {
 }
 
 func TestMigrateAppliesLocalDatabases(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 
 	stdout, stderr, code := runCLI(t, []string{"migrate", "status"})
 	if code != 0 {
@@ -1061,7 +1071,7 @@ func TestMigrateAppliesLocalDatabases(t *testing.T) {
 }
 
 func TestServiceStatusJSONRunning(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 	originalMatchesProcessIdentity := serviceMatchesProcessIdentity
 	defer func() { serviceMatchesProcessIdentity = originalMatchesProcessIdentity }()
 	serviceMatchesProcessIdentity = func(service *tqconfig.ServiceState) (bool, error) {
@@ -1084,6 +1094,13 @@ func TestServiceStatusJSONRunning(t *testing.T) {
 			ProcessStartedAt: startedAt,
 			Executable:       "/usr/local/bin/web",
 		}
+		state.Agent = &tqconfig.ServiceState{
+			PID:              os.Getpid(),
+			Addr:             "127.0.0.1:" + strconv.Itoa(tqconfig.DefaultAgentPort),
+			StartedAt:        startedAt,
+			ProcessStartedAt: startedAt,
+			Executable:       "/usr/local/bin/agent",
+		}
 		return nil
 	}); err != nil {
 		t.Fatalf("write state: %v", err)
@@ -1097,7 +1114,7 @@ func TestServiceStatusJSONRunning(t *testing.T) {
 	if err := json.Unmarshal([]byte(stdout), &statuses); err != nil {
 		t.Fatalf("decode stdout: %v: %s", err, stdout)
 	}
-	if len(statuses) != 3 {
+	if len(statuses) != 4 {
 		t.Fatalf("statuses=%+v", statuses)
 	}
 	if statuses[0].Name != "issue-tracker" || statuses[0].State != "running" || statuses[0].PID != os.Getpid() || statuses[0].Port != tqconfig.DefaultIssueTrackerPort {
@@ -1109,10 +1126,13 @@ func TestServiceStatusJSONRunning(t *testing.T) {
 	if statuses[2].Name != "web" || statuses[2].State != "running" || statuses[2].PID != os.Getpid() || statuses[2].Port != tqconfig.DefaultWebPort {
 		t.Fatalf("unexpected web status: %+v", statuses[2])
 	}
+	if statuses[3].Name != "agent" || statuses[3].State != "running" || statuses[3].PID != os.Getpid() || statuses[3].Port != tqconfig.DefaultAgentPort {
+		t.Fatalf("unexpected agent status: %+v", statuses[3])
+	}
 }
 
 func TestServiceStatusRetainsRunningLegacyState(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 	if err := tqconfig.UpdateState(func(state *tqconfig.State) error {
 		state.IssueTracker = &tqconfig.ServiceState{
 			PID:       os.Getpid(),
@@ -1145,7 +1165,7 @@ func TestServiceStatusRetainsRunningLegacyState(t *testing.T) {
 }
 
 func TestServiceStatusCleansStaleState(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 	if err := tqconfig.UpdateState(func(state *tqconfig.State) error {
 		state.IssueTracker = &tqconfig.ServiceState{
 			PID:       -1,
@@ -1174,7 +1194,7 @@ func TestServiceStatusCleansStaleState(t *testing.T) {
 }
 
 func TestServiceUnknownAction(t *testing.T) {
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 
 	stdout, stderr, code := runCLI(t, []string{"service", "restart"})
 	if code != 2 {
@@ -1604,8 +1624,7 @@ func TestProjectAddCheckRemoveAgainstIssueTrackerAPI(t *testing.T) {
 	server := httptest.NewServer(api.NewServer(issueStore).Handler())
 	defer server.Close()
 
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 	root := t.TempDir()
 	t.Chdir(root)
 	const remote = "git@example.org:org/Demo_Project.git"
@@ -2159,8 +2178,7 @@ func TestWorkflowShowIgnoresGlobalWorkflow(t *testing.T) {
 	if _, err := issueStore.CreateProject(ctx, entity.CreateProjectInput{Key: "global-project", Name: "Global Project", Location: t.TempDir()}); err != nil {
 		t.Fatalf("create project: %v", err)
 	}
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 	globalPath := filepath.Join(home, "WORKFLOW.md")
 	if err := os.WriteFile(globalPath, []byte("# Global Workflow\n\nRun globally.\n"), 0o644); err != nil {
 		t.Fatalf("write global workflow: %v", err)
@@ -2255,7 +2273,7 @@ func TestAPIURLDefaultsToState(t *testing.T) {
 	}))
 	defer server.Close()
 	t.Setenv("TQ_API_URL", "")
-	t.Setenv(tqconfig.EnvHome, t.TempDir())
+	useTempTQHome(t)
 	if err := tqconfig.UpdateState(func(state *tqconfig.State) error {
 		state.IssueTracker = &tqconfig.ServiceState{Addr: server.URL}
 		return nil
@@ -2273,8 +2291,7 @@ func TestAPIURLDefaultsToState(t *testing.T) {
 }
 
 func TestCommentAddDefaultsAuthorFromConfig(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv(tqconfig.EnvHome, home)
+	home := useTempTQHome(t)
 	t.Setenv("TQ_AUTHOR", "")
 	if err := os.MkdirAll(tqconfig.ConfigDir(home), 0o755); err != nil {
 		t.Fatal(err)
@@ -2434,6 +2451,7 @@ func runCLIWithUpdateRunner(t *testing.T, args []string, stdin string, runner *f
 
 type fakeUpdateRunner struct {
 	startYes     bool
+	prepareErr   error
 	calls        []string
 	current      string
 	target       string
@@ -2465,7 +2483,12 @@ func (r *fakeUpdateRunner) stopServices(context.Context) error {
 	return nil
 }
 
-func (r *fakeUpdateRunner) install(_ context.Context, tag string) error {
+func (r *fakeUpdateRunner) prepare(context.Context, string, string) error {
+	r.calls = append(r.calls, "prepare")
+	return r.prepareErr
+}
+
+func (r *fakeUpdateRunner) install(tag, _ string) error {
 	r.calls = append(r.calls, "install:"+tag)
 	return r.installErr
 }

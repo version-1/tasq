@@ -48,7 +48,15 @@ type rpcError struct {
 }
 
 func startSession(ctx context.Context, task Task) (*session, error) {
-	conn, err := stdio.Start(ctx, task.Command, task.Workspace.Path)
+	var env []string
+	if len(task.WritableRoots) > 0 {
+		var err error
+		env, err = task.Workspace.ManagedEnvironment()
+		if err != nil {
+			return nil, err
+		}
+	}
+	conn, err := stdio.Start(ctx, task.Command, task.Workspace.Path, env...)
 	if err != nil {
 		return nil, err
 	}

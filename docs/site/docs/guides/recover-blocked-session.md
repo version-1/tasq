@@ -16,7 +16,9 @@ Check [Auto OK](../getting-started/concepts/issue-tracker.md) in the issue card'
 - **For automatic recovery**, enable Auto OK on the `blocked` issue. It moves to `ready` immediately. When its turn comes, Tasq sends `ok` to the latest thread. On acceptance, the issue normally moves to `in_progress` and `tasq-auto-ok` posts a progress comment. Avoid resuming manually while the reply is queued or the turn is running.
 - **For manual recovery**, turn Auto OK off before dispatch to cancel the pending reply and confirm the issue returns to `blocked`. Even when Auto OK switches off after the fifth acceptance, that turn still runs. Check **Activity** to make sure the run has ended before continuing below.
 
-If workspace preparation, thread recovery, startup, or reply acceptance fails, the count stays unchanged, Auto OK switches off, and the issue returns to `blocked`. Check the blocker comment and address the cause before resuming. A failure after acceptance is an ordinary run failure and can trigger another reply if the issue becomes `blocked` again.
+For managed projects, Tasq retries workspace preparation on a later poll and keeps the pending Auto OK reply.
+
+If thread recovery, startup, or reply acceptance fails, the count stays unchanged, Auto OK switches off, and the issue returns to `blocked`. Check the blocker comment and address the cause before resuming. A failure after acceptance is an ordinary run failure and can trigger another reply if the issue becomes `blocked` again.
 
 ## Find the Thread ID
 

@@ -16,7 +16,7 @@ make dev-up
 再ビルドして再デプロイする必要があります。toolchain を更新しても、すでにビルド済みの
 バイナリには反映されません。
 
-このコマンドは `dev` container と OpenAPI UI を起動し、`dev` container 内で issue-tracker、orchestrator、Web UI を起動します。Docker Compose が host ports を自動割り当てし、割り当てられた URLs を表示します。
+このコマンドは `dev` container と OpenAPI UI を起動し、`dev` container 内で issue-tracker、orchestrator、agent、Web UI を起動します。Docker Compose が host ports を自動割り当てし、割り当てられた URLs を表示します。
 
 URLs を再表示します。
 
@@ -109,15 +109,16 @@ Frontend API client の生成には `generate:api` を使います。
 
 Generated Web UI API clients は、次の service を対象にします。
 
-- Issue Tracker: `docs/openapi/issue-tracker.yml` から `cmd/web/frontend/src/lib/generated/issue-tracker.ts` を生成します。
-- Orchestrator: `docs/openapi/orchestrator.yml` から `cmd/web/frontend/src/lib/generated/orchestrator.ts` を生成します。
+- Issue Tracker: `docs/openapi/issue-tracker.yml` から `cmd/web/frontend/apps/issue-tracker/src/lib/generated/issue-tracker.ts` を生成します。
+- Orchestrator: `docs/openapi/orchestrator.yml` から `cmd/web/frontend/apps/issue-tracker/src/lib/generated/orchestrator.ts` を生成します。
+- Agent: `docs/openapi/agent.yml` から `cmd/web/frontend/apps/agent/src/lib/generated/agent.ts` を生成します。
 
 API contract を変更するときは、同じ変更内で次の artifacts を更新します。
 
 1. `docs/openapi` 配下の owning service OpenAPI document。
-2. `cmd/web/frontend` で `npm run generate:api` を実行して生成する Web UI API clients。
+2. `cmd/web/frontend` で Agent は `npm run generate:api -w @tasq/agent`、Issue Tracker と Orchestrator は `npm run generate:api` でクライアントを再生成します。
 
-変更した endpoint が standalone frontend development で使われる場合は、`cmd/web/frontend/src/mocks` 配下の MSW handlers と fixtures も更新します。
+変更した endpoint が standalone frontend development で使われる場合は、`cmd/web/frontend/apps/issue-tracker/src/mocks` 配下の MSW handlers と fixtures も更新します。
 
 ## Documentation Updates
 
@@ -154,11 +155,27 @@ Documentation を更新するときは、英語版の `.md` と日本語版の `
 
 - Runtime state と SQLite files は repository の `.tasq/` 配下に作成され、git からは無視されます。
 - Compose は Go module/build caches、`cmd/web/frontend/node_modules`、Codex login state、GitHub CLI login state を named Docker volumes に保存します。
-- Orchestrator は各 project の `WORKFLOW.md` から Symphony-oriented runtime settings と issue ごとの agent prompt を解決し、fallback として `$TQ_HOME/WORKFLOW.md` を使います。
-- Web UI は Go server の proxy paths `/tracker/*` と `/orchestrator/*` 経由で local backends を呼び出します。
+- 管理対象プロジェクトでは保存済みの設定と `AGENTS.md` を使います。`WORKFLOW.md` を読み込むのは旧形式のプロジェクトだけです。
+- Compose の Agent はコンテナ内の `127.0.0.1:8082` で待ち受けます。専用UIの確認には下記の4サービスを使います。
 - Codex を device auth で認証し、authentication を `codex-home` Docker volume に永続化するため、初回に `make dev-codex-login` を実行します。
 - GitHub CLI を認証し、Git が `gh` を HTTPS credential helper として使うよう設定し、credential を `gh-config` Docker volume に永続化するため、初回に `make dev-gh-login` を実行します。Dev container から push する場合は HTTPS Git remote を使います。
 - Codex または GitHub access が必要な agent workflow を実行する前に、`make dev-codex-status` と `make dev-gh-status` で dev container が認証済みであることを確認します。
+
+## Agent の結合試験
+
+Python 3.10 以上、Git、Node.js、双方向の切り替えに対応した `tqdev` を PATH に通します。
+リポジトリのルートで実行します。第2引数には移行前の4サービスのディレクトリを指定します。旧版も Web の `-agent-url` と Agent の `-web-url` に対応している必要があります（例：`3e75761`）。省略すると新版でデータを作ります。
+
+```sh
+(cd cmd/web/frontend && npm ci && npm run build:apps)
+mkdir -p .tmp/bin
+go build -o .tmp/bin/ ./cmd/web ./cmd/agent ./cmd/issue-tracker ./cmd/orchestrator
+python3 scripts/agent-smoke.py .tmp/bin ~/.tasq-dev/system/bin
+```
+
+試験は `.tmp` 内の隔離ホームで Git と Codex のスタブを使い、代替ポートで4サービスを起動します。
+同じDBで再起動し、タスクと履歴のID、相互リンク、CLIとの更新、Agent停止中の課題操作、実行の復旧を確認します。
+専用UIを jsdom で操作し、複数作成、コピー、1件だけ拒否した後の再試行を確認します。
 
 ## tq CLI
 

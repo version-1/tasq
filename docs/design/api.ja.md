@@ -154,6 +154,7 @@ PATCH による直接編集と既存のステータス変更コマンドも引�
 `report-failure` には `{"operation_id":"attempt-1","reason":"timeout"}` を送信します。
 CLI では `tq issue report-failure <id> <operation-id> <reason>` を使います。
 通常は ready と in_progress を blocked にし、Auto OK の設定を適用します。
-ステータス、ブロッカーコメント、操作 ID は
+GitHub PR の `merge_url` を指定した場合は review で予約が一致するか解除済みのときだけ
+blocked にし、Auto OK を無効にします。ステータス、ブロッカーコメント、操作 ID は
 同一トランザクションで保存します。状態が対象外でも操作 ID を記録します。
 同じ課題に同じ ID を再送すると、再適用せず現在の課題を返します。試行ごとに新しい ID を使ってください。

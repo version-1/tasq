@@ -1,0 +1,13 @@
+.page {
+  padding: var(--space-6);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.page a { color: var(--text); text-decoration: underline; }
+.page [role="tablist"] { display: flex; gap: var(--space-2); }
+.page [role="alert"] { color: var(--danger); }
+.context { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.context .project { max-width: 100%; white-space: normal; }
+.actions { display: flex; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }

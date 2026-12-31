@@ -150,16 +150,4 @@ when it cannot proceed.
 The orchestrator does the same on timeout, failure or recovery of an interrupted
 run. Existing turn and stall limits apply. There is no automatic replay.
 
-While **Auto Merge Pending** is visible, switch off or choose **Cancel**.
-This clears the queued request, including during preparation. If instruction
-delivery has begun, cancellation stops the run and checks the result.
-**Stopping** prevents duplicate actions. For an unverified result, use **Open PR**
-and retry from the menu. Use **Stop** or `tq issue auto-merge <id> --stop` to interrupt the run.
-A verification turn resumes the thread to check whether the merge already
-happened. It cannot retract a submitted GitHub request. Unmerged and unknown
-results stay in review. Check the PR manually before retrying an unverified
-result. Use `--status` to inspect the state. Supply `--orchestrator-url URL`
-after the ID when local service discovery is unavailable.
-
-Upgrade both databases with `tq migrate` and `tq migrate orchestrator`
-before starting the updated services.
+Cancellation clears a pending request. After delivery begins, stopping resumes the thread to verify the result. Unmerged or unverified results stay in review. See [Web UI operations](../site/docs/guides/web-ui-operations.md) for controls and [Installation](../site/docs/getting-started/install.md) for database prerequisites.

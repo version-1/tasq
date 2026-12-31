@@ -153,7 +153,9 @@ status. Direct edits via PATCH and existing status shortcuts remain available.
 
 For `report-failure`, send `{"operation_id":"attempt-1","reason":"timeout"}`
 or use `tq issue report-failure <id> <operation-id> <reason>`. The tracker
-blocks ready or in-progress work subject to Auto OK. The tracker commits the status, blocker comment and
+blocks ready or in-progress work subject to Auto OK. A report with a GitHub
+PR `merge_url` applies only in review with a matching or cleared reservation
+and disables Auto OK. The tracker commits the status, blocker comment and
 operation ID together. It records the ID even when the status prevents a
 change. Reusing the ID on this issue returns the current issue without
 applying the report again. Use a fresh ID for each attempt.

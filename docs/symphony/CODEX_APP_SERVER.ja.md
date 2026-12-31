@@ -2,8 +2,9 @@
 
 Tasq は `bash -lc <codex.command>` で Codex app-server をローカルサブプロセスとして起動し、プロセスの
 作業ディレクトリには課題ごとのワークスペースを使います。リポジトリのワークフローは `codex.command`
-を `codex --sandbox workspace-write app-server` に設定し、開発コンテナ内で app-server が
-workspace-write sandbox posture で起動するようにします。
+を `codex app-server` に設定し、起動時のサンドボックス選択を Codex に委ねます。管理対象の
+チェックアウトではスレッドの開始・再開時に引き続き `workspace-write` を要求します。
+[ADR-0008](../adr/0008-inherit-codex-permissions.ja.md) を参照してください。
 
 インストール済み Codex CLI schema がプロトコルの正とする情報源です。Runner のメッセージ形式は、
 次のコマンドで生成される schema に基づきます。
@@ -118,6 +119,14 @@ bare リポジトリの objects・refs・logs、プロジェクト内の専用�
 Orchestrator が担当します。オブジェクト・参照・reflog を共有するため、他ブランチへの
 変更は可能です。この役割分担だけでは信頼関係のないエージェント間の完全な隔離や
 すべてのブランチ操作の禁止は保証できません。
+
+Managed の開始・再開時に、runner は Issue 専用キャッシュ配下の 3 ディレクトリに
+書き込めることを確認します。app-server の環境変数 `TMPDIR`、`GOTMPDIR`、`GOCACHE`
+にはそれぞれ `tmp`、`go-tmp`、`go-build` の絶対パスを設定します。子シェルもこの設定を
+継承します。`GOENV_DISABLE_GOCACHE=1` で goenv による上書きを防ぎます。取得済みの
+依存関係を読めるよう、runner は `GOMODCACHE` を変更しません。
+準備に失敗した場合は対象パスと原因を報告し、起動を中止します。共有領域への
+切り替えは行いません。承認ルール、親プロセス、Managed 以外の環境は変わりません。
 
 検証には sandbox が動作するホストで
 `go test ./internal/orchestrator/runner -run TestManagedSandbox -v -args -codex-sandbox`

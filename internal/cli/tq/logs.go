@@ -74,6 +74,8 @@ func resolveLogService(value string) (logService, error) {
 		return logService{name: "issue-tracker", file: "issue-tracker.log"}, nil
 	case "orchestrator":
 		return logService{name: "orchestrator", file: "orchestrator.log"}, nil
+	case "agent":
+		return logService{name: "agent", file: "agent.log"}, nil
 	case "web":
 		return logService{name: "web", file: "web.log"}, nil
 	default:
@@ -176,6 +178,7 @@ func printLogsHelp(w io.Writer) {
 	fmt.Fprintln(w, "Services:")
 	fmt.Fprintln(w, "  tracker, issue-tracker")
 	fmt.Fprintln(w, "  orchestrator")
+	fmt.Fprintln(w, "  agent")
 	fmt.Fprintln(w, "  web")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Flags:")

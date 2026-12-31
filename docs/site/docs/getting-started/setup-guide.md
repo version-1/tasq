@@ -11,15 +11,12 @@ you run Codex-backed agent work repeatedly.
 
 Keep these settings scoped to trusted local projects. Avoid granting broad global permissions for commands that can change Git history, remote state, credentials, or system configuration.
 
-## Codex Authentication
+## Codex Authentication {#codex-authentication}
 
-Codex authentication is a prerequisite for Tasq agent runs that use Codex. This
-guide assumes the Codex CLI is already authenticated with the account and
-workspace you intend to use.
+For scheduled Agent tasks, install Codex CLI **0.179.0 or later** on `PATH`.
+Run `codex --version` and `codex login status` as the user who starts Agent, with the same `CODEX_HOME` (default `$HOME/.codex`).
 
-For login methods, device authentication, API-key authentication, credential
-storage, and CI/CD authentication, see the official
-[Codex Authentication](https://developers.openai.com/codex/auth) documentation.
+If signed out, run `codex login` and check again. Agent reuses this login without a credential copy. Restart Agent after changing its environment. GitHub authentication is separate. See [Codex authentication](https://developers.openai.com/codex/auth) for login options.
 
 ## Agent-Friendly `tq` Usage
 
@@ -33,27 +30,23 @@ commands, issue lookup, comments, status transitions, and service operations.
 That reduces ambiguity when an agent needs to inspect a task, update progress,
 or add a note before handing work back.
 
-For the shortest Tasq install path, see [Install](./install.md). For command
-behavior and API resolution details, see [tq CLI](./concepts/tq-cli.md).
+For the shortest Tasq install path, see [Install](./install). For command
+behavior and API resolution details, see [tq CLI](./concepts/tq-cli).
 
 ## Register a managed project
 
-Run `tq config` to check the active home (normally `~/.tasq`) and configuration file.
+Run `tq config` to check the active home (normally `~/.tasq`).
 
-Start the tracker and Orchestrator for that profile. Ensure the Orchestrator account can fetch via SSH or HTTPS without a prompt. Keep credentials in the host agent or credential helper. Never include a token in the URL.
+Follow [Agent tasks](../guides/agent-tasks.md) to start the four services for that profile. Ensure the Orchestrator account can fetch via SSH or HTTPS without a prompt. Keep credentials in the host agent or credential helper. Never include a token in the URL.
 
 ```sh
-tq migrate
-tq service start
-tq migrate orchestrator
-tq orchestrator start
 tq project add git@example.org:team/demo.git --slug demo --base main
 tq project status demo
 ```
 
 Replace the URL and branch with your own. Alternatively, run `tq project add .` inside a checkout. Tasq reads only its `origin`. The slug defaults to the repository name and cannot be changed later. Omit `--base` for the remote default branch.
 
-Follow `pending` → `cloning` → `ready` with `project status`. Only ready projects run issues. On `failed`, inspect the reason, fix access and run `tq project retry demo`. In the Web UI, enter the Git URL in Add Project and use project settings to check status or retry.
+Follow `pending` → `cloning` → `ready` with `project status`. Only ready projects run issues. On `failed`, inspect the reason, fix access and run `tq project retry demo`. In Web UI builds with managed project controls, enter the Git URL in Add Project and use project settings to check status or retry.
 
 ## Migrate an existing project
 
@@ -72,9 +65,9 @@ Check IDs, issues, comments and history against the original records. Migration 
 
 ## Minimal Codex Permissions
 
-The Orchestrator creates `projects/demo/repo.git` and `projects/demo/worktrees/issue-<id>` under the profile home by default. It grants writes to the issue worktree and required Git metadata. Keep sibling worktrees, service databases and the original checkout outside write grants. Git refs and objects are shared, so use trusted repositories and hooks.
+The Orchestrator creates `projects/demo/repo.git` and `projects/demo/worktrees/issue-<id>` under the profile home by default. It grants writes to the issue worktree, required Git metadata and approved caches. Keep sibling worktrees, service databases and the original checkout outside write grants. Git refs and objects are shared, so use trusted repositories and hooks.
 
-Keep repository instructions in `AGENTS.md`. Managed runs ignore `WORKFLOW.md`. Settings inherit by field from defaults through global settings to project overrides. Use `null` to restore inheritance. See [Workflow Configuration](../guides/workflow-configuration.md) for hook failures and retries.
+Keep repository instructions in `AGENTS.md`. Managed runs ignore `WORKFLOW.md`. Settings inherit by field from defaults through global settings to project overrides. Use `null` to restore inheritance. See [Workflow Configuration](../guides/workflow-configuration) for hook failures and retries.
 
 ```sh
 tq project settings --global
@@ -108,7 +101,7 @@ project. For a direct check in a Tasq checkout, run:
 
 ```sh
 bash .agents/skills/tasq-permission-check/scripts/check-execpolicy.sh \
-  --rules codex/rules/tasq-dev.rules
+Run `tq config` to check the active home (normally `~/.tasq`).
 ```
 
 Every result other than `allow` is a permission gap. Add only the narrow Rule

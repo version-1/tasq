@@ -21,18 +21,20 @@ import (
 
 	"github.com/version-1/tasq/internal/buildinfo"
 	"github.com/version-1/tasq/internal/config"
+	"github.com/version-1/tasq/internal/uiswitch"
 )
 
-//go:embed frontend/dist
+//go:embed frontend/apps/issue-tracker/dist
 var embeddedAssets embed.FS
 
 func main() {
 	addr := flag.String("addr", fmt.Sprintf(":%d", config.DefaultWebPort), "web server listen address")
 	trackerURL := flag.String("tracker-url", fmt.Sprintf("http://127.0.0.1:%d", config.DefaultIssueTrackerPort), "issue-tracker base URL")
 	orchestratorURL := flag.String("orchestrator-url", "", "orchestrator base URL")
+	agentURL := flag.String("agent-url", "", "Agent UI origin for the service selector")
 	flag.Parse()
 
-	mux, err := newMux(*trackerURL, *orchestratorURL)
+	mux, err := newMux(*trackerURL, *orchestratorURL, *agentURL)
 	if err != nil {
 		log.Fatalf("initialize web server: %v", err)
 	}
@@ -88,8 +90,8 @@ func main() {
 	}
 }
 
-func newMux(trackerURL string, orchestratorURL string) (http.Handler, error) {
-	dist, err := fs.Sub(embeddedAssets, "frontend/dist")
+func newMux(trackerURL, orchestratorURL, agentURL string) (http.Handler, error) {
+	dist, err := fs.Sub(embeddedAssets, "frontend/apps/issue-tracker/dist")
 	if err != nil {
 		return nil, fmt.Errorf("open embedded frontend assets: %w", err)
 	}
@@ -100,8 +102,13 @@ func newMux(trackerURL string, orchestratorURL string) (http.Handler, error) {
 	})
 	mux.Handle("/tracker/", reverseProxy("/tracker", trackerURL))
 	mux.Handle("/orchestrator/", orchestratorProxy("/orchestrator", trackerURL, orchestratorURL))
+	agentURL, err = uiswitch.Origin(agentURL)
+	if err != nil {
+		return nil, errors.New("invalid agent origin")
+	}
+	mux.Handle("/agent/", http.NotFoundHandler())
 	mux.Handle("/", spaHandler{assets: dist})
-	return mux, nil
+	return uiswitch.Handler(mux, "issue-tracker", agentURL), nil
 }
 
 func orchestratorProxy(prefix, trackerURL, explicitURL string) http.Handler {

@@ -61,7 +61,7 @@ jobs:
 
       - name: Build embedded Web assets
         working-directory: cmd/web/frontend
-        run: npm run build
+        run: npm run build:apps
 
       - name: Test Go packages
         run: go test $(go list ./... | grep -Ev '^github.com/version-1/tasq/(cmd/tq|internal/cli/tq)$')
@@ -97,6 +97,31 @@ jobs:
       - name: Build TQ command
         run: go build ./cmd/tq
 
+  codex-isolation:
+    name: Agent isolation with latest Codex CLI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.4
+      - name: Install Codex and build tqdev
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cli" @openai/codex@latest
+          # Agent starts Codex without PATH. Pin the launcher to setup-node's executable.
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "$(command -v node)" "$RUNNER_TEMP/cli/node_modules/.bin/codex" > "$RUNNER_TEMP/bin/codex"
+          chmod +x "$RUNNER_TEMP/bin/codex"
+          go build -ldflags "-X github.com/version-1/tasq/internal/config.defaultHomeProfile=dev" -o "$RUNNER_TEMP/bin/tqdev" ./cmd/tq
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Verify model tools and project isolation
+        run: |
+          codex --version
+          go test -race ./internal/agent/codex -run '^TestRealIsolation$' -count=1 -real-isolation
+
   web:
     name: Web
     runs-on: ubuntu-latest
@@ -123,8 +148,11 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Build Storybook
+        run: npm run build-storybook
+
       - name: Build
-        run: npm run build
+        run: npm run build:apps
 
   compose:
     name: Compose config

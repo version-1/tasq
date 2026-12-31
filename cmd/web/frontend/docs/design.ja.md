@@ -10,6 +10,15 @@ visual token と component styling convention は
 ブラウザで確認しやすい visual reference は
 [ui-design-system.html](ui-design-system.html) です。
 
+## ワークスペース
+
+以下の `src/` と `index.html` は `apps/issue-tracker/` を基準にします。
+テーマ、基本部品、サイドバー、ヘッダー、パンくずの表示は `packages/ui/src/` に置き、
+`@tasq/ui/button` などの公開パスから読み込みます。共通UIからアプリや業務APIを参照しません。
+アプリがリンク部品、URL、翻訳済みラベル、検索欄、操作を渡します。
+Issueの行と並べ替えは機能側に置き、添付URLの変換と通知ストアの購読は
+`src/components/ui/` のアダプターが担当します。
+
 ## Routing
 
 Route は `src/App.tsx` で `react-router-dom` を使って手動定義します。
@@ -24,6 +33,7 @@ scoped resource と detail page には path parameter を使います。
 - `/dashboard/stats` は dashboard metrics と実行中 agent summary を表示します。
 - `/projects/:projectKey/issues` は単一 project の issue を表示します。
 - `/projects/:projectKey/table` は単一 project の issue をページング付き table で表示します。
+- `/projects/:projectKey/dependencies`は選択したプロジェクト内の課題の依存関係を全体または連結グループ別に表示します。
 - `/projects/:projectKey` は `/projects/:projectKey/issues` に redirect します。
 - `/projects/:projectKey/settings` は Managed Project settings を表示します。
 - `/projects/:projectKey/artifacts` は成果物タブにプロジェクトの文書一覧を表示する。
@@ -37,7 +47,7 @@ frontend code を追加または移動するときは、次の責務境界を使
 ```text
 src/
   app/          route entry file のみ
-  components/   app-shell component と domain-independent UI primitive
+  components/   アプリのレイアウトと共通部品のアダプター
   features/     page-level component と domain-aware feature component
   lib/          API client、generated type、i18n、store、shared runtime helper
   mocks/        local/mock 実行用の MSW handler と fixture data
@@ -48,7 +58,7 @@ dependency direction は単純に保ちます。
 
 - `src/app` は `components`、`features`、`lib` から import できます。
 - `src/features` は `components` と `lib` から import できます。
-- `src/components/ui` は domain-independent に保ちます。
+- `packages/ui/src` は domain-independent に保ちます。
 - `src/components/layout` は app shell、navigation、modal slot、layout-level context を扱えます。
 
 ## Architecture Layers
@@ -184,19 +194,19 @@ feature の state と rendering responsibility は分けます。
 - feature view state と derived view model は feature の `hooks/`、または component-local な場合は owning component の近くに置く。
 - feature-scoped provider は feature の `context/` に置く。
 - feature-facing API adapter は feature の `api/` に置き、`src/lib/api` に委譲する。
-- domain vocabulary を持たない reusable display-only UI は `src/components/ui` に置く。
+- domain vocabulary を持たない reusable display-only UI は `packages/ui/src` に置く。
 - API client、generated type、i18n、store、runtime helper は `src/lib` に置く。
 
-同じ component が 2 回使われたという理由だけで `src/components/ui` に昇格しません。feature 外で具体的な再利用があり、product-domain props や behavior なしに表現できる場合だけ昇格します。props が広すぎる、boolean が増える、呼び出し側にとって分かりにくい場合は feature-owned のままにし、domain-free な primitive だけを切り出します。
+同じ component が 2 回使われたという理由だけで `packages/ui/src` に昇格しません。feature 外で具体的な再利用があり、product-domain props や behavior なしに表現できる場合だけ昇格します。props が広すぎる、boolean が増える、呼び出し側にとって分かりにくい場合は feature-owned のままにし、domain-free な primitive だけを切り出します。
 
 ## Shared UI Components
 
-Domain-independent な UI primitive は `src/components/ui/` に置きます。
+Domain-independent な UI primitive は `packages/ui/src/` に置きます。
 
 issue、project、dashboard の domain concept を知らない再利用 UI はこの directory に置きます。例は次のとおりです。
 
 ```text
-components/ui/
+packages/ui/src/
   badge/
   button/
   context-menu/
@@ -208,9 +218,9 @@ components/ui/
   toast/
 ```
 
-Shared Markdown rendering は複数 domain で使うため `components/ui/markdown/` が所有します。Shared modal rendering は generic portal slot を提供するため `components/ui/modal/` が所有します。
+Shared Markdown rendering は複数 domain で使うため `packages/ui/src/markdown/` が所有します。Shared modal rendering は generic portal slot を提供するため `packages/ui/src/modal/` が所有します。
 
-Domain-specific label、issue status transition、project workflow table、page-specific layout は `components/ui` に置きません。
+Domain-specific label、issue status transition、project workflow table、page-specific layout は `packages/ui/src` に置きません。
 
 ## Layout Components
 
@@ -228,7 +238,7 @@ Feature view は layout shell の中に render できますが、layout componen
 
 ### テーマの責務
 
-`src/components/layout/use-theme.ts` は、レイアウトのサイドバーにあるテーマ切替スイッチの
+`packages/ui/src/use-theme.ts` は、レイアウトのサイドバーにあるテーマ切替スイッチの
 実行時のテーマ状態を所有し、解決した値を `html[data-theme]` に反映します。決定順序と
 pre-mount/runtime の同期契約は [UI デザインシステム](ui-design-system.ja.md) を参照してください。
 
@@ -242,7 +252,7 @@ pre-mount/runtime の同期契約は [UI デザインシステム](ui-design-sys
 
 Storybook title は所有責務に合わせます。
 
-- `src/components/ui` は `UI/...`
+- `packages/ui/src` は `UI/...`
 - `src/components/layout` は `Layout/...`
 - `src/features/<feature>` は `Features/<Feature>/...`
 

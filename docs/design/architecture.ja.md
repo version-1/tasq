@@ -2,7 +2,7 @@
 
 Tasq は、課題管理と orchestrator の実行状態の観測をローカル優先で行うタスクシステムです。
 
-現在のアーキテクチャでは、課題管理とオーケストレーションを分離します。issue-tracker は課題の状態とユーザー向け API を所有します。orchestrator は過去の実行状態と任意の実行時調査機能を所有します。UI クライアントは主に issue-tracker にアクセスします。Web UI サーバーは、将来の実行状態ビューに備えて orchestrator へのプロキシパスも公開します。
+Issue Tracker は課題の状態を管理します。Orchestrator はワークツリーで課題を実行し、Agent は独立したタスクの実行予定を管理します。Web は画面を提供し、Issue Tracker と Orchestrator の API にリクエストを転送します。
 
 ## Goals
 
@@ -17,7 +17,6 @@ Tasq は、課題管理と orchestrator の実行状態の観測をローカル�
 - 本番向けの認証と認可。
 - 最初の実装範囲における完全な Codex app-server runner。
 - 最初の実装範囲における Linear などの外部 tracker 連携。
-- 割り当てや worker スケジューリングの意味論。
 
 ## Components
 
@@ -31,7 +30,7 @@ Responsibilities:
 - 課題の状態、優先度、担当者を表示する。
 - issue-tracker を呼び出して課題を状態間で移動する。
 - SPA fallback でブラウザルートを配信する。
-- `/tracker/*` を issue-tracker に、`/orchestrator/*` を orchestrator にプロキシする。
+- `/tracker/*` を issue-tracker に、`/orchestrator/*` を orchestrator にプロキシする。サイドバーから Agent へ切り替えるために `-agent-url` を使う。
 
 Web UI の構造とスタイル規約は [web.ja.md](web.ja.md) を参照してください。
 
@@ -58,9 +57,9 @@ Responsibilities:
 - 課題の説明とコメント用の画像添付ファイルをアップロードする。
 - 既定では人が読みやすい出力を使い、ツール利用向けに JSON 出力をサポートする。
 - issue-tracker API URL を `--api-url`、`TQ_API_URL`、`$TQ_HOME/system/state.json`、または `http://localhost:37651` から解決する。
-- `tq service` でホストローカルの issue-tracker と orchestrator のプロセスを管理する。
+- `tq service` でローカルの4サービスを管理する。
 - コマンドが失敗した場合は、既定で stderr に色付きの `Error: <message>` を出力する。`--output json` 指定時は機械判読可能な `{"error":"<message>"}` envelope を維持し、いずれもゼロ以外の終了コードを返す。
-- orchestrator を直接呼び出さない。
+- `tq issue auto-merge` は Orchestrator に、`tq agent task` は Agent に送る。
 - 実験的な閲覧専用コンソール `tq tui` を提供する。このコマンドは Issue Tracker から課題データを読み取り、必要に応じてオーケストレーターから実行状況を読み取るが、変更用または更新要求用の API は呼び出さない。
 
 ### issue-tracker
@@ -99,15 +98,7 @@ orchestrator 内部のパッケージ単位の境界（`run`、`runstore`、`tra
 
 ### agent
 
-将来のエージェントは、orchestrator に制御される Codex app-server プロセスです。
-
-Responsibilities:
-
-- orchestrator からタスクを受け取る。
-- ワークスペース内でタスクを実行する。
-- JSON-RPC 経由で実行の進捗を orchestrator に報告する。
-
-orchestrator は runner boundary を通じて Codex app-server を起動し、ローカルの runstore に実行の進捗を記録します。
+[Agent](agent.ja.md) は定期タスク、セッション、実行履歴を `agent.sqlite` で管理し、共有の Codex app-server を使います。Orchestrator は課題の実行専用に別の Codex ランナーを使います。
 
 ### workspace
 
@@ -134,9 +125,10 @@ tq ─────┘
                  │
                  └─ $TQ_HOME/system/data/attachments
 
+        agent ──────────── SQLite: tasks, sessions, runs
         orchestrator ───── SQLite: runs, runner_events, workspace metadata
                 │
-                ├─ future: agent-runner ── Codex app-server over JSON-RPC
+                ├─ agent-runner ── Codex app-server over JSON-RPC
                 └─ workspace manager ── git workspace / isolated runtime
 ```
 
@@ -153,6 +145,8 @@ orchestrator は課題の状態を直接変更しません。課題の状態変�
 - `cmd/issue-tracker`
 - `cmd/tq`
 - `cmd/orchestrator`
+- `cmd/agent`
+- `cmd/web`
 - 課題とプロジェクト用の issue-tracker SQLite テーブル。
 - issue-tracker の添付ファイルメタデータを SQLite に保存し、画像バイト列を `$TQ_HOME` 配下に保存する仕組み。
 - 実行、runner event、ワークスペースメタデータ、ワークスペースセットアップ失敗用の orchestrator SQLite テーブル。
