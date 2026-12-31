@@ -33,13 +33,18 @@ Tasq uses issues to coordinate parallel work from assignment through merge.
 - **Automate setup.** Tasq gives each task its own Git worktree. Configure the `after_create` hook to install dependencies when Tasq creates the worktree.
 - **Choose what to automate.** Agents can open PRs. For a blocked issue where an `ok` reply is appropriate, [Auto OK](../guides/recover-blocked-session.md) sends that reply to resume work. For a PR in review, [Auto Merge](../guides/web-ui-operations.md#auto-merge) asks the agent to merge once required checks and approvals pass.
 
-## Tasq architecture and the Agent service {#architecture}
+## Software Factory {#software-factory}
 
-Use the `tq` CLI or Web UI to register issues and their dependencies. Orchestrator polls Issue Tracker with `GET /api/v1/queue` and runs eligible issues in separate Git worktrees.
+<span id="architecture" />
+
+The [Software Factory](concepts/software-factory.md) model connects two loops in Tasq. One delivers changes. The other uses the results to decide what to work on next.
+
+- **Inner Loop — implement a change.** Orchestrator picks up eligible issues. Coding agents implement changes, run tests, and open PRs in isolated Git worktrees.
+- **Outer Loop — decide what comes next.** [Agent Service](concepts/agent-service.md) checks issues and comments when a task runs. It can create follow-up issues or revise dependencies according to your instructions.
 
 <span id="agent-service" />
 
-[Agent](../guides/agent-tasks.md) uses the `tq` CLI to check and update issues in its project on demand or on a schedule. For example, if Agent finds that the UI needs an unfinished API, it can add the API issue as a dependency of the UI issue. Issue Tracker then keeps the `ready` UI issue pending until the dependency is satisfied.
+Issue Tracker connects the loops. For example, a coding agent can report a failing integration test in a comment. On the next scheduled run, Agent can read the comment and propose a fix as a new issue.
 
 ![Tasq architecture. On the left, Agent Service checks and updates issues through the tq CLI. On the right, Orchestrator polls Issue Tracker and dispatches eligible issues to separate worktrees.](/img/tasq-architecture-en.png)
 
@@ -49,11 +54,12 @@ Use the `tq` CLI or Web UI to register issues and their dependencies. Orchestrat
 | --- | --- |
 | Large features | Split a search feature into indexing, API, and UI issues. Run indexing and UI work in parallel, then start integration tests once all three are complete. |
 | Autonomous development | Ask an agent to open a PR. Enable Auto OK for routine pauses where an `ok` reply is enough. Use Auto Merge to merge the PR once required checks and approvals pass. |
-| Security checks | Schedule a weekly issue to check dependencies for known vulnerabilities. Ask the coding agent to report affected versions and open a PR for any necessary updates. |
-| Continuous refactoring | Schedule a monthly review of duplicate validation logic. Create a separate issue for each change so the team can review small PRs independently. |
-| Documentation maintenance | Before each release, compare CLI help with the installation guide. Ask the coding agent to correct outdated examples and verify the links. |
+| Supervision | Each morning, summarize blocked issues that need a decision from a person before work can resume. |
+| Quality management | Read test results in issue comments and propose regression tests for missed cases. |
+| Continuous maintenance | Schedule issues for dependency security checks, checks for duplicate code, and documentation audits. |
+| Continuous improvement | Collect recurring feedback from past reviews and suggest additions to the team's checklist. |
 
-For recurring maintenance, [schedule an Agent task](../guides/agent-tasks.md) to check for an open issue before creating a new one. Once the issue is `ready` and its dependencies are satisfied, Orchestrator starts a coding agent to do the work.
+See [Agent Service examples](concepts/agent-service.md#scope) for planning, tracking blocked work, and scheduling maintenance without duplicating open issues.
 
 ## Documentation Map
 
@@ -64,5 +70,5 @@ For recurring maintenance, [schedule an Agent task](../guides/agent-tasks.md) to
 | Set up permissions for Codex and local commands | [Setup Guide](setup-guide.md) |
 | Understand how Tasq works | [Concepts](concepts/overview.md) |
 | Customize a project's workflow | [Workflow Configuration](../guides/workflow-configuration.md) |
-| Schedule recurring maintenance | [Agent Tasks](../guides/agent-tasks.md) |
+| Set up one-time or recurring tasks | [Agent Tasks](../guides/agent-tasks.md) |
 | Look up a command | [CLI Reference](../reference/cli-reference.md) |
