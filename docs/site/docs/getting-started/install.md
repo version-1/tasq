@@ -87,8 +87,8 @@ Tasq opens the local Web UI in your browser. A fresh installation has no project
 
 ## Next steps
 
-- **Create your first pull request** — Follow the [Agent Tutorial](agent-tutorial.md). Have Git, a GitHub account, and the GitHub CLI ready. Check your login with `gh auth status`. If you use Codex, [check its login](setup-guide.md#codex-authentication) too.
-- **Schedule tasks** — [Verify Codex CLI 0.179.0 or later and sign in](setup-guide.md#codex-authentication), then [set up an Agent task](../guides/agent-tasks.md).
+- **Create your first pull request** — Follow the [Agent Tutorial](agent-tutorial.md). Have Git, a GitHub account, and the GitHub CLI ready. Check your login with `gh auth status`. If you use Codex, [check its login](../guides/codex-setup.md#codex-authentication) too.
+- **Schedule tasks** — [Verify Codex CLI 0.179.0 or later and sign in](../guides/codex-setup.md#codex-authentication), then [set up an Agent task](../guides/agent-tasks.md).
 
 ## Manage services
 

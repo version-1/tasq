@@ -67,7 +67,10 @@ See [Agent Service examples](concepts/agent-service.md#scope) for planning, trac
 | --- | --- |
 | Install the CLI and start local services | [Install](install.md) |
 | Turn a plan into issues and open a GitHub PR | [Agent Tutorial](agent-tutorial.md) |
-| Set up permissions for Codex and local commands | [Setup Guide](setup-guide.md) |
+| Register, sync or migrate a repository | [Manage Projects](../guides/project-management.md) |
+| Install agent skills | [Set Up Tasq Tools](../guides/tasq-tools.md) |
+| Sign in to Codex | [Set Up Codex](../guides/codex-setup.md) |
+| Check sandbox access and command rules | [Configure Codex Permissions](../guides/codex-permissions.md) |
 | Understand how Tasq works | [Concepts](concepts/overview.md) |
 | Customize a project's workflow | [Workflow Configuration](../guides/workflow-configuration.md) |
 | Set up one-time or recurring tasks | [Agent Tasks](../guides/agent-tasks.md) |

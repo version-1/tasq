@@ -1,7 +1,6 @@
 ---
 id: web-ui-operations
 title: Web UI Operations
-sidebar_position: 2
 ---
 
 # Web UI Operations

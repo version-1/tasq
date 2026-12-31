@@ -87,8 +87,8 @@ tq web
 
 ## 次のステップ
 
-- **最初の PR を作る** — [エージェントチュートリアル](agent-tutorial.md)に進みます。Git、GitHub アカウント、GitHub CLI を用意し、`gh auth status` でログイン状態を確認してください。Codex を使う場合は [Codex の認証](setup-guide.md#codex-authentication)も確認します。
-- **タスクを定期実行する** — [Codex CLI が 0.179.0 以上であることとログイン状態を確認](setup-guide.md#codex-authentication)してから、[Agent タスクを設定](../guides/agent-tasks.md)します。
+- **最初の PR を作る** — [エージェントチュートリアル](agent-tutorial.md)に進みます。Git、GitHub アカウント、GitHub CLI を用意し、`gh auth status` でログイン状態を確認してください。Codex を使う場合は [Codex の認証](../guides/codex-setup.md#codex-authentication)も確認します。
+- **タスクを定期実行する** — [Codex CLI が 0.179.0 以上であることとログイン状態を確認](../guides/codex-setup.md#codex-authentication)してから、[Agent タスクを設定](../guides/agent-tasks.md)します。
 
 ## サービスを管理する
 

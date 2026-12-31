@@ -1,10 +1,9 @@
 ---
 id: workflow-configuration
-title: Workflow Configuration
-sidebar_position: 1
+title: ワークフローの設定
 ---
 
-# Workflow Configuration
+# ワークフローの設定
 
 Managed Project の実行設定は項目ごとに組み込みの既定値、DB の全体設定、プロジェクト設定の順で適用します。次の実行から変更が反映されます。実行中のエージェントは開始時の設定を使います。
 

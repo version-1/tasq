@@ -1,10 +1,9 @@
 ---
 id: web-ui-operations
-title: Web UI Operations
-sidebar_position: 2
+title: Web UI の操作
 ---
 
-# Web UI Operations
+# Web UI の操作
 
 [4サービスを起動](../getting-started/install.md#services)し、`tq service status` でポートを確認します。以前のブックマークが別のサービスを指している場合があるため、`tq web` で現在の画面を開きます。
 

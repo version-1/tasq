@@ -1,7 +1,6 @@
 ---
 id: update-tasq
 title: Update Tasq
-sidebar_position: 5
 ---
 
 # Update Tasq

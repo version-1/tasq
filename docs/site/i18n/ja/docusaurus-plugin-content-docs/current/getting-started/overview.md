@@ -67,7 +67,10 @@ Tasq では、[Software Factory](concepts/software-factory.md) という考え�
 | --- | --- |
 | CLI をインストールしてローカルサービスを起動する | [インストール](install.md) |
 | 作業計画を課題に分け、GitHub で PR を作成する | [エージェントのチュートリアル](agent-tutorial.md) |
-| Codex とローカルコマンドの権限を設定する | [セットアップガイド](setup-guide.md) |
+| リポジトリを登録・同期・移行する | [プロジェクトの管理](../guides/project-management.md) |
+| エージェント用のスキルを導入する | [Tasq Tools のセットアップ](../guides/tasq-tools.md) |
+| Codex にログインする | [Codex のセットアップ](../guides/codex-setup.md) |
+| 書き込み範囲と実行権限を確認する | [Codex の権限設定](../guides/codex-permissions.md) |
 | Tasq の構成を理解する | [基本概念](concepts/overview.md) |
 | 作業手順をプロジェクトに合わせる | [ワークフローの設定](../guides/workflow-configuration.md) |
 | 単発・定期タスクを設定する | [Agent タスク](../guides/agent-tasks.md) |

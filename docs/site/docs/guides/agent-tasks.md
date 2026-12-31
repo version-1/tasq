@@ -1,9 +1,9 @@
 ---
 id: agent-tasks
-title: Agent tasks in the CLI and Agent UI
+title: Agent Tasks
 ---
 
-# Agent tasks in the CLI and Agent UI
+# Agent Tasks
 
 The standalone Agent service schedules tasks and keeps their conversations and run history.
 The orchestrator handles Issue workflows separately. The CLI and Agent UI must use the same
@@ -21,7 +21,7 @@ tq service start
 tq service status
 ```
 
-Check that all four services are `running`. [Verify Codex and its login](../getting-started/setup-guide.md#codex-authentication) before the first run. Replace the [default ports](../getting-started/install.md#services) below with the tracker and Agent ports reported by status.
+Check that all four services are `running`. [Verify Codex and its login](codex-setup.md#codex-authentication) before the first run. Replace the [default ports](../getting-started/install.md#services) below with the tracker and Agent ports reported by status.
 
 ```sh
 export TQ_API_URL=http://127.0.0.1:37651
@@ -137,7 +137,7 @@ Consumed one-shots stay consumed. Check history before requesting another manual
 - **Switch unavailable**. Check that Web’s `-agent-url` and Agent’s `-web-url` match the actual origins. Issues remain available when Agent is offline. Choose **Check again** after recovery.
 - **Missing task or conflict**. Check both origins, the project key and IDs.
   Refresh before retrying. Wait for an active run to finish or cancel it before resetting.
-- **Failed run**. Inspect `tq logs agent` and the run error. Repeat the [Codex checks](../getting-started/setup-guide.md#codex-authentication) in the Agent environment.
+- **Failed run**. Inspect `tq logs agent` and the run error. Repeat the [Codex checks](codex-setup.md#codex-authentication) in the Agent environment.
   If the model is unsupported,
   select one available to your account.
   For `cannot verify isolated Codex thread`, check the field named in the error.

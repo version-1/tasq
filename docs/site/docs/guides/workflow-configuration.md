@@ -1,7 +1,6 @@
 ---
 id: workflow-configuration
 title: Workflow Configuration
-sidebar_position: 1
 ---
 
 # Workflow Configuration

@@ -1,250 +1,28 @@
 ---
 id: codex-autonomy-setup
-title: Codex 自律実行セットアップ
-sidebar_position: 3
+title: Codex の自律実行
 ---
 
-# Codex 自律実行セットアップ
+# Codex の自律実行
 
-Codex は、リポジトリに作業ルールが明記され、ローカルワークスペースが
-trusted になっており、日常的な検証コマンドを中断なしで実行できると動きやすくなります。
+まず小さな課題を1件選び、[Codex の認証](codex-setup.md)と[コマンドの実行権限](codex-permissions.md)を確認します。最初の実行を見ながら、自動で進める作業と人の判断を待つ作業を決めます。
 
-このガイドは、Tasq の checkout で長めのローカル Codex 作業を進めるための
-準備をまとめます。このセットアップを行ってもセッションが blocked になる場合は、
-[blocked になったセッションを復旧する](./recover-blocked-session)を使って、
-Tasq の activity から正確な Codex thread を resume してください。
+## 1. リポジトリの作業ルールを決める
 
-Codex 製品の詳細は、公式 Codex documentation の
-[custom instructions](https://developers.openai.com/codex/customization)、
-[permissions](https://developers.openai.com/codex/enterprise/permissions)
-を参照してください。
+繰り返し使う手順は `AGENTS.md` に書きます。Orchestrator が管理する実行では、[ワークフローの設定](workflow-configuration.md)でプロンプトとフックを指定します。`WORKFLOW.md` は読み込まれません。
 
-## 1. リポジトリ指示を最新に保つ
+- ベースブランチ、ブランチ名、コミットと PR の作成ルールを指定します。
+- 変更箇所ごとに必要なテスト、ビルド、ドキュメント更新の手順を示します。
+- 承認が必要な操作と、作業が止まったときの報告内容を決めます。長い手順は別の文書にまとめてリンクします。
 
-Codex はセッション開始時に `AGENTS.md` からリポジトリ指示を読みます。このファイルは
-実務で使える内容に絞り、簡潔に保ってください。
+## 2. 課題ごとに完了条件を決める
 
-- 望ましい言語と文体。
-- ブランチ、commit、push、PR のルール。
-- 必須の検証コマンド。
-- ワークフローで使う場合は、許可済みコマンドを安全に実行するためのラッパースクリプト例。
-- ドキュメント同期ルール。
+期待する結果、変更範囲、変更しない箇所を明記し、コミット、プッシュ、PR 作成のどこまで任せるかを決めます。例えばドキュメントの修正なら、次のように依頼できます。
 
-ワークフローが `AGENTS.md` に置くには長くなった場合は、詳細を versioned docs に
-移し、`AGENTS.md` からリンクしてください。
+> 日英のリンク切れを修正してください。アプリのコードは変更しません。ドキュメントをビルドし、develop 向けに PR を作成して、課題に PR の URL とビルド結果を報告してください。リンク先を判断できない場合は変更前に確認してください。
 
-## 2. Codex Configuration をメンテナンスする
+## 3. 最初の実行を確認する
 
-Managed Project の権限は Orchestrator が実行ごとに設定します。[最小限の Codex 権限設定](../getting-started/setup-guide.md#minimal-codex-permissions)を確認してください。以下の手動設定例は、Tasq の外で Codex を直接起動する場合だけに使います。
+課題を **Ready** にし、Web UI の **Activity** とコメントで進捗を追います。処理が止まったら、承認前にコマンド、実行場所、影響範囲を確認します。削除、履歴の書き換え、認証情報の変更、予定外のリモート操作は人が判断します。
 
-Codex の自律性は、リポジトリ指示だけでなくローカル設定にも依存します。
-Tasq の checkout を追加したとき、長く使う worktree を作成したとき、または
-リポジトリ外へ書き込む toolchain を導入したときは、`~/.codex/config.toml` を
-更新してください。
-
-まず、Codex に操作させたい checkout または worktree を trusted project として
-登録します。
-
-```toml
-# ~/.codex/config.toml
-
-[projects."/Users/YOU/src/tasq"]
-trust_level = "trusted"
-```
-
-次に、workspace-write の権限を明示します。古い Codex configuration では
-`sandbox_workspace_write.writable_roots` を使い、project、Tasq project の
-`.git` directory、日常的な commands が必要とする tool cache directories への
-書き込みを許可します。
-
-```toml
-# ~/.codex/config.toml
-
-sandbox_mode = "workspace-write"
-approval_policy = "on-request"
-
-[sandbox_workspace_write]
-writable_roots = [
-  "/Users/YOU/src/tasq",
-  "/Users/YOU/src/tasq/.git",
-  "/Users/YOU/Library/Caches",
-  "/Users/YOU/.cache",
-  "/Users/YOU/.npm",
-  "/Users/YOU/.pnpm-store",
-  "/Users/YOU/Library/pnpm/store",
-  "/Users/YOU/go/pkg/mod",
-  "/Users/YOU/.cargo",
-  "/Users/YOU/.gradle",
-  "/Users/YOU/.m2",
-]
-```
-
-手動プロファイルでは必要なキャッシュだけを `workspace_roots` に追加します。
-
-```toml
-# ~/.codex/config.toml
-
-[permissions.tasq_workspace.workspace_roots]
-"/Users/YOU/Library/Caches" = true
-"/Users/YOU/.cache" = true
-"/Users/YOU/.npm" = true
-"/Users/YOU/.pnpm-store" = true
-"/Users/YOU/Library/pnpm/store" = true
-"/Users/YOU/go/pkg/mod" = true
-"/Users/YOU/.cargo" = true
-"/Users/YOU/.gradle" = true
-"/Users/YOU/.m2" = true
-```
-
-cache の一覧は、ローカル workflow で使う language、CLI、SDK に合わせて調整します。
-よくある例は npm、pnpm、Go、Cargo、Gradle、Maven、Python package caches、
-SDK 固有の cache directories です。許可する path は狭く保ち、home directory
-全体ではなく必要な cache directory だけを指定してください。
-
-Tasq は agent work に Git worktrees を使います。Tasq に project を追加した場合は、
-その project root の `.git` path への書き込みも許可してください。worktree checkout
-では Git metadata が root repository を指す file として置かれることがあり、branch、
-commit、stash、worktree operations では root の `.git` directory への書き込みが
-必要になる場合があります。
-
-## 3. 日常的なローカルコマンドを許可する
-
-リスクの低い読み取りコマンドや検証コマンドが繰り返しの prompt なしで動くと、
-Codex はより自律的に進められます。allowlist は狭く保ち、破壊的操作、
-履歴の書き換え、認証情報の変更、直接のリモート書き込みは prompt または
-明示的なラッパースクリプトの後ろに残してください。
-
-繰り返し使うコマンド判断には Codex rules を使います。現在の `.rules` file format、
-rule fields、`codex execpolicy check` については、公式の
-[Codex rules documentation](https://developers.openai.com/codex/rules)を参照してください。
-
-Tasq 作業で有用な低リスクのコマンド群は次のとおりです。
-
-- `git status`、`git diff`、`git log`、`git show`。
-- `rg`、`sed -n`、`cat`、`find`、`ls`。
-- `go test ./...`、`npm run typecheck`、対象を絞った frontend test commands。
-- ドキュメント変更用の `make dev-docs-build` または
-  `cd docs/site && npm run build`。
-- read-only の `gh pr view`、`gh pr diff`、`gh pr checks`。
-
-ラッパースクリプトは任意の例であり、Tasq の必須コマンドではありません。引数を検証し、
-副作用を限定するスクリプトをワークフロー側で用意している場合は、生のコマンドを直接
-許可するのではなく、そのスクリプト経由で許可済みのリモート書き込みを実行できます。
-
-```sh
-~/.codex/bin/safe-git-push
-~/.codex/bin/safe-gh-edit pr <number> --body-file <file>
-```
-
-ユーザー単位の既定値には `~/.codex/rules/default.rules` を使います。Tasq project
-local の既定値として共有する場合は `.codex/rules/default.rules` に置き、Codex が
-project `.codex/` layer を読み込めるように project を trusted に保ってください。
-
-```python
-# ~/.codex/rules/default.rules or .codex/rules/default.rules
-
-prefix_rule(
-    pattern = ["git", ["status", "diff", "log", "show"]],
-    decision = "allow",
-    justification = "Read-only Git inspection is safe for routine Tasq work.",
-    match = [
-        "git status --short",
-        "git diff -- docs/site",
-        "git log --oneline -5",
-        "git show --stat",
-    ],
-)
-
-prefix_rule(
-    pattern = [["rg", "find", "ls", "cat"]],
-    decision = "allow",
-    justification = "Repository inspection commands are safe when scoped by the sandbox.",
-    match = [
-        "rg TODO docs",
-        "find docs/site -maxdepth 2 -type f",
-        "ls docs/site",
-        "cat AGENTS.md",
-    ],
-)
-
-prefix_rule(
-    pattern = ["npm", "run", ["build", "typecheck", "test"]],
-    decision = "allow",
-    justification = "Tasq frontend and docs verification commands are expected.",
-    match = [
-        "npm run build",
-        "npm run typecheck",
-        "npm run test",
-    ],
-)
-
-prefix_rule(
-    pattern = ["go", "test"],
-    decision = "allow",
-    justification = "Go tests are routine local verification.",
-    match = [
-        "go test ./...",
-        "go test ./internal/...",
-    ],
-)
-
-prefix_rule(
-    pattern = ["/Users/YOU/.codex/bin/safe-git-push"],
-    decision = "prompt",
-    justification = "Remote writes should stay explicit even when routed through a wrapper script.",
-)
-```
-
-rules を編集した後は、Codex を再起動して更新後の file を読み込ませます。rule を
-使い始める前に検証する場合は、次の command を実行します。
-
-```sh
-codex execpolicy check --pretty \
-  --rules ~/.codex/rules/default.rules \
-  -- git status --short
-```
-
-## 4. タスク目標と作業経路を整備する
-
-大きめのタスクでは、Codex に明確なタスク目標と、作業の進め方が分かる経路の両方を
-渡します。プロンプトではその実行で到達すべき成果を定義し、`AGENTS.md` では
-リポジトリ内でエージェントが繰り返し使う作業ステップを説明します。
-
-タスク目標には次を含めます。
-
-- 対象 branch または PR。
-- 対象範囲に含めるファイルやプロダクト領域。
-- 変更してはいけないもの。
-- 必須のテストやドキュメント build コマンド。
-- Codex が commit、push、PR 作成まで行うべきか。
-
-`AGENTS.md` では、エージェントの経路を明確にします。
-
-- 編集前に現在の状態を確認する方法。
-- 実装ステップとその順序。
-- 作業を検証するコマンド。
-- 人間の approval が必要な操作。
-- 想定した経路が blocked になった場合の対応。
-
-Managed 実行のプロンプトや hooks は[ワークフロー設定](./workflow-configuration)で管理します。
-
-タスクが長くなる場合は、Codex に goal を保持し、進捗に応じて更新するよう依頼
-します。明確なタスク目標と作業経路を組み合わせることで、行き止まりを減らし、
-ターミナル接続が切れたときや、セッションの resume が必要になったときにも復旧
-しやすくなります。復旧手順は
-[blocked になったセッションを復旧する](./recover-blocked-session)を参照してください。
-
-## 5. 自律性を制限範囲内に保つ
-
-自律性は待ち時間を減らすためのもので、レビューを迂回するためのものではありません。
-次の操作は明示的な確認対象に残します。
-
-- ファイルやブランチの削除。
-- Git history の書き換え。
-- 認証情報、global configuration、managed policy の編集。
-- prompt、review step、またはコマンドを制限するラッパーを通さない remote push。
-- prompt、review step、またはコマンドを制限するラッパーを通さない GitHub issues / PRs の編集。
-- trusted ワークスペースの外でのコマンド実行。
-
-Codex が approval を求めた場合は、許可する前にコマンド、作業ディレクトリ、
-想定される副作用を確認してください。
+`blocked` になった場合は[再開前にセッションを確認](recover-blocked-session.md)します。手順が安定したら、自動で再開してよい課題には [Auto OK](../getting-started/concepts/issue-tracker.md)、特定の PR のマージには [Auto Merge](web-ui-operations.md#auto-merge) を検討します。
