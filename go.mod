@@ -11,6 +11,7 @@ require (
 	golang.org/x/term v0.22.0
 	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.34.5
+	pgregory.net/rapid v1.3.0
 )
 
 require (

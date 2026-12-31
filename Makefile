@@ -176,6 +176,13 @@ dev-open: dev-check ## Open the Web UI and OpenAPI UI in a browser.
 		"$$opener" "$$web_url" >/dev/null 2>&1 || true; \
 	fi
 
+.PHONY: test-properties
+test-properties: export PBT_RUNS ?= 10000
+test-properties: ## Run Go and Web properties locally. Override with PBT_RUNS=500.
+	@packages=$$(go list -f '{{.ImportPath}} {{.TestImports}} {{.XTestImports}}' ./... | awk '/pgregory[.]net\/rapid/ {print $$1}'); \
+		test -n "$$packages" && go test $$packages -count=1 -run '^TestProperty' -rapid.checks="$$PBT_RUNS"
+	cd cmd/web/frontend && npm test --workspaces -- .property.test.ts --passWithNoTests --testTimeout=60000
+
 .PHONY: dev-test
 dev-test: dev-check ## Run Go and Web UI tests and Web UI typecheck in the dev container.
 	$(COMPOSE_GIT_ENV) ISSUE_TRACKER_PORT=$(ISSUE_TRACKER_PORT) ORCHESTRATOR_PORT=$(ORCHESTRATOR_PORT) OPENAPI_PORT=$(OPENAPI_PORT) WEB_PORT=$(WEB_PORT) $(COMPOSE) up --build -d dev
