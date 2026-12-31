@@ -54,7 +54,7 @@ function openPage(path: string) {
 }
 
 function sidebar() {
-  return within(screen.getByRole("navigation", { name: "Navigation" }));
+  return within(screen.getByRole("complementary"));
 }
 
 it("separates same-name tasks by owner and distinguishes active and previous runs", async () => {
@@ -81,7 +81,11 @@ it("separates same-name tasks by owner and distinguishes active and previous run
 it("switches from a deep-linked project to an empty project and all tasks", async () => {
   openPage("/?project=2");
   expect(await screen.findByRole("link", { name: "Report" })).toHaveAttribute("href", "/projects/2/tasks/12");
-  await userEvent.click(sidebar().getByText("Empty"));
+  const globalNav = sidebar().getByRole("navigation", { name: "Navigation" });
+  expect(within(globalNav).getByRole("link", { name: "All Tasks" })).toBeVisible();
+  const projects = sidebar().getByRole("region", { name: "Projects" });
+  expect(within(projects).queryByRole("button")).toBeNull();
+  await userEvent.click(within(projects).getByText("Empty"));
   expect(screen.getByRole("status")).toHaveTextContent("No tasks yet");
   expect(screen.queryByRole("table")).toBeNull();
   await userEvent.click(sidebar().getByText("All Tasks"));

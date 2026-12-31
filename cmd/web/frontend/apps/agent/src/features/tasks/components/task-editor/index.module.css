@@ -30,6 +30,13 @@
   .editor { padding: var(--space-4); }
 }
 .editor a { color: var(--text); text-decoration: underline; }
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+  cursor: pointer;
+}
 .editor label { font-size: 13px; font-weight: 700; }
 .editor input:not([type="checkbox"]), .editor select, .editor textarea {
   display: block;

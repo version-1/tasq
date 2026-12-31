@@ -1,5 +1,7 @@
 import { useStartTime } from "../../useStartTime";
 import { useState } from "react";
+import { Switch } from "@tasq/ui/switch";
+import styles from "./index.module.css";
 import { Button } from "@tasq/ui/button";
 import type { Task, ReplaceTask } from "../../../../lib/tasks";
 import type { TaskLabels } from "../../../../lib/taskLabels";
@@ -33,7 +35,10 @@ export function useScheduleEditor(project: number | undefined, text: TaskLabels,
   return {
     zone, value,
     fields: <>
-      <label><input type="checkbox" checked={now} onChange={e => setNow(e.target.checked)} /> {text.now}</label>
+      <label className={styles.toggle}>
+        <Switch aria-label={text.now} checked={now} onChange={setNow} />
+        {text.now}
+      </label>
       <div>{text.zone} · {timeZone ?? "…"}</div>
       {!now && <label>{text.start}<input type="datetime-local" step="any" required
         disabled={!zone} value={start} onChange={e => setInput(e.target.value)} /></label>}

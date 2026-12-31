@@ -34,3 +34,9 @@ const meta = {
 export default meta;
 
 export const Default: StoryObj<typeof meta> = {};
+
+export const ReadOnlyProjects: StoryObj<typeof meta> = {
+  args: {
+    section: { title: "Projects", label: "Projects", items: [{ label: "Tasq", href: "#tasq" }] },
+  },
+};

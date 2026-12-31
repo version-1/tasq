@@ -30,6 +30,7 @@
         --extra-light-gray: #f5f5f5;
         --white: #ffffff;
         --surface-wash: #fbfbfb;
+        --canvas-dots: radial-gradient(circle, color-mix(in srgb, var(--text) 10%, transparent) 0.8px, transparent 1px);
         --surface-hover: #f0f0f0;
         --surface-row-hover: #fafafa;
         --control-strong: #111111;
@@ -253,7 +254,9 @@
       }
 
       .stage {
-        background: var(--tint, var(--lilac));
+        background-color: var(--tint, var(--lilac));
+        background-image: var(--canvas-dots);
+        background-size: var(--space-4) var(--space-4);
         padding: clamp(12px, 3vw, 40px);
         display: grid;
         place-items: center;
@@ -804,6 +807,8 @@
         <p class="docMeta">Web UI · Design system</p>
         <nav class="nav" aria-label="Design system sections">
           <a href="#overview">Overview</a>
+          <a href="#details">Details</a>
+          <a href="#settings">Settings</a>
           <a href="#foundations">Foundations</a>
           <a href="#architecture">Architecture</a>
           <a href="#tokens">Tokens</a>
@@ -828,7 +833,7 @@
               <video hidden controls playsinline preload="none" aria-describedby="view-note"></video>
             </div>
             <figcaption id="view-note" aria-live="polite"></figcaption>
-            <div class="views" role="group" aria-label="Dashboard examples">
+            <div class="views" role="group" aria-label="Issue Tracker and Agent examples">
               <button style="--tint: var(--lilac)" data-note="Columns group issues by workflow stage. Each card pairs its status with a priority.">
                 <img src="screenshots/issue-board.png" alt="" />Board
               </button>
@@ -856,6 +861,60 @@
             </div>
           </figure>
         </header>
+
+        <section class="hero" id="details">
+          <p class="eyebrow">Tasq · details</p>
+          <h2>Issue and task details</h2>
+          <figure class="gallery">
+            <div class="stage">
+              <a href="screenshots/issue-detail.png" target="_blank" rel="noopener">
+                <img src="screenshots/issue-detail.png" alt="Issue description and dependencies" />
+              </a>
+            </div>
+            <figcaption aria-live="polite"></figcaption>
+            <div class="views" role="group" aria-label="Issue and task details">
+              <button style="--tint: var(--lilac)" data-note="Issue details pair the Markdown description with status, priority and links to dependencies.">
+                <img src="screenshots/issue-detail.png" alt="" />Issue detail
+              </button>
+              <button style="--tint: var(--lilac)" data-note="In dark mode, compare the description, reviewer note and dependency links against the issue metadata.">
+                <img src="screenshots/issue-detail-dark.png" alt="" />Dark issue detail
+              </button>
+              <button style="--tint: var(--mint)" data-note="Agent task settings show the next run above the editable task name and instructions. Use Run history to inspect past runs.">
+                <img src="screenshots/agent-task-detail.png" alt="" />Agent task detail
+              </button>
+              <button style="--tint: var(--mint)" data-note="In dark mode, the selected Settings tab, editable instructions and Enabled switch show the current task configuration.">
+                <img src="screenshots/agent-task-detail-dark.png" alt="" />Dark agent task detail
+              </button>
+            </div>
+          </figure>
+        </section>
+
+        <section class="hero" id="settings">
+          <p class="eyebrow">Tasq · settings</p>
+          <h2>Global and project settings</h2>
+          <figure class="gallery">
+            <div class="stage">
+              <a href="screenshots/settings.png" target="_blank" rel="noopener">
+                <img src="screenshots/settings.png" alt="Managed projects and global settings" />
+              </a>
+            </div>
+            <figcaption aria-live="polite"></figcaption>
+            <div class="views" role="group" aria-label="Global and project settings">
+              <button style="--tint: var(--sky)" data-note="Global settings list managed projects above the defaults for model, prompt, base branch and concurrency.">
+                <img src="screenshots/settings.png" alt="" />Global settings
+              </button>
+              <button style="--tint: var(--sky)" data-note="The dark theme separates managed project status from the editable global defaults.">
+                <img src="screenshots/settings-dark.png" alt="" />Dark global settings
+              </button>
+              <button style="--tint: var(--peach)" data-note="Project settings show inherited values beneath each field. Clear override restores the inherited value.">
+                <img src="screenshots/project-settings.png" alt="" />Project settings
+              </button>
+              <button style="--tint: var(--peach)" data-note="The active project and Settings tab identify the scope of each override in dark mode.">
+                <img src="screenshots/project-settings-dark.png" alt="" />Dark project settings
+              </button>
+            </div>
+          </figure>
+        </section>
 
         <section class="section" id="foundations">
           <div class="sectionHeader">
@@ -1208,38 +1267,40 @@
     </div>
 
     <script>
-      const stage = document.querySelector(".stage");
-      const fullSize = stage.querySelector("a");
-      const recording = stage.querySelector("video");
-      const views = document.querySelectorAll(".views button");
+      document.querySelectorAll(".gallery").forEach(gallery => {
+        const stage = gallery.querySelector(".stage");
+        const fullSize = stage.querySelector("a");
+        const recording = stage.querySelector("video");
+        const views = gallery.querySelectorAll(".views button");
 
-      function showView(view) {
-        const isVideo = view.hasAttribute("data-video");
-        for (const button of views) {
-          button.setAttribute("aria-pressed", String(button === view));
+        function showView(view) {
+          const isVideo = view.hasAttribute("data-video");
+          for (const button of views) {
+            button.setAttribute("aria-pressed", String(button === view));
+          }
+          stage.style.setProperty("--tint", view.style.getPropertyValue("--tint"));
+          gallery.querySelector("figcaption").textContent = view.dataset.note;
+          fullSize.hidden = isVideo;
+          if (recording) recording.hidden = !isVideo;
+          if (isVideo) {
+            recording.poster = view.querySelector("img").src;
+            recording.src = view.dataset.video;
+            recording.setAttribute("aria-label", view.textContent.trim() + " (silent)");
+            recording.play().catch(error => {
+              if (error.name !== "AbortError" && !recording.hidden) recording.focus();
+            });
+          } else {
+            recording?.pause();
+            fullSize.href = view.querySelector("img").src;
+            const preview = fullSize.querySelector("img");
+            preview.src = fullSize.href;
+            preview.alt = view.textContent.trim() + " — " + view.dataset.note;
+          }
         }
-        stage.style.setProperty("--tint", view.style.getPropertyValue("--tint"));
-        document.querySelector(".gallery figcaption").textContent = view.dataset.note;
-        fullSize.hidden = isVideo;
-        recording.hidden = !isVideo;
-        if (isVideo) {
-          recording.poster = view.querySelector("img").src;
-          recording.src = view.dataset.video;
-          recording.setAttribute("aria-label", view.textContent.trim() + " (silent)");
-          recording.play().catch(error => {
-            if (error.name !== "AbortError" && !recording.hidden) recording.focus();
-          });
-        } else {
-          recording.pause();
-          fullSize.href = view.querySelector("img").src;
-          const preview = fullSize.querySelector("img");
-          preview.src = fullSize.href;
-          preview.alt = view.textContent.trim() + " — " + view.dataset.note;
-        }
-      }
 
-      views.forEach(view => view.addEventListener("click", () => showView(view)));
-      showView(views[0]);
+        views.forEach(view => view.addEventListener("click", () => showView(view)));
+        showView(views[0]);
+      });
 
       const links = [...document.querySelectorAll(".nav a")];
       function markSection() {
@@ -1259,6 +1320,7 @@
         ["color", "--bg", "#FFFFFF", "Default page background"],
         ["color", "--surface", "#FFFFFF", "Panel, card, modal, dropdown background"],
         ["color", "--surface-wash", "#FBFBFB", "App shell and low-contrast page wash"],
+        ["color", "--canvas-dots", "var(--canvas-dots) 0 0 / 16px 16px", "Board and Agent workspace pattern"],
         ["color", "--surface-hover", "#F0F0F0", "Active sidebar row"],
         ["color", "--surface-row-hover", "#FAFAFA", "Table row hover surface"],
         ["color", "--border", "#E5E5E5", "Default borders"],

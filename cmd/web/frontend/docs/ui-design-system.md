@@ -16,11 +16,11 @@ App paths are relative to `apps/issue-tracker/`. Shared components live in `pack
 
 - Tokens: `packages/ui/src/globals.css` defines CSS custom properties and global
   element defaults.
-- Open [the visual reference](ui-design-system.html) to compare the board and
-  table in light and dark mode. Agents Board shows Tasq Agent’s All Tasks view
-  in both themes and a recording of the Running filter with sample tasks.
-  Keep the adjacent `screenshots/` folder with the HTML
-  file. The pastel frames belong to the guide only.
+- The [visual reference](ui-design-system.html) includes lists and videos.
+  Compare [issue and task details](ui-design-system.html#details) and
+  [global and project settings](ui-design-system.html#settings) in both themes.
+  Keep the `screenshots/` folder next to the HTML file. The pastel frames belong
+  to the guide only.
 - UI primitives: `packages/ui/src/<name>/index.module.css` owns the styles for
   each shared component.
 - Layout: `src/components/layout/` owns the app shell, header, sidebar,
@@ -32,6 +32,12 @@ App paths are relative to `apps/issue-tracker/`. Shared components live in `pack
 CSS Modules are the only styling mechanism. There is no Tailwind, no
 styled-components, no theme provider, and no runtime CSS-in-JS. Component
 styles must stay co-located with the component in `index.module.css`.
+
+### Workspace and controls
+
+- Tile `--canvas-dots` every 16px on the issue board and Agent workspace. Keep cards, tables and sidebars solid.
+- Separate global navigation from project links with a divider in both apps. Agent omits the add-project button.
+- Use the shared Switch for Enabled and Start now. Dependency links pair a monospace issue number with a wrapping title.
 
 ## Foundations
 
@@ -665,7 +671,10 @@ the server-owned lifecycle.
 - 4-column grid with `260px` minimum column width and an x-axis scroll for
   narrow viewports.
 - Columns separated by `1px` left rule; first column hides the rule.
-- Column header: title + count chip + action buttons. Count chip is a
+- Column headers use the SVGs in `board/icons/` as theme-aware masks before the
+  title. Draft uses a pencil, To Do an open circle, In Progress a half-filled
+  circle, and In Review an eye. The title provides the accessible label.
+- The title is followed by a count chip and actions. The count chip is a
   `999px` pill on `--extra-light-gray`.
 - Task list uses `10px` gap.
 

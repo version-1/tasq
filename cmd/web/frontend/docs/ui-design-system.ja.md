@@ -17,9 +17,9 @@ feature レベルのパターンをまとめたものです。ルーティング
 
 - トークン: `packages/ui/src/globals.css` が CSS custom property と global な
   要素デフォルトを定義します。
-- [ビジュアルリファレンス](ui-design-system.html) では、ライト・ダーク両テーマの
-  ボードとテーブルを比較できます。Agents Board では、Tasq Agent の「すべてのタスク」を
-  両テーマで確認でき、サンプルタスクを「実行中」で絞り込む動画も見られます。
+- [ビジュアルリファレンス](ui-design-system.html) では一覧と操作動画に加え、
+  [Issue とタスクの詳細](ui-design-system.html#details)、
+  [全体設定とプロジェクト設定](ui-design-system.html#settings) を両テーマで比較できます。
   HTML と同じ階層に `screenshots/` フォルダーを置いてください。
   パステルカラーのフレームはこの資料専用です。
 - UI primitive: `packages/ui/src/<name>/index.module.css` が共有
@@ -33,6 +33,12 @@ feature レベルのパターンをまとめたものです。ルーティング
 スタイリング機構は CSS Modules のみで、Tailwind、styled-components、
 theme provider、ランタイム CSS-in-JS は使用していません。コンポーネント
 スタイルは `index.module.css` にコンポーネントと一緒に置く必要があります。
+
+### 作業領域と操作部品
+
+- Issue ボードと Agent の作業領域には `--canvas-dots` を 16px 間隔で敷きます。カード、表、サイドバーは無地です。
+- 両アプリで共通ナビゲーションとプロジェクト一覧を罫線で分けます。Agent ではプロジェクト追加ボタンを表示しません。
+- タスクの有効化と即時開始には共通の Switch を使います。依存する Issue へのリンクでは、等幅の番号と折り返し可能なタイトルを並べます。
 
 ## Foundations
 
@@ -659,7 +665,10 @@ Auto OK の設定はプルダウン内だけで行います。
 - 4 カラム grid、最小カラム幅 `260px`、狭いビューポート向けに
   x 軸スクロール。
 - カラム間は `1px` 左 rule で区切り、最初のカラムだけ rule を隠します。
-- カラムヘッダー: タイトル + カウント chip + アクションボタン。
+- 各列の見出しには `board/icons/` の SVG をマスクとして使い、テーマに応じて色を変えます。
+  Draft は鉛筆、To Do は白抜きの円、In Progress は半分塗った円、In Review は目です。
+  読み上げには見出しのテキストを使います。
+- タイトルの後に件数と操作ボタンを並べます。
   カウント chip は `--extra-light-gray` 上の `999px` pill。
 - タスクリストの gap は `10px`。
 

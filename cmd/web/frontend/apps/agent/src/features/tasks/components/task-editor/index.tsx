@@ -1,6 +1,7 @@
 import { useScheduleEditor } from "./useScheduleEditor";
 import { ServiceTime } from "../../ServiceTime";
 import { useState, type FormEvent } from "react";
+import { Switch } from "@tasq/ui/switch";
 import { Badge } from "@tasq/ui/badge";
 import { Button } from "@tasq/ui/button";
 import type { Task, ReplaceTask } from "../../../../lib/tasks";
@@ -22,6 +23,7 @@ type Props = {
 export function TaskEditor({ project, task, destinations, text, locked, onSave, onDelete }: Props) {
   const copying = !!task && !!destinations;
   const editing = !!task && !destinations;
+  const [enabled, setEnabled] = useState(task?.enabled ?? false);
   const [owners, setOwners] = useState([project]);
   const selected = destinations?.filter(item => owners.includes(item.id)) ?? [];
   const empty = !!destinations && !selected.length;
@@ -36,7 +38,7 @@ export function TaskEditor({ project, task, destinations, text, locked, onSave, 
     if (!name || !instruction.trim()) return setValidation(text.required);
     if (locked || empty || !value) return;
     setValidation("");
-    onSave({ name, instruction, enabled: !copying && data.has("enabled"), ...value }, selected);
+    onSave({ name, instruction, enabled: !copying && enabled, ...value }, selected);
   }
 
   return <form onSubmit={submit} className={styles.editor}>
@@ -55,7 +57,10 @@ export function TaskEditor({ project, task, destinations, text, locked, onSave, 
       <label>{text.name}<input required name="name" defaultValue={task?.name} /></label>
       <label>{text.instruction}<textarea required rows={12} name="instruction" defaultValue={task?.instruction} /></label>
       <div className={styles.schedule}>
-        {!copying && <label><input type="checkbox" name="enabled" defaultChecked={task?.enabled ?? false} /> {text.enabled}</label>}
+        {!copying && <label className={styles.toggle}>
+          <Switch aria-label={text.enabled} checked={enabled} onChange={setEnabled} disabled={locked} />
+          {text.enabled}
+        </label>}
         {fields}
       </div>
       {validation && <div role="alert">{validation}</div>}

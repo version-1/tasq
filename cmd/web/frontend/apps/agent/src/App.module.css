@@ -16,7 +16,16 @@
   min-height: 0;
 }
 
+.frame > main {
+  background-image: var(--canvas-dots);
+  background-size: var(--space-4) var(--space-4);
+}
+
 .frame > aside > nav {
+  flex-shrink: 0;
+}
+
+.frame > aside > section {
   overflow-y: auto;
 }
 
