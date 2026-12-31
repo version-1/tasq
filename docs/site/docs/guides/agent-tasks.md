@@ -69,7 +69,7 @@ With **Bulk edit**, select only the fields to change. **Retry visible failures**
 
 Switch to a second project and verify its task list stays separate. When finished,
 choose **Delete** only on the disposable task. Confirming permanently removes its history too.
-See the [CLI reference](../reference/cli-reference.md#agent-tasks) for equivalent actions.
+See the [CLI reference](../reference/cli/agent.md) for equivalent actions.
 
 ## Time and permissions
 
