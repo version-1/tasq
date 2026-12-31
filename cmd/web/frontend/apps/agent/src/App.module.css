@@ -17,8 +17,7 @@
 }
 
 .frame > main {
-  background-image: var(--canvas-dots);
-  background-size: var(--space-4) var(--space-4);
+  background: var(--canvas-background);
 }
 
 .frame > aside > nav {

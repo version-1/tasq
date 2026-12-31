@@ -3,8 +3,6 @@
   --ledger-muted: var(--muted);
   --ledger-rule: var(--border);
   --ledger-surface: var(--surface);
-  --ledger-wash: var(--surface-wash);
-  background: var(--ledger-wash);
   display: grid;
   gap: var(--space-4-5);
   margin: calc(var(--space-6) * -1);
