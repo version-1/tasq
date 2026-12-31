@@ -1,0 +1,11 @@
+{
+  "name": "tasq-specs",
+  "private": true,
+  "scripts": {
+    "test": "quint test orchestrator/dispatcher.qnt --backend=typescript",
+    "verify": "quint verify orchestrator/dispatcher.qnt --backend=tlc --tlc-config=tlc.json --invariants exclusive ownership capacity --verbosity=3"
+  },
+  "devDependencies": {
+    "@informalsystems/quint": "0.35.1"
+  }
+}

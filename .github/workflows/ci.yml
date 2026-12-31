@@ -32,6 +32,33 @@ jobs:
             git diff --exit-code HEAD~1 -- docs/symphony/SPEC.md
           fi
 
+      - name: Detect changes affecting the dispatcher model
+        id: formal
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # A shallow checkout may lack the previous tip after a multi-commit push.
+          # Fall back to checking the model when the comparison is unavailable.
+          if ! git diff --quiet "$BASE" HEAD -- specs/ internal/orchestrator/coordinator/ Makefile .github/workflows/ci.yml; then
+            echo "check=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.formal.outputs.check == 'true'
+        with:
+          node-version: 22.23.4
+
+      - uses: actions/setup-java@v4
+        if: steps.formal.outputs.check == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Check Quint scenarios and dispatcher invariants
+        if: steps.formal.outputs.check == 'true'
+        timeout-minutes: 5
+        run: make verify-specs
+
   go:
     name: Go services
     runs-on: ubuntu-latest

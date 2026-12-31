@@ -115,6 +115,7 @@ make run-logs
 
 | Target | Purpose |
 |---|---|
+| `make verify-specs` | [Quint 専用の依存関係](../../specs/README.ja.md)を導入し、シナリオの実行と TLC による不変条件の検査を行います。Node.js と JDK 21 が必要です。 |
 | `make test-properties` | ホストで [Go と Web のプロパティベーステスト](../testing.ja.md)を各 1 万回実行します。試行回数は `PBT_RUNS` で変更できます。 |
 | `make dev-test` | dev container 内で `go test ./...`、Web 依存関係のインストール、Web typecheck を実行します。 |
 | `make dev-build` | dev container 内で `go test ./...`、Web 依存関係のインストール、Web 本番ビルドを実行します。 |

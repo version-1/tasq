@@ -206,10 +206,11 @@ orchestrator instance. Tasq treats workflow configuration as project data: multi
 have independent workflows, and the orchestrator resolves the relevant workflow only when it
 dispatches a specific issue.
 
-The orchestrator itself is project-unaware. It polls the local issue-tracker for all eligible
-issues across projects in a single call, dispatches them through the same concurrency pool, and
-manages runtime state (`claimed`, `running`, `retry_attempts`) in flat maps keyed by issue ID
-without project partitioning.
+The orchestrator polls eligible issues across projects in one call and shares a global
+concurrency pool. Symphony §4.1.8 describes claims by issue ID. Tasq's Dispatcher keys
+its local claims by Run ID. The [dispatcher model](../../specs/README.md) checks
+exclusion for a single Run ID. Excluding distinct runs for the same issue requires
+separate checks outside this map.
 
 Project-specific behavior is resolved per-issue at dispatch time:
 

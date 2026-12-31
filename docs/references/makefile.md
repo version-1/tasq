@@ -115,6 +115,7 @@ make run-logs
 
 | Target | Purpose |
 |---|---|
+| `make verify-specs` | Install the isolated [Quint toolchain](../../specs/README.md), run scenarios and check invariants with TLC. Requires Node.js and JDK 21. |
 | `make test-properties` | Run [Go and Web properties](../testing.md) on the host, 10,000 cases each by default. Set `PBT_RUNS` to change the count. |
 | `make dev-test` | Run `go test ./...`, install Web dependencies, and run Web typecheck inside the dev container. |
 | `make dev-build` | Run `go test ./...`, install Web dependencies, and run the Web production build inside the dev container. |
