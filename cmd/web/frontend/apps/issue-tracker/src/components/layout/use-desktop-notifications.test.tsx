@@ -168,3 +168,14 @@ it("consumes changes while another tab is focused without replaying them", async
   rerender(poll(4, "blocked"));
   expect(sent).toHaveLength(1);
 });
+
+it("recovers a damaged shared snapshot from the last poll in this tab", async () => {
+  const { result, rerender } = tab(poll(0, "ready"));
+  await act(() => result.current.change(true));
+  localStorage.setItem("tasq.notificationSnapshot", "{");
+  rerender(poll(1, "blocked"));
+  expect(sent).toHaveLength(1);
+  expect(JSON.parse(localStorage.getItem("tasq.notificationSnapshot")!).statuses[1]).toBe("blocked");
+  rerender(poll(2, "blocked"));
+  expect(sent).toHaveLength(1);
+});

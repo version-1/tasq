@@ -64,6 +64,21 @@ export function notificationChanges(baseline: Snapshot, summary: Summary) {
   });
 }
 
+function sharedSnapshot(): Snapshot | null {
+  const stored = localStorage.getItem(snapshotKey);
+  if (!stored) return null;
+  try {
+    const value = JSON.parse(stored);
+    if (typeof value?.time === "string" && value.statuses &&
+        typeof value.statuses === "object" && !Array.isArray(value.statuses)) {
+      return value;
+    }
+  } catch {
+    // The next successful poll replaces invalid data using this tab's baseline.
+  }
+  return null;
+}
+
 export async function checkTransitions(
   previous: Snapshot,
   current: Snapshot,
@@ -74,8 +89,7 @@ export async function checkTransitions(
   await navigator.locks.request(snapshotKey, async () => {
     if (notificationState() !== "on") return;
     // Prefer the newest poll across tabs, including this tab's initial baseline.
-    const stored = localStorage.getItem(snapshotKey);
-    const shared: Snapshot | null = stored && JSON.parse(stored);
+    const shared = sharedSnapshot();
     const baseline = shared && shared.time > previous.time ? shared : previous;
     if (current.time <= baseline.time) return;
     localStorage.setItem(snapshotKey, JSON.stringify(current));
