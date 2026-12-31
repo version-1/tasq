@@ -4,6 +4,8 @@ Property-based testing (PBT) checks a rule across generated inputs. Keep example
 
 ## When changing behavior
 
+Changes to state transitions, concurrency or consistency across operations also require [Quint model checking](../specs/README.md) by default. Check the model and test the implementation separately. Explain any exception and its alternative verification in the PR.
+
 - **Required by default** for domain rules, normalization, conversion, parsing, graphs, scheduling and state transitions in Go and TypeScript.
 - **Recommended** for persistence, transactions and frontend state. For HTTP handlers, cover meaningful invariants in the layer that owns them. Presentation-only changes and generated files are exempt.
 - In the PR, name the property and the new or existing test covering it. For an exception, state why PBT would add little value and what verifies the behavior instead. Reviewers check the reasoning. See [ADR 0009](adr/0009-property-based-testing.md).

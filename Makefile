@@ -176,6 +176,10 @@ dev-open: dev-check ## Open the Web UI and OpenAPI UI in a browser.
 		"$$opener" "$$web_url" >/dev/null 2>&1 || true; \
 	fi
 
+.PHONY: verify-specs
+verify-specs: ## Check Quint scenarios and dispatcher invariants with TLC.
+	cd specs && npm ci --ignore-scripts --no-audit --no-fund && npm test && npm run verify
+
 .PHONY: test-properties
 test-properties: export PBT_RUNS ?= 10000
 test-properties: ## Run Go and Web properties locally. Override with PBT_RUNS=500.

@@ -141,6 +141,7 @@ This section is the single index of repository documentation. Do not duplicate t
 - [WORKFLOW.md](../WORKFLOW.md): Symphony runtime workflow contract used by the orchestrator.
 - [docs/design.md](design.md): system architecture and service boundaries.
 - [Testing policy](testing.md) covers property-based test requirements, local runs and failure replay.
+- [Formal verification](../specs/README.md) describes the Quint models, their scope and how to run TLC.
 - [Managed Project](design/managed-project.md) covers repository ownership, permissions and staged migration.
 - [docs/design/deployment.md](design/deployment.md): release tag creation, GitHub Actions, and GoReleaser deployment flow.
 - [docs/references/makefile.md](references/makefile.md): Makefile targets, variables, and local development command reference.
