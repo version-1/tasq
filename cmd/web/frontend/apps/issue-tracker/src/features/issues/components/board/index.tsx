@@ -68,9 +68,9 @@ export function IssueBoard({
             <div className={styles.column} key={column.key}>
               <div className={styles.columnHeader}>
                 <div className={styles.columnTitle}>
-                  {column.key === "inReview" ? <span className={styles.reviewIcon} aria-hidden="true">○</span> : null}
+                  <span className={styles.columnIcon} data-column={column.key} aria-hidden="true" />
                   <h2>{t(column.titleKey)}</h2>
-                  <span>{columnIssues.length}</span>
+                  <span className={styles.columnCount}>{columnIssues.length}</span>
                 </div>
                 <div className={styles.columnActions}>
                   <button

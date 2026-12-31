@@ -23,6 +23,7 @@
   --extra-light-gray: #F5F5F5;
   --white: #FFFFFF;
   --surface-wash: #FBFBFB;
+  --canvas-dots: radial-gradient(circle, color-mix(in srgb, var(--text) 10%, transparent) 0.8px, transparent 1px);
   --surface-hover: #F0F0F0;
   --surface-row-hover: #FAFAFA;
   --control-strong: #111111;

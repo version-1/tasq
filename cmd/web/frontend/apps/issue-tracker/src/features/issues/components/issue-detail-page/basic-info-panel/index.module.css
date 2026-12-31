@@ -42,15 +42,32 @@
 }
 
 .dependencyLink {
-  color: var(--markdown-link);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  color: var(--text);
   font-size: 13px;
-  font-weight: 700;
-  text-decoration-line: underline;
-  text-underline-offset: 2px;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-decoration: none;
 }
 
-.dependencyLink:hover {
+.dependencyId {
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--project-bg);
+  color: var(--project-text);
+  font: 600 12px/1.5 var(--font-mono);
+}
+
+.dependencyLink:hover,
+.dependencyLink:focus-visible {
   color: var(--markdown-link-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .statusDropdown {
