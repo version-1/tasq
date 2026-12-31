@@ -35,7 +35,15 @@ Tasq では、エージェントへの作業依頼からマージまでを課題
 - **環境の準備を自動化する。** Tasq は課題ごとに独立した Git ワークツリーを用意します。`after_create` フックを設定すると、作成時に依存パッケージをインストールできます。
 - **自動化する範囲を選ぶ。** PR の作成はエージェントに任せられます。`ok` と返せば進められる対応待ちの課題には、[Auto OK](../guides/recover-blocked-session.md) で自動返信できます。レビュー中の PR で [Auto Merge](../guides/web-ui-operations.md#auto-merge) を有効にすると、必要なチェックと承認がそろい次第、エージェントがマージします。
 
-![Tasq のエージェント課題フロー](/img/agent-issue-flow.png)
+### Tasq の構成と Agent の役割 {#architecture}
+
+`tq` CLI または Web UI で課題と依存関係を登録します。Orchestrator は `GET /api/v1/queue` で Issue Tracker に定期的に問い合わせ、実行可能な課題をそれぞれ独立した Git ワークツリーで進めます。
+
+<span id="agent-service" />
+
+[Agent](../guides/agent-tasks.md) は単発または定期タスクで、`tq` CLI を通じて担当プロジェクトの課題を確認・更新します。たとえば、画面の実装に API の完成が必要だと判断したら、画面の課題に API の課題を依存先として追加できます。すると、画面の課題が `ready` でも、依存関係が解消するまで Issue Tracker が実行を保留します。
+
+![Tasq の構成図。左の Agent Service が tq CLI 経由で課題を確認・更新し、右の Orchestrator が Issue Tracker のキューから実行可能な課題を取得してワークツリーに割り当てます。](/img/tasq-architecture-ja.png)
 
 ## Tasq が提供するもの
 
