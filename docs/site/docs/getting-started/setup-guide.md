@@ -35,28 +35,28 @@ behavior and API resolution details, see [tq CLI](./concepts/tq-cli).
 
 ## Register a managed project
 
-The examples use the development profile. Check `tqdev config` before making changes. The default homes are `~/.tasq-dev` for `tqdev` and `~/.tasq` for `tq`. Keep their `TQ_HOME`, API endpoints and global `managed_root` separate. An explicit override can point both clients at the same data.
+Run `tq config` to check the active home (normally `~/.tasq`).
 
 Follow [Agent tasks](../guides/agent-tasks.md) to start the four services for that profile. Ensure the Orchestrator account can fetch via SSH or HTTPS without a prompt. Keep credentials in the host agent or credential helper. Never include a token in the URL.
 
 ```sh
-tqdev project add git@example.org:team/demo.git --slug demo --base main
-tqdev project status demo
+tq project add git@example.org:team/demo.git --slug demo --base main
+tq project status demo
 ```
 
-Replace the URL and branch with your own. Alternatively, run `tqdev project add .` inside a checkout. Tasq reads only its `origin`. The slug defaults to the repository name and cannot be changed later. Omit `--base` for the remote default branch.
+Replace the URL and branch with your own. Alternatively, run `tq project add .` inside a checkout. Tasq reads only its `origin`. The slug defaults to the repository name and cannot be changed later. Omit `--base` for the remote default branch.
 
-Follow `pending` → `cloning` → `ready` with `project status`. Only ready projects run issues. On `failed`, inspect the reason, fix access and run `tqdev project retry demo`. In Web UI builds with managed project controls, enter the Git URL in Add Project and use project settings to check status or retry.
+Follow `pending` → `cloning` → `ready` with `project status`. Only ready projects run issues. On `failed`, inspect the reason, fix access and run `tq project retry demo`. In Web UI builds with managed project controls, enter the Git URL in Add Project and use project settings to check status or retry.
 
 ## Migrate an existing project
 
 Stop legacy workers first. On the host with the original checkout, replace `legacy` with its key. Run the first command alone and review the warnings before continuing.
 
 ```sh
-tqdev project migrate --dry-run --project legacy
-tqdev project migrate --project legacy
-tqdev project status legacy
-tqdev issue list --project legacy
+tq project migrate --dry-run --project legacy
+tq project migrate --project legacy
+tq project status legacy
+tq issue list --project legacy
 ```
 
 Check IDs, issues, comments and history against the original records. Migration imports only stored DB workflow settings and reports unsupported fields. It leaves old worktrees intact. Save and push any work you need separately. Uncommitted and unpushed changes are not copied. Fix missing origins and repeat migration, or use `project retry` for a failed clone.
@@ -70,12 +70,12 @@ The Orchestrator creates `projects/demo/repo.git` and `projects/demo/worktrees/i
 Keep repository instructions in `AGENTS.md`. Managed runs ignore `WORKFLOW.md`. Settings inherit by field from defaults through global settings to project overrides. Use `null` to restore inheritance. See [Workflow Configuration](../guides/workflow-configuration) for hook failures and retries.
 
 ```sh
-tqdev project settings --global
-tqdev project settings --project demo --patch '{"max_concurrent_agents":2}'
-tqdev project sync demo
+tq project settings --global
+tq project settings --project demo --patch '{"max_concurrent_agents":2}'
+tq project sync demo
 ```
 
-Sync fetches new refs. Resuming an issue reuses its existing worktree without rebasing. `tqdev project remove demo` archives a **managed** project and `tqdev project restore demo` prepares it again. Legacy removal deletes data. Only use `tqdev project purge demo` on an archived project when you intend to permanently delete its local data and history. Dirty or unpushed work blocks deletion. Check status after the request. The remote stays intact.
+Sync fetches new refs. Resuming an issue reuses its existing worktree without rebasing. `tq project remove demo` archives a **managed** project and `tq project restore demo` prepares it again. Legacy removal deletes data. Only use `tq project purge demo` on an archived project when you intend to permanently delete its local data and history. Dirty or unpushed work blocks deletion. Check status after the request. The remote stays intact.
 
 <a id="verify-command-permission-coverage"></a>
 
@@ -101,7 +101,7 @@ project. For a direct check in a Tasq checkout, run:
 
 ```sh
 bash .agents/skills/tasq-permission-check/scripts/check-execpolicy.sh \
-  --rules codex/rules/tasq-dev.rules
+Run `tq config` to check the active home (normally `~/.tasq`).
 ```
 
 Every result other than `allow` is a permission gap. Add only the narrow Rule

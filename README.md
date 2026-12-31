@@ -26,7 +26,7 @@ For the problem, workflow, and complete product overview, see the [Tasq document
 
 - Issue queue for agent-sized tasks, priorities, dependencies, and comments.
 - `tq` CLI for creating tasks, updating state, adding progress comments, and scripting workflows.
-- Four services on `develop` — Issue Tracker, Orchestrator for issue runs, Agent for scheduled tasks, and Web. See [development setup](docs/development.md).
+- Four local services — Issue Tracker, Orchestrator for issue runs, Agent for scheduled tasks, and Web. See [development setup](docs/development.md).
 - Web UI for scanning projects, issues, comments, queue status, and service state.
 - Managed projects registered from a Git URL or a local checkout’s `origin`.
 - Release archives that include the runtime binaries needed for a binary-only local setup.

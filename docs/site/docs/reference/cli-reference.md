@@ -23,7 +23,7 @@ API URL resolution order is `--api-url`, `TQ_API_URL`, `$TQ_HOME/system/state.js
 
 ## Agent tasks
 
-See [Agent tasks across CLI and Web](../guides/agent-tasks.md) for development setup, permissions and recovery.
+See [Agent tasks in the CLI and Agent UI](../guides/agent-tasks.md) for setup, permissions and recovery.
 
 Set `TQ_AGENT_URL` to the Agent management base URL or override it with
 `--agent-url URL` after the action and IDs. Each command resolves the
@@ -152,15 +152,15 @@ PNG, JPEG, GIF, or WebP image.
 | `tq workflow remove --project <key>` | Remove the stored override. |
 | `tq workflow show --project <key> [--json]` | Show the resolved workflow. |
 
-Stop legacy workers first. Run `tqdev project migrate --dry-run` on the host with the old checkouts. Omit `--project` to inspect all legacy projects. Review each origin, field mapping and warning. Unpushed commit detection uses local origin refs without fetching. Neither local changes nor worktrees are transferred.
+Stop legacy workers first. Run `tq project migrate --dry-run` on the host with the old checkouts. Omit `--project` to inspect all legacy projects. Review each origin, field mapping and warning. Unpushed commit detection uses local origin refs without fetching. Neither local changes nor worktrees are transferred.
 
-Run `tqdev project migrate` to queue asynchronous clones. The tracker preserves IDs, issues, comments and history. Only stored workflow fields and body are imported. Existing overrides win and skipped fields are reported. No legacy WORKFLOW.md is loaded. Fix a missing or invalid origin and rerun migration. Already managed projects are skipped. For a failed clone use `tqdev project retry KEY`.
+Run `tq project migrate` to queue asynchronous clones. The tracker preserves IDs, issues, comments and history. Only stored workflow fields and body are imported. Existing overrides win and skipped fields are reported. No legacy WORKFLOW.md is loaded. Fix a missing or invalid origin and rerun migration. Already managed projects are skipped. For a failed clone use `tq project retry KEY`.
 
 `project add` accepts an SSH or HTTPS URL or reads Git origin from a path (default `.`) without editing the checkout. The slug defaults to the repository name. Duplicate URLs produce a warning and require a distinct slug. Preparation runs asynchronously.
 
 Issue creation and listing, status, sync, retry and settings select by `--project`, managed directory, origin, then `project use`. Multiple origin matches require explicit selection. With no selection, issue listing returns all issues.
 
-`tqdev project settings --patch '{"model":"example","base":null}'` sets the model and restores base inheritance. Confirm remove and purge by typing the slug or skip confirmation with `-y`.
+`tq project settings --patch '{"model":"example","base":null}'` sets the model and restores base inheritance. Confirm remove and purge by typing the slug or skip confirmation with `-y`.
 
 `workflow show` reads the legacy DB record only. Check managed execution settings with `tq project settings --project KEY`.
 

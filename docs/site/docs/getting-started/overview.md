@@ -7,6 +7,8 @@ sidebar_position: 1
 
 # Overview
 
+[Agent](../guides/agent-tasks.md) runs one-time and recurring tasks across projects. You can manage schedules and review run history in the Agent UI. If you already use Tasq, [check the upgrade steps](../guides/update-tasq.md) before installing.
+
 Tasq is an AI coding-agent task manager for running multiple implementation tasks in parallel with Claude Code, Codex, and similar agents.
 
 It creates an isolated workspace for each task and supports the workflow from task registration, agent execution, state management, review, and integration.

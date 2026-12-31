@@ -15,14 +15,14 @@ Tasq をインストールしてローカルサービスを起動します。完
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/version-1/tasq/main/scripts/install.sh
 less install.sh
-export TQ_HOME="${HOME}/.tasq"
+export TQ_HOME="${TQ_HOME:-$HOME/.tasq}"
 TQ_HOME="$TQ_HOME" sh install.sh
 export PATH="${HOME}/.local/bin:${PATH}"
 tq version
 tq service --help
 ```
 
-この Next 版の手順は `tq service --help` に4サービスが表示される版が対象です。`main` のインストーラーは最新の正式版を導入します。ヘルプに Agent がなければ、そのリリースの文書を使うか、ホームを分けて[開発版の手順](../guides/agent-tasks.md)に従ってください。
+`tq service --help` に Agent が表示されることを確認します。旧版から移行する場合は、先に[更新手順](../guides/update-tasq.md)を確認してください。
 
 実行前にインストーラーの内容を確認してください。デフォルトでは `tq` を `~/.local/bin` に、`issue-tracker`、`orchestrator`、`agent`、`web` を `$TQ_HOME/system/bin` に配置します。サービスバイナリは `tq service start` が管理するため、直接実行は配布上サポートしません。
 

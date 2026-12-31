@@ -403,6 +403,12 @@ func (d *Dispatcher) startRun(runCtx context.Context, storedRun run.Run, task ru
 			result.Error = "runner returned empty status"
 		}
 	}
+	if result.Status == run.StatusFailed && storedRun.AutoMergeURL != "" {
+		if err := d.failMerge(context.Background(), storedRun, result.Error, cmp.Or(result.FailureReportReason, result.Error)); err != nil {
+			log.Printf("orchestrator Auto Merge failure pending recovery run=%s: %v", storedRun.RunID, err)
+		}
+		return
+	}
 	if _, err := d.store.UpdateRunStatus(context.Background(), storedRun.RunID, result.Status, result.Error); err != nil {
 		log.Printf("orchestrator dispatch update terminal failed run=%s status=%s: %v", storedRun.RunID, result.Status, err)
 		return
@@ -492,6 +498,12 @@ func hasPriorRun(runs []run.Run, currentRunID string) bool {
 }
 
 func (d *Dispatcher) failRun(storedRun run.Run, message string) {
+	if storedRun.AutoMergeURL != "" {
+		if err := d.failMerge(context.Background(), storedRun, message, message); err != nil {
+			log.Printf("orchestrator Auto Merge failure pending recovery run=%s: %v", storedRun.RunID, err)
+		}
+		return
+	}
 	if _, err := d.store.UpdateRunStatus(context.Background(), storedRun.RunID, run.StatusFailed, message); err != nil {
 		log.Printf("orchestrator dispatch update panic failed run=%s: %v", storedRun.RunID, err)
 		return
@@ -500,14 +512,16 @@ func (d *Dispatcher) failRun(storedRun run.Run, message string) {
 	d.reportFailure(context.Background(), storedRun, message)
 }
 
-func (d *Dispatcher) reportFailure(ctx context.Context, storedRun run.Run, errText string) {
+func (d *Dispatcher) reportFailure(ctx context.Context, storedRun run.Run, errText string) error {
 	if strings.TrimSpace(errText) == "" {
 		errText = "runner failed without an error message"
 	}
 	report := entity.FailureReport{OperationID: storedRun.RunID, Reason: errText, MergeURL: storedRun.AutoMergeURL}
 	if err := d.tracker.ReportFailure(ctx, storedRun.IssueID, report); err != nil {
 		log.Printf("orchestrator report failure run=%s issue=%d: %v", storedRun.RunID, storedRun.IssueID, err)
+		return err
 	}
+	return nil
 }
 
 func (d *Dispatcher) recordEvent(runID string, eventType string, message string, payloadJSON string) {
