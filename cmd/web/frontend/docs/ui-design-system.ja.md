@@ -17,8 +17,11 @@ feature レベルのパターンをまとめたものです。ルーティング
 
 - トークン: `packages/ui/src/globals.css` が CSS custom property と global な
   要素デフォルトを定義します。
-- ビジュアルリファレンス: `ui-design-system.html` は token と component
-  pattern をブラウザで確認しやすい形で一覧します。
+- [ビジュアルリファレンス](ui-design-system.html) では、ライト・ダーク両テーマの
+  ボードとテーブルを比較できます。Agents Board では、Tasq Agent の「すべてのタスク」を
+  両テーマで確認でき、サンプルタスクを「実行中」で絞り込む動画も見られます。
+  HTML と同じ階層に `screenshots/` フォルダーを置いてください。
+  パステルカラーのフレームはこの資料専用です。
 - UI primitive: `packages/ui/src/<name>/index.module.css` が共有
   コンポーネントごとのスタイルを所有します。
 - レイアウト: `src/components/layout/` が app shell、header、sidebar、
