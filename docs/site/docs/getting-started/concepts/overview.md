@@ -12,7 +12,7 @@ Tasq separates tracking work, executing it, and planning what comes next. [Softw
 - [Orchestrator](orchestrator.md) picks up eligible issues and runs them in isolated worktrees.
 - [Agent Service](agent-service.md) runs one-time or recurring tasks to review issues and comments and plan follow-up work.
 
-![Tasq concepts overview](/img/concepts-overview.svg)
+![Tasq architecture. On the left, Agent Service checks and updates issues through the tq CLI. On the right, Orchestrator polls Issue Tracker and dispatches eligible issues to separate worktrees.](/img/tasq-architecture-en.png)
 
 ## Ownership Model
 
