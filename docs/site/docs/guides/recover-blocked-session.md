@@ -1,7 +1,6 @@
 ---
 id: recover-blocked-session
 title: Recover a Blocked Session
-sidebar_position: 4
 ---
 
 # Recover a Blocked Session

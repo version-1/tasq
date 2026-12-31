@@ -101,7 +101,7 @@ const config: Config = {
         },
         {
           type: 'doc',
-          docId: 'guides/workflow-configuration',
+          docId: 'guides/project-management',
           label: 'Guides',
           position: 'left',
         },
@@ -147,7 +147,7 @@ const config: Config = {
             },
             {
               label: 'Guides',
-              to: '/guides/workflow-configuration',
+              to: '/guides/project-management',
             },
             {
               label: 'Reference',
