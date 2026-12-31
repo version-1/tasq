@@ -15,9 +15,7 @@ type SidebarProps = {
     label: string;
     title: string;
     items: NavigationItem[];
-    addLabel: string;
-    onAdd: () => void;
-  };
+  } & ({ addLabel: string; onAdd: () => void } | { addLabel?: never; onAdd?: never });
   serviceSwitch?: ServiceSwitchProps;
   settings?: NavigationItem;
   themeLabel: string;
@@ -60,15 +58,17 @@ export function Sidebar({
         <section className={styles.projects} aria-label={section.label}>
           <div className={styles.sectionHeader}>
             <span>{section.title}</span>
-            <button
-              className={styles.addProjectButton}
-              type="button"
-              aria-label={section.addLabel}
-              title={section.addLabel}
-              onClick={section.onAdd}
-            >
-              <IconProxy name="plus" size={15} />
-            </button>
+            {section.onAdd && (
+              <button
+                className={styles.addProjectButton}
+                type="button"
+                aria-label={section.addLabel}
+                title={section.addLabel}
+                onClick={section.onAdd}
+              >
+                <IconProxy name="plus" size={15} />
+              </button>
+            )}
           </div>
           <div className={styles.projectList}>
             {section.items.map((item) => (

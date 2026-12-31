@@ -69,12 +69,14 @@ export function App() {
         brand={<><TasqLogo /> Agent</>}
         home={{ label: "Tasq Agent", href: "/" }}
         navigationLabel={text.navigation}
-        navigation={[
-          { ...home, active: !detail && !owner },
-          ...projects.map(item => ({
+        navigation={[{ ...home, icon: "layout-dashboard", active: !detail && !owner }]}
+        section={{
+          label: text.projects,
+          title: text.projects,
+          items: projects.map(item => ({
             label: projectLabel(item), href: listUrl(item.id), active: String(item.id) === projectId,
           })),
-        ]}
+        }}
         serviceSwitch={{
           target: "Issue Tracker",
           service: "issue-tracker",

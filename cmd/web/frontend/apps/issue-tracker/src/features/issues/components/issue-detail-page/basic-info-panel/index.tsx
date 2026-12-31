@@ -61,7 +61,8 @@ export function BasicInfoPanel({
               <div className={styles.dependencyList}>
                 {dependencyIssues.map((dependency) => (
                   <Link key={dependency.id} className={styles.dependencyLink} to={`/issues/${dependency.id}`}>
-                    #{dependency.id} {dependency.title}
+                    <span className={styles.dependencyId}>#{dependency.id}</span>{" "}
+                    <span>{dependency.title}</span>
                   </Link>
                 ))}
               </div>

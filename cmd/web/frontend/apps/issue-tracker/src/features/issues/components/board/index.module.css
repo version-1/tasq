@@ -1,5 +1,5 @@
 .board {
-  background: var(--surface-wash);
+  background: var(--surface-wash) var(--canvas-dots) 0 0 / var(--space-4) var(--space-4);
   display: grid;
   gap: 16px;
   min-height: 100%;
@@ -70,7 +70,7 @@
   margin: 0;
 }
 
-.columnTitle span:not(.reviewIcon) {
+.columnCount {
   align-items: center;
   background: var(--extra-light-gray);
   border-radius: var(--radius-pill);
@@ -83,14 +83,32 @@
   padding: 0 8px;
 }
 
-.reviewIcon {
-  align-items: center;
-  border: 1px solid var(--primary-black);
-  border-radius: var(--radius-pill);
-  display: inline-flex;
-  height: 18px;
-  justify-content: center;
+.columnIcon {
+  flex: none;
   width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  mask: center / contain no-repeat;
+}
+
+.columnIcon[data-column="draft"] {
+  color: var(--muted);
+  mask-image: url("./icons/draft.svg");
+}
+
+.columnIcon[data-column="todo"] {
+  color: var(--status-ready-accent);
+  mask-image: url("./icons/todo.svg");
+}
+
+.columnIcon[data-column="inProgress"] {
+  color: var(--status-in-progress-accent);
+  mask-image: url("./icons/in-progress.svg");
+}
+
+.columnIcon[data-column="inReview"] {
+  color: var(--status-review-accent);
+  mask-image: url("./icons/in-review.svg");
 }
 
 .columnActions {
