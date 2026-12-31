@@ -178,7 +178,7 @@ component / feature token は、重複を減らす場合や feature palette を�
 | `--extra-light-gray` | `#F5F5F5` | hover surface、code block 背景、chip 背景 |
 | `--white`            | `#FFFFFF` | 純粋な白の予約 |
 | `--surface-wash`     | `#FBFBFB` | app shell と薄い page wash |
-| `--surface-hover`    | `#F0F0F0` | sidebar active と hover row surface |
+| `--surface-hover`    | `#F0F0F0` | 選択中のサイドバー項目の背景 |
 | `--surface-row-hover`| `#FAFAFA` | table row hover surface |
 | `--control-strong`   | `#111111` | 強い action hover / filter apply |
 | `--control-strong-hover` | `#252525` | 強い action の hover variant |
@@ -283,22 +283,23 @@ Dark mode では `--bg` と `--surface-wash` は `#111315`、`--surface` は
 
 ### タイポグラフィ
 
-- 基本フォントファミリー: `--font-sans` (`body` で設定)。
+- 両アプリの本文とフォームは `--font-sans` で OS の UI フォントを使います。
+- 見出し（h1〜h3）には `--font-heading` を使います。
+  Avenir Next、Avenir の順に探し、未搭載の場合は本文と同じ書体を使います。
 - ID やコード風の値に使う等幅フォントスタック: `--font-mono`。
 - 本番で利用している見出しサイズ:
-  - ページタイトル (`h1`、header): `30px / 800`。
+  - ページタイトル (`h1`、header): `30px / 700`。
   - issue 詳細タイトル (`h2`): `28px / 既定 weight`、`640px` 未満で
     `22px` に縮小。
   - dashboard やページのセクション (`h2`): `22px`。
   - section 見出し (`h3`、panel): `16px`。
-  - sidebar ブランド: `34px / 800`。
 - 本文テキスト: table セル、補助文、ラベルは `14px`。
 - metadata / caption: `12〜13px` を `--muted` で。
 - フォーム field ラベル: `13px / 700`。
 - フォーム field 入力: 継承フォント、`400` weight。
 
 ボタンとフォームコントロールは、グローバルリセット
-`button, input, select { font: inherit }` を通じてページフォントを継承します。
+`button, input, select, textarea { font: inherit }` を通じてページフォントを継承します。
 
 ### 余白
 
@@ -390,13 +391,13 @@ documented token になるまでは literal のまま扱います。
 ### Sidebar
 
 - `gap: 22px`、`padding: 28px 18px 18px` の縦スタック。
-- ブランドリンク: `34px / 800`、`var(--primary-black)`。
+- ホームリンクには共通の `TasqLogo`（Arial、`34px / 800`）を使います。
+  ロゴの書体は見出しや本文から独立させ、Agent ではサービス名を横に添えます。
 - primary navigation: bottom border による区切り、行 gap `4px`。
 - project list: 独自の `8px` 行 gap と、
-  `12px / 700 / uppercase / --medium-gray` のセクションヘッダー。
-- nav 行: 最小高さ `44px`、icon gap `12px`、`--radius-sm`、hover で
+  `11px / 700 / uppercase / --medium-gray` のセクションヘッダー。
+- nav 行: 最小高さ `44px`、icon gap `12px`、`--radius-sm`。選択中の背景は
   `--surface-hover`。
-- アクティブな route は `--surface-hover` 背景を使用 (border アクセントはなし)。
 - sidebar 下部: settings リンクが `border-top`、同じ separator を持つ theme
   switch 行、そして小さく muted な現在の release version を表示します。
   commit が分かる場合のみ hover text で確認できます。
@@ -407,7 +408,7 @@ documented token になるまでは literal のまま扱います。
 - 3 つの行:
   - utility row: 通知ボタン、検索入力 (`360px` 最小幅とキーボードヒント)、
     more ボタン。
-  - title row: ページタイトル (`30px / 800`) と split create button クラスター。
+  - title row: ページタイトル (`30px / 700`) と split create button クラスター。
   - view row: tab。
 - tab: gap `36px`。アクティブな tab は
   `box-shadow: inset 0 -2px 0 var(--primary-black)` を使い、

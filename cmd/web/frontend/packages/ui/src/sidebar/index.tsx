@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { IconProxy, type IconProxyName } from "../icon-proxy";
 import { ServiceSwitch, type ServiceSwitchProps } from "./service-switch";
 import { Switch } from "../switch";
@@ -6,7 +7,7 @@ import styles from "./index.module.css";
 
 type SidebarProps = {
   Link: NavigationLink;
-  brand: string;
+  brand: ReactNode;
   home: NavigationItem;
   navigationLabel: string;
   navigation: (NavigationItem & { icon?: IconProxyName })[];

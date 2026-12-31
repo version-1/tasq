@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { TasqLogo } from "@tasq/ui/tasq-logo";
 import { Sidebar as SidebarView } from "@tasq/ui/sidebar";
 import { getBuildInfo } from "@/lib/build-info";
 import type { Project } from "@/lib/types";
@@ -28,7 +29,7 @@ export function Sidebar({
   return (
     <SidebarView
       Link={Link}
-      brand="tasq"
+      brand={<TasqLogo />}
       home={{ label: t("sidebar.home"), href: "/dashboard" }}
       navigationLabel={t("sidebar.primaryNavigation")}
       navigation={[{

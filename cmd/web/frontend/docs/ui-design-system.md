@@ -178,7 +178,7 @@ the value is part of the shared system.
 | `--extra-light-gray` | `#F5F5F5` | Hover surface, code-block background, chip background |
 | `--white`            | `#FFFFFF` | Reserved pure white |
 | `--surface-wash`     | `#FBFBFB` | App shell and low-contrast page wash |
-| `--surface-hover`    | `#F0F0F0` | Sidebar active and hover row surface |
+| `--surface-hover`    | `#F0F0F0` | Active sidebar row |
 | `--surface-row-hover`| `#FAFAFA` | Table row hover surface |
 | `--control-strong`   | `#111111` | Strong action hover / filter apply |
 | `--control-strong-hover` | `#252525` | Strong action hover variant |
@@ -288,22 +288,23 @@ color and shadow values.
 
 ### Typography
 
-- Base font family: `--font-sans` (set on `body`).
+- Both apps use the system UI font (`--font-sans`) for body text and form controls.
+- Headings (h1–h3) use `--font-heading`, which falls back
+  from Avenir Next to Avenir and then to the body font.
 - Monospace font stack for IDs and code-like values: `--font-mono`.
 - Heading sizes seen in production:
-  - Page title (`h1`, header): `30px / 800`.
+  - Page title (`h1`, header): `30px / 700`.
   - Issue detail title (`h2`): `28px / default weight`, drops to `22px` under
     `640px`.
   - Dashboard / page section (`h2`): `22px`.
   - Section heading (`h3`, panel): `16px`.
-  - Sidebar brand: `34px / 800`.
 - Body text: `14px` for table cells, helper copy, labels.
 - Metadata / caption: `12–13px` with `--muted`.
 - Form field label: `13px / 700`.
 - Form field input: inherited font, `400` weight.
 
 Buttons and form controls inherit the page font via the global
-`button, input, select { font: inherit }` reset.
+`button, input, select, textarea { font: inherit }` reset.
 
 ### Spacing
 
@@ -395,13 +396,13 @@ The application shell is a two-column grid declared in
 ### Sidebar
 
 - Vertical stack with `gap: 22px` and `padding: 28px 18px 18px`.
-- Brand link: `34px / 800` in `var(--primary-black)`.
+- The home link uses the shared `TasqLogo` wordmark (Arial, `34px / 800`),
+  independent of heading and body fonts. Agent adds a separate service label.
 - Primary navigation: bottom border separator, `4px` row gap.
 - Project list: own `8px` row gap, plus a section header in
-  `12px / 700 / uppercase / --medium-gray`.
+  `11px / 700 / uppercase / --medium-gray`.
 - Nav rows: `44px` min height, `12px` icon gap, `--radius-sm`, and
-  `--surface-hover` hover.
-- The active route uses `--surface-hover` background (no border accent).
+  `--surface-hover` for the active row.
 - Bottom of sidebar: settings link separated by `border-top`, a theme switch
   row with the same separator, and the current release version in small muted
   text. The commit is available only as hover text when known.
@@ -412,7 +413,7 @@ The application shell is a two-column grid declared in
 - Three rows:
   - Utility row: notification button, search input (`360px` min width with
     keyboard hint), more button.
-  - Title row: page title (`30px / 800`) and a split create button cluster.
+  - Title row: page title (`30px / 700`) and a split create button cluster.
   - View row: tabs.
 - Tabs: `36px` gap; active tab uses `box-shadow: inset 0 -2px 0 var(--primary-black)`
   and inherits foreground from `--primary-black`.

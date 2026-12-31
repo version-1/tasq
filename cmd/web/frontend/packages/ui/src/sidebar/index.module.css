@@ -10,9 +10,11 @@
 
 .brand {
   color: var(--primary-black);
-  font-size: 34px;
-  font-weight: 800;
-  line-height: 1;
+  align-items: baseline;
+  display: flex;
+  gap: var(--space-2);
+  font-size: 18px;
+  font-weight: 600;
   margin: var(--space-0) var(--space-3-5);
   text-decoration: none;
 }
@@ -56,10 +58,10 @@
   align-items: center;
   color: var(--medium-gray);
   display: flex;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   justify-content: space-between;
-  letter-spacing: 0;
+  letter-spacing: 0.12em;
   padding: var(--space-0) var(--space-2) var(--space-0) var(--space-3-5);
   text-transform: uppercase;
 }

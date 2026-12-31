@@ -41,9 +41,10 @@
 
 .titleGroup h1 {
   color: var(--primary-black);
+  letter-spacing: -0.04em;
   font-size: 30px;
-  font-weight: 800;
-  line-height: 1.1;
+  font-weight: 700;
+  line-height: 1.15;
   margin: 0;
 }
 
