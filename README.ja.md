@@ -4,7 +4,7 @@ AI が扱いやすい、ローカルファーストの課題管理ツール。
 
 Tasq は、`tq` CLI と Web UI を通じて、人間と AI エージェントが作業の目的、課題の状態、成果を共有するためのツールです。
 
-[![Tasq の紹介動画を見る](docs/site/static/img/tasq-thumbnail.png)](https://github.com/user-attachments/assets/8c4fdc9c-c70b-4f86-8e0a-323f8880ffb7)
+[![Tasq の紹介動画を見る（日本語・1分51秒）](docs/site/static/img/tasq-intro-ja.png)](https://version-1.github.io/tasq/video/tasq-intro-ja.mp4)
 
 English counterpart: [README.md](README.md).
 

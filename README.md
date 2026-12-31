@@ -4,7 +4,7 @@ An AI-friendly, local-first issue tracker.
 
 Tasq helps humans and AI agents share work objectives, issue state, and outcomes through the `tq` CLI and Web UI.
 
-[![Watch the Tasq introduction video](docs/site/static/img/tasq-thumbnail.png)](https://github.com/user-attachments/assets/8c4fdc9c-c70b-4f86-8e0a-323f8880ffb7)
+[![Watch the Tasq introduction in English (1:51)](docs/site/static/img/tasq-intro-en.png)](https://version-1.github.io/tasq/video/tasq-intro-en.mp4)
 
 Japanese counterpart: [README.ja.md](README.ja.md).
 
