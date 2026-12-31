@@ -1,12 +1,17 @@
 ---
 id: update-tasq
-title: Tasq を更新する
-sidebar_position: 5
+title: Tasq の更新
 ---
 
-# Tasq を更新する
+# Tasq の更新
 
 `tq update` を使うと、インストール済みの Tasq CLI とローカルサービスのバイナリを GitHub Release の成果物で更新できます。既定では最新の正式リリースをインストールします。
+
+:::warning v0.6.1 以前から更新する場合
+
+旧版の `tq update` では Agent がインストールされません。実行中の処理が終わったら `tq service stop` で停止し、`TQ_HOME` 全体をバックアップしてください。同じホームに [Tasq を再インストール](../getting-started/install.md)し、3つのマイグレーションを実行して、4サービスすべてが起動したことを確認します。
+
+:::
 
 ## 最新の正式リリースへ更新する
 
@@ -28,10 +33,6 @@ tq version
 
 :::
 
-## agent を含まない旧版からの移行
-
-v0.5.2 を含む旧版の更新処理では agent を配置できません。実行中の処理が終わったら `tq service stop` で停止し、同じ `TQ_HOME` をバックアップしてから、[インストール手順](../getting-started/install.md)に従って最新版を再インストールし、3つのマイグレーションを実行してください。
-
 ## 確認を省略する
 
 `-y` を指定すると、同じ更新処理を確認なしで実行できます。
@@ -51,4 +52,4 @@ tq update --tag <tag>
 tq version
 ```
 
-コマンドの全体的な書式は、[CLI リファレンス](../reference/cli-reference.md#runtime-commands)を参照してください。
+コマンドの全体的な書式は、[CLI リファレンス](../reference/cli/update.md)を参照してください。

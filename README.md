@@ -33,15 +33,17 @@ For the problem, workflow, and complete product overview, see the [Tasq document
 
 ## Install
 
-Install the latest formal release archive with the reviewed installer:
+On macOS or Linux, follow [Installation](https://version-1.github.io/tasq/getting-started/install) for system requirements and custom paths. If you already use Tasq, follow [Update Tasq](https://version-1.github.io/tasq/guides/update-tasq) first.
 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/version-1/tasq/main/scripts/install.sh
 less install.sh
 sh install.sh
+export PATH="$HOME/.local/bin:$PATH"
+tq version
 ```
 
-For installation directories, `TQ_HOME`, service startup, and updates, see [Installation](https://version-1.github.io/tasq/getting-started/install).
+After reviewing and running the installer, [start the local services and open the Web UI](https://version-1.github.io/tasq/getting-started/install#services).
 
 ## Install Tasq Tools
 

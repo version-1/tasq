@@ -1,7 +1,6 @@
 ---
 id: workflow-configuration
 title: Workflow Configuration
-sidebar_position: 1
 ---
 
 # Workflow Configuration
@@ -9,9 +8,9 @@ sidebar_position: 1
 Managed projects resolve each field from built-in defaults, global DB settings and then project overrides. Changes apply to subsequent dispatches. Running agents keep their initial settings.
 
 ```sh
-tqdev project settings --global
-tqdev project settings --project demo
-tqdev project settings --project demo --patch '{"before_run":"./scripts/prepare","hook_timeout_ms":30000}'
+tq project settings --global
+tq project settings --project demo
+tq project settings --project demo --patch '{"before_run":"./scripts/prepare","hook_timeout_ms":30000}'
 ```
 
 Use `null` to restore inheritance and an empty string to disable a hook. Both global and project concurrency limits apply.
@@ -27,4 +26,4 @@ Hooks run in the issue checkout with a minimal environment. Prepare required var
 
 ## Legacy settings
 
-Tasq no longer generates, reads or synchronizes `WORKFLOW.md` automatically. Registration leaves `.gitignore` and `AGENTS.md` untouched. Agents can still follow existing `AGENTS.md` instructions. Legacy settings remain in the DB for migration and can be inspected with `tqdev workflow show --project demo`. Unmigrated projects are excluded from dispatch.
+Tasq no longer generates, reads or synchronizes `WORKFLOW.md` automatically. Registration leaves `.gitignore` and `AGENTS.md` untouched. Agents can still follow existing `AGENTS.md` instructions. Legacy settings remain in the DB for migration and can be inspected with `tq workflow show --project demo`. Unmigrated projects are excluded from dispatch.

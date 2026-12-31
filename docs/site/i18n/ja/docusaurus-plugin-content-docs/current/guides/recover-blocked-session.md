@@ -1,10 +1,9 @@
 ---
 id: recover-blocked-session
-title: blocked になったセッションを復旧する
-sidebar_position: 4
+title: Blocked セッションの復旧
 ---
 
-# blocked になったセッションを復旧する
+# Blocked セッションの復旧
 
 Codex が blocked になった場合、ターミナル接続を失った場合、または別のシェルから
 続けたい場合は、最初からやり直さず、保存済みセッションを resume します。

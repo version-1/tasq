@@ -1,10 +1,9 @@
 ---
 id: tq-output-stories
-title: Check tq Command Output
-sidebar_position: 2
+title: tq Output and Examples
 ---
 
-# Check tq Command Output
+# tq Output and Examples
 
 Use `tqstory` to review `tq` command output without starting services, creating databases, or calling the issue-tracker API. Each scenario uses fixed data and calls the same output renderers as the CLI.
 
