@@ -64,6 +64,13 @@ const config: Config = {
     [
       '@docusaurus/plugin-client-redirects',
       {
+        // Preserve bookmarks to the former versioned release, including deep links.
+        createRedirects(path: string) {
+          if (path === '/' || /^\/(getting-started|guides|reference)\//.test(path)) {
+            return ['/0.7.x' + path];
+          }
+          return [];
+        },
         redirects: [
           {
             from: '/getting-started/quickstart',
@@ -94,7 +101,7 @@ const config: Config = {
         },
         {
           type: 'doc',
-          docId: 'guides/workflow-configuration',
+          docId: 'guides/project-management',
           label: 'Guides',
           position: 'left',
         },
@@ -140,7 +147,7 @@ const config: Config = {
             },
             {
               label: 'Guides',
-              to: '/guides/workflow-configuration',
+              to: '/guides/project-management',
             },
             {
               label: 'Reference',

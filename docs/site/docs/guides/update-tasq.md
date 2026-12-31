@@ -1,7 +1,6 @@
 ---
 id: update-tasq
 title: Update Tasq
-sidebar_position: 5
 ---
 
 # Update Tasq
@@ -59,4 +58,4 @@ tq version
 ```
 
 For the complete command synopsis, see the
-[CLI Reference](../reference/cli-reference.md#runtime-commands).
+[CLI Reference](../reference/cli/update.md).

@@ -39,15 +39,16 @@ The main difference for these concepts is ownership: Tasq already has a local
 issue-tracker that owns issue state and dependency edges, while the orchestrator
 uses the issue-tracker queue view to dispatch agent work.
 
-## Run Lifecycle
+## Stored run states
+
+These states describe one run. A run can fail or be cancelled before execution starts.
 
 ```mermaid
 stateDiagram-v2
   [*] --> queued
-  queued --> starting
-  starting --> running
-  running --> waiting_for_input
-  waiting_for_input --> running
+  queued --> running
+  queued --> failed
+  queued --> cancelled
   running --> succeeded
   running --> failed
   running --> cancelled

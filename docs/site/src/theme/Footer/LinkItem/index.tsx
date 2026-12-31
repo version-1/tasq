@@ -10,6 +10,8 @@ export default function VersionedFooterLinkItem({item}: Props) {
   }
 
   const root = version.path.replace(/\/$/, '');
-  const to = item.to === '/' ? root : root + item.to;
+  // Archived versions predate the project management guide.
+  const path = item.to === '/guides/project-management' ? '/guides/workflow-configuration' : item.to;
+  const to = path === '/' ? root : root + path;
   return <FooterLinkItem item={{...item, to}} />;
 }

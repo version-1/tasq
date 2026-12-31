@@ -6,27 +6,19 @@ sidebar_position: 1
 
 # 概念の概要
 
-Tasq はタスク状態、エージェント実行状態、ワークスペース metadata を分離し、
-複数の AI コーディングエージェントのタスクを、1 つの mutable checkout を共有させずに
-並列実行できるようにします。
+Tasq では、課題の管理、作業の実行、次の作業の計画を別々のサービスが担当します。[Software Factory](software-factory.md) では、これらのサービスが課題を通じて連携する仕組みを説明します。
 
-issue-tracker はユーザーとエージェントが取り組んでいる対象を所有します。orchestrator
-は agent runs、workspaces、runtime events の記録方法を所有します。`tq` CLI と Web UI
-はこれらのサービスの上にあり、人間とエージェントが同じローカルの source of truth を
-使えるようにします。
+- [Issue Tracker](issue-tracker.md) は課題、依存関係、コメントを管理します。
+- [Orchestrator](orchestrator.md) は実行可能な課題を取得し、独立したワークツリーで作業を進めます。
+- [Agent Service](agent-service.md) は単発・定期タスクで課題やコメントを確認し、次の作業を計画します。
 
-![Tasq の概念概要](/img/concepts-overview-ja.svg)
+![Tasq の構成図。左の Agent Service が tq CLI 経由で課題を確認・更新し、右の Orchestrator が Issue Tracker のキューから実行可能な課題を取得してワークツリーに割り当てます。](/img/tasq-architecture-ja.png)
 
-## 所有モデル
+## サービスごとに管理する情報
 
-issue-tracker は projects、issues、comments、attachments、board summaries の
-user-facing source of truth です。`tq`、エージェント向け CLI guide、Web UI などの
-clients は issue-tracker API を通じてその状態を読み書きします。
+Issue Tracker はプロジェクト、課題、コメント、添付ファイルを管理します。課題の状態は、CLI、Web UI、Agent Service のどこから操作しても Issue Tracker に記録されます。
 
-orchestrator は runs、runner events、workspace metadata の runtime source of truth です。
-実行可能なタスクのために isolated workspace を準備し、何が起きたかを確認できる
-runtime state を記録します。issue status を直接変更しません。task status が変わる
-場合でも、その変更は issue-tracker を通ります。
+Orchestrator は課題の実行履歴、実行中のイベント、ワークツリーの情報を管理します。Agent Service はタスクの指示、実行予定、セッション、タスクの実行履歴を別に管理します。
 
 ## タスクの依存関係
 
@@ -34,19 +26,19 @@ runtime state を記録します。issue status を直接変更しません。ta
 
 依存先が `done`、`cancelled`、`duplicate` のいずれかになった場合にのみ、その依存関係が解消します。`ready` の課題は、依存先がないか、すべての依存関係が解消すると `queued` に入り、実行対象になります。依存先が 1 件でも `review`、`blocked`、`failed` などの状態なら、後続の課題は `pending` のまま待機します。
 
-## クライアントの流れ
+## 課題を ready にしてから実行するまで
 
 ```mermaid
-flowchart LR
-  CLI[tq CLI] --> Tracker[Issue Tracker API]
-  Web[Web UI] --> Tracker
-  Tracker --> IssueDB[(issues.sqlite)]
-  Tracker --> Attachments[$TQ_HOME attachments]
-  Tracker -. ready tasks .-> Orchestrator[Orchestrator API]
-  Orchestrator[Orchestrator API] --> RunDB[(orchestrator.sqlite)]
-  Orchestrator --> Workspaces[Isolated workspaces]
-  Workspaces --> Agents[AI coding agents]
-  Web -. runtime views .-> Orchestrator
+sequenceDiagram
+  participant C as クライアント
+  participant T as Issue Tracker
+  participant O as Orchestrator
+  C->>T: 課題を ready に変更
+  O->>T: GET /api/v1/queue
+  T-->>O: queued / pending
+  Note over T,O: queued のみ実行対象
+  O->>O: ワークツリーを準備
+  O->>O: 実行とイベント記録
 ```
 
 ## 状態の境界

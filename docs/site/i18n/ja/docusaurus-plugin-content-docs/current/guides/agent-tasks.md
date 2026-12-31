@@ -1,9 +1,9 @@
 ---
 id: agent-tasks
-title: CLI と専用UI で Agent タスクを操作する
+title: Agent タスク
 ---
 
-# CLI と専用UI で Agent タスクを操作する
+# Agent タスク
 
 独立サービスの Agent がタスクの予定、会話、実行履歴を管理します。Issue のワークフローは orchestrator が担当します。
 プロジェクト ID は Issue Tracker ごとに割り当てられます。CLI と専用UI で同じ Issue Tracker と Agent に接続してください。
@@ -20,7 +20,7 @@ tq service start
 tq service status
 ```
 
-4行とも `running` であることを確認します。初回実行前に [Codex のバージョンと認証](../getting-started/setup-guide.md#codex-authentication)を確認し、以下の[既定ポート](../getting-started/install.md#services)を実際の Issue Tracker と Agent のポートに置き換えます。
+4行とも `running` であることを確認します。初回実行前に [Codex のバージョンと認証](codex-setup.md#codex-authentication)を確認し、以下の[既定ポート](../getting-started/install.md#services)を実際の Issue Tracker と Agent のポートに置き換えます。
 
 ```sh
 export TQ_API_URL=http://127.0.0.1:37651
@@ -58,7 +58,7 @@ tq --output json agent task get-run 7 10 --project demo
 一括編集では変更する項目だけを選びます。再試行は表示中の失敗行だけが対象です。
 
 別のプロジェクトに切り替えて、タスク一覧が分かれていることを確認します。検証後は対象のタスクだけを選んで「削除」を押します。
-確定すると履歴も削除され、復元できません。CLI での操作は [CLI リファレンス](../reference/cli-reference.md#agent-tasks)を参照してください。
+確定すると履歴も削除され、復元できません。CLI での操作は [CLI リファレンス](../reference/cli/agent.md)を参照してください。
 
 ## 時刻と権限
 
@@ -120,7 +120,7 @@ Agent の実行が終わっても、課題の作業はまだ始まっていな�
 - **切り替えられない場合**。Web の `-agent-url` と Agent の `-web-url` が実際の接続先と一致するか確認します。Agent 停止中も課題を操作できます。復帰後にサービス選択で再確認します。
 - **タスクが見つからない場合や競合した場合**。両方の接続先、プロジェクトキー、各 ID を確認し、最新の状態を取得します。リセットする前に実行の終了を待つか取り消してください。
 - **実行が失敗した場合**。`tq logs agent` と履歴のエラーを確認します。
-  Agent の実行環境で [Codex の確認手順](../getting-started/setup-guide.md#codex-authentication)を再実行してください。
+  Agent の実行環境で [Codex の確認手順](codex-setup.md#codex-authentication)を再実行してください。
   モデルが未対応の場合は、アカウントで利用できるモデルを選んでください。
   `cannot verify isolated Codex thread` が出たら、エラーにある項目を確認します。
   `cliVersion` の場合は検出値と Agent 実行環境の `codex --version` を照合します。
