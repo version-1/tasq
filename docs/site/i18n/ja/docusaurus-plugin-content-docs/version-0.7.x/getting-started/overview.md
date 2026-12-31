@@ -13,8 +13,8 @@ Tasq は、Claude Code、Codex などの AI coding agent で複数の実装タ�
 
 タスクごとに独立した workspace を作成し、task registration、agent execution、state management、review、integration までの workflow を支援します。
 
-<video src="/tasq/video/tasq-intro.mp4" controls width="100%">
-  <a href="/tasq/video/tasq-intro.mp4">Tasq の紹介動画を見る。</a>
+<video src="/tasq/video/tasq-intro-ja.mp4" poster="/tasq/img/tasq-intro-ja.png" controls playsInline preload="metadata" width="100%">
+  <a href="/tasq/video/tasq-intro-ja.mp4">Tasq の紹介動画を見る。</a>
 </video>
 
 ## Problem

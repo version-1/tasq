@@ -13,8 +13,8 @@ Tasq is an AI coding-agent task manager for running multiple implementation task
 
 It creates an isolated workspace for each task and supports the workflow from task registration, agent execution, state management, review, and integration.
 
-<video src="/tasq/video/tasq-intro.mp4" controls width="100%">
-  <a href="/tasq/video/tasq-intro.mp4">Watch the Tasq introduction video.</a>
+<video src="/tasq/video/tasq-intro-en.mp4" poster="/tasq/img/tasq-intro-en.png" controls playsInline preload="metadata" width="100%">
+  <a href="/tasq/video/tasq-intro-en.mp4">Watch the Tasq introduction video.</a>
 </video>
 
 ## Problem
