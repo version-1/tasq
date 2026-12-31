@@ -12,7 +12,7 @@ Tasq では、課題の管理、作業の実行、次の作業の計画を別々
 - [Orchestrator](orchestrator.md) は実行可能な課題を取得し、独立したワークツリーで作業を進めます。
 - [Agent Service](agent-service.md) は単発・定期タスクで課題やコメントを確認し、次の作業を計画します。
 
-![Tasq の概念概要](/img/concepts-overview-ja.svg)
+![Tasq の構成図。左の Agent Service が tq CLI 経由で課題を確認・更新し、右の Orchestrator が Issue Tracker のキューから実行可能な課題を取得してワークツリーに割り当てます。](/img/tasq-architecture-ja.png)
 
 ## サービスごとに管理する情報
 
