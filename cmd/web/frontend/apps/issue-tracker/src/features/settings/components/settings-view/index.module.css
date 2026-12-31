@@ -31,7 +31,7 @@
   font-size: 13px;
 }
 
-.settingsForm input,
+.settingsForm label > input,
 .settingsForm select {
   min-width: 0;
   background: var(--surface);

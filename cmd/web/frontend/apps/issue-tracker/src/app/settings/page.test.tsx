@@ -15,6 +15,7 @@ vi.mock("@/components/layout", () => ({
   useLayoutData: () => ({
     summary: { generatedAt: "" },
     refreshIntervalMs: 3000,
+    notifications: { state: "on", change: vi.fn() },
     language: "en",
     onRefreshIntervalChange: vi.fn(),
     onLanguageChange: vi.fn(),
@@ -40,9 +41,11 @@ it("keeps unsaved overrides while switching between settings and projects", asyn
 
   rerender(page("projects"));
   expect(screen.getByRole("list")).toBeVisible();
+  expect(screen.queryByRole("checkbox", { name: "Desktop notifications" })).not.toBeInTheDocument();
   expect(screen.queryByRole("textbox", { name: "Model" })).not.toBeInTheDocument();
 
   rerender(page("global"));
   expect(screen.getByRole("textbox", { name: "Model" })).toHaveValue("draft");
+  expect(screen.getByRole("checkbox", { name: "Desktop notifications" })).toBeChecked();
   expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
 });

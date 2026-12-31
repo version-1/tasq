@@ -7,6 +7,7 @@ const meta = {
   component: SettingsView,
   args: {
     refreshIntervalMs: 3000,
+    notifications: { state: "off", change: noop },
     language: "ja",
     generatedAt: "2026-06-16T00:00:00.000Z",
     onRefreshIntervalChange: noop,
@@ -19,3 +20,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const Enabled: Story = {
+  args: { notifications: { state: "on", change: noop } },
+};
+
+export const Denied: Story = {
+  args: { notifications: { state: "denied", change: noop } },
+};

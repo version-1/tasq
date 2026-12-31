@@ -1,15 +1,22 @@
 import { useTranslation } from "react-i18next";
+import { Switch } from "@tasq/ui/switch";
+import type { NotificationState } from "@/lib/desktop-notifications";
 import type { SupportedLanguage } from "@/lib/i18n";
 import styles from "./index.module.css";
 
 export function SettingsView({
   refreshIntervalMs,
+  notifications,
   language,
   generatedAt,
   onRefreshIntervalChange,
   onLanguageChange,
 }: {
   refreshIntervalMs: number;
+  notifications: {
+    state: NotificationState;
+    change: (enabled: boolean) => void;
+  };
   language: SupportedLanguage;
   generatedAt: string;
   onRefreshIntervalChange: (intervalMs: number) => void;
@@ -42,6 +49,20 @@ export function SettingsView({
             <option value="ja">{t("settings.languageJapanese")}</option>
             <option value="en">{t("settings.languageEnglish")}</option>
           </select>
+        </label>
+        <label>
+          {t("settings.notifications")}
+          <Switch
+            aria-label={t("settings.notifications")}
+            checked={notifications.state === "on"}
+            disabled={notifications.state === "unsupported" || notifications.state === "denied"}
+            onChange={notifications.change}
+          />
+          <span role="status">
+            {notifications.state === "unsupported" ? t("settings.unsupported")
+              : notifications.state === "denied" ? t("settings.denied")
+              : t("settings.notificationHint")}
+          </span>
         </label>
         <label>
           {t("settings.apiOrigin")}
