@@ -5,6 +5,8 @@ Respond in Japanese unless instructed otherwise.
 When KPI or coverage goals are provided, keep iterating until they are met.
 Ask questions to clarify ambiguous instructions.
 
+Follow the [testing policy](docs/testing.md). Property-based tests are required by default for changed domain rules, normalization, conversion, parsing, graphs, scheduling and state transitions. Identify the covering property or explain the exception and alternative verification in the PR.
+
 # Branch and Release Workflow
 
 - Use `develop` as the default base branch when creating Tasq pull requests. Use `main` as the base for pull requests that promote release-ready changes from `develop`.

@@ -139,6 +139,7 @@ Documentation を更新するときは、英語版の `.md` と日本語版の `
 - [TQ Factory plugin](../plugins/tq-factory/README.ja.md): tq の課題とコメントを正本として外部エージェントと連携する workflow package。
 - [WORKFLOW.md](../WORKFLOW.md): orchestrator が使う Symphony runtime workflow contract。
 - [docs/design.md](design.md): system architecture と service boundaries。
+- [テスト方針](testing.ja.md)では、プロパティベーステストの適用基準、ローカルでの実行方法、失敗の再現手順を説明します。
 - [Managed Project](design/managed-project.ja.md) でリポジトリ管理の責務、権限、段階移行を説明します。
 - [docs/design/deployment.ja.md](design/deployment.ja.md): release tag 作成、GitHub Actions、GoReleaser の deployment flow。
 - [docs/references/makefile.ja.md](references/makefile.ja.md): Makefile targets、variables、local development command reference。
