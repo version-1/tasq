@@ -30,6 +30,7 @@ it("renders injected navigation, search and actions without a router", async () 
   expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/start");
   expect(screen.getByText("Files")).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("link", { name: "Saved" })).toHaveAttribute("href", "/saved");
+  expect(screen.getByRole("link", { name: "Saved" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("searchbox", { name: "Filter" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "New" }));
   expect(create).toHaveBeenCalledOnce();

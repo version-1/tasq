@@ -1,0 +1,48 @@
+.panel {
+  max-width: 960px;
+}
+
+.toolbar,
+.toolbar h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.toolbar {
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.toolbar h2 {
+  margin: 0;
+}
+
+.toolbar h2 span {
+  border-radius: var(--radius-pill);
+  background: var(--surface-hover);
+  color: var(--muted);
+  font: 600 12px var(--font-sans);
+  padding: var(--space-1) var(--space-2);
+}
+
+.list,
+.empty {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.empty {
+  padding: var(--space-8);
+  text-align: center;
+  color: var(--muted);
+}

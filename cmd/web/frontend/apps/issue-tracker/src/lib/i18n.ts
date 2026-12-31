@@ -41,6 +41,8 @@ const resources = {
       },
       managed: {
         title: "管理プロジェクト",
+        empty: "プロジェクトはまだありません。",
+        openSettings: "{{name}} の個別設定",
         global: "全体設定",
         local: "個別設定",
         inherited: "継承中",
@@ -742,6 +744,8 @@ const resources = {
       },
       managed: {
         title: "Managed projects",
+        empty: "No projects yet.",
+        openSettings: "Settings for {{name}}",
         global: "Global settings",
         local: "Project settings",
         inherited: "Inherited",

@@ -1,25 +1,90 @@
 .row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px 232px;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-3);
+  max-width: 960px;
+  padding: var(--space-4) var(--space-5);
   overflow-wrap: anywhere;
   font-size: 14px;
 }
 
 .identity {
   display: grid;
-  flex: 1 1 240px;
-  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: center;
 }
 
-.identity small {
+.identity > svg,
+.identity small,
+.name code {
   color: var(--muted);
 }
 
+.identity small {
+  display: block;
+  font-size: 13px;
+  margin-top: var(--space-1);
+}
+
+.name,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.name code {
+  font: 12px var(--font-mono);
+}
+
+.actions {
+  justify-content: flex-end;
+}
+
+.settings {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.settings:hover,
+.settings:focus-visible {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.row .purge,
 .row [role="alert"] {
   color: var(--danger);
-  width: 100%;
+}
+
+.row [role="alert"] {
+  grid-column: 1 / -1;
+  font-size: 13px;
+}
+
+@media (max-width: 1060px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: var(--space-4);
+  }
+
+  .actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

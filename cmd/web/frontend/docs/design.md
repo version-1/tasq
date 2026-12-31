@@ -286,7 +286,9 @@ For the resolution order and the pre-mount/runtime synchronization contract, see
 
 ## Managed Project
 
-Global settings lists all projects including archives. Project settings shows preparation, available actions and effective values. PATCH only changed fields and send null to clear an override. Purge requires archiving first and confirming the project key.
+The Global settings tab at `/settings` contains shared defaults and Web UI preferences.
+The Managed projects tab at `/settings?tab=projects` lists all projects, including archives.
+Switching tabs preserves unsaved overrides. Project settings shows preparation, available actions and effective values. PATCH only changed fields and send null to clear an override. Purge requires archiving first and confirming the project key.
 
 ## Storybook
 

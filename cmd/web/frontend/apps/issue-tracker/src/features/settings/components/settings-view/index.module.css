@@ -9,25 +9,41 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 12px;
+  padding: var(--space-4);
 }
 
 .settingsForm {
   display: grid;
-  gap: 14px;
+  gap: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.settingsForm h2 {
+  grid-column: 1 / -1;
+  margin: 0;
 }
 
 .settingsForm label {
   display: grid;
-  gap: 6px;
+  gap: var(--space-1-5);
+  min-width: 0;
   color: var(--muted);
   font-size: 13px;
 }
 
 .settingsForm input,
 .settingsForm select {
+  min-width: 0;
+  background: var(--surface);
+  font: inherit;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text);
-  padding: 10px;
+  padding: var(--space-2-5);
+}
+
+@media (max-width: 900px) {
+  .settingsForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

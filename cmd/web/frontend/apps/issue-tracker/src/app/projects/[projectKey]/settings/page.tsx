@@ -16,7 +16,7 @@ export default function ProjectSettingsPage() {
   return (
     <div key={activeProject.id}>
       <ManagedProject project={activeProject} refresh={async action => {
-        if (action === "archive") navigate("/settings");
+        if (action === "archive") navigate("/settings?tab=projects");
         await refreshProjects();
       }} />
       <SettingsEditor projectID={activeProject.id} />

@@ -5,7 +5,7 @@ export function DefaultLayout({ children }: { children: ReactNode }) {
   const shellData = useLayoutShellData();
 
   return (
-    <ShellLayout shellData={shellData}>
+    <ShellLayout shellData={shellData} showAddTaskButton={shellData.activePage !== "settings"}>
       {children}
     </ShellLayout>
   );

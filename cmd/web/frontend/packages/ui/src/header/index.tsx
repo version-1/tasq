@@ -45,6 +45,7 @@ export function Header({
                 key={tab.href}
                 className={tab.active ? `${styles.tab} ${styles.active}` : styles.tab}
                 to={tab.href}
+                aria-current={tab.active ? "page" : undefined}
               >
                 {tab.label}
               </Link>
