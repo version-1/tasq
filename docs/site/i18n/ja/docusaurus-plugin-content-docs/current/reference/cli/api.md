@@ -5,7 +5,7 @@ title: tq api
 
 # tq api
 
-専用の CLI コマンドがない操作に [Issue Tracker API](../api.md) を使います。
+専用の CLI コマンドがない場合は、`tq api` で Issue Tracker API を呼び出します。
 
 [共通オプションと出力形式](../cli-reference.md#output)
 

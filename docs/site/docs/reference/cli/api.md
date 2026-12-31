@@ -5,7 +5,7 @@ title: tq api
 
 # tq api
 
-Call an [Issue Tracker API](../api.md) operation when there is no dedicated CLI command.
+Use `tq api` to call the Issue Tracker API when there is no dedicated CLI command.
 
 [Global options and output formats](../cli-reference.md#output)
 
